@@ -16,10 +16,13 @@ import cpp
 import IncorrectPointerScalingCommon
 
 private predicate isCharSzPtrExpr(Expr e) {
-  exists(PointerType pt | pt = e.getFullyConverted().getUnspecifiedType() |
-    pt.getBaseType() instanceof CharType or
-    pt.getBaseType() instanceof VoidType or
-    pt.getBaseType() instanceof ErroneousType // this could be char / void type in a successful compilation
+  exists(PointerType pt, Type bt |
+    pt = e.getFullyConverted().getUnspecifiedType() and bt = pt.getBaseType()
+  |
+    bt instanceof CharType or
+    bt instanceof VoidType or
+    bt.(Enum).hasQualifiedName("std", "byte") or
+    bt instanceof ErroneousType // this could be char / void type in a successful compilation
   )
 }
 
