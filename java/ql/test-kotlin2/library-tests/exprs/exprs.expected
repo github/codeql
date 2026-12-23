@@ -2066,6 +2066,9 @@
 | exprs.kt:345:5:345:6 | <implicit coercion to unit> | exprs.kt:285:1:346:1 | unaryExprs | ImplicitCoercionToUnitExpr |
 | exprs.kt:345:5:345:6 | Unit | exprs.kt:285:1:346:1 | unaryExprs | TypeAccess |
 | exprs.kt:345:6:345:6 | f | exprs.kt:285:1:346:1 | unaryExprs | VarAccess |
+| funInterfaceReference.kt:1:1:1:1 | 0 | funInterfaceReference.kt:18:35:18:46 | result | IntegerLiteral |
+| funInterfaceReference.kt:1:1:1:1 | 0 | funInterfaceReference.kt:18:35:18:46 | result | IntegerLiteral |
+| funInterfaceReference.kt:1:1:1:1 | null | funInterfaceReference.kt:18:35:18:46 | result | NullLiteral |
 | funInterfaceReference.kt:2:5:2:36 | String | file://:0:0:0:0 | <none> | TypeAccess |
 | funInterfaceReference.kt:2:19:2:27 | String | file://:0:0:0:0 | <none> | TypeAccess |
 | funInterfaceReference.kt:5:1:5:80 | Function1<Function1<String,String>,StringTransform> | file://:0:0:0:0 | <none> | TypeAccess |
@@ -2123,6 +2126,89 @@
 | funInterfaceReference.kt:9:48:9:62 | new (...) | funInterfaceReference.kt:9:48:9:62 | invoke | ClassInstanceExpr |
 | funInterfaceReference.kt:9:48:9:62 | suspendTarget(...) | funInterfaceReference.kt:9:48:9:62 | invoke | MethodCall |
 | funInterfaceReference.kt:9:48:9:62 | suspendTarget(...) | funInterfaceReference.kt:9:48:9:62 | suspendTarget | MethodCall |
+| funInterfaceReference.kt:12:5:12:13 | Unit | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:16:5:16:41 | 0 | funInterfaceReference.kt:16:5:16:41 | result$default | IntegerLiteral |
+| funInterfaceReference.kt:16:5:16:41 | 1 | funInterfaceReference.kt:16:5:16:41 | result$default | IntegerLiteral |
+| funInterfaceReference.kt:16:5:16:41 | ... & ... | funInterfaceReference.kt:16:5:16:41 | result$default | AndBitwiseExpr |
+| funInterfaceReference.kt:16:5:16:41 | ... == ... | funInterfaceReference.kt:16:5:16:41 | result$default | EQExpr |
+| funInterfaceReference.kt:16:5:16:41 | ...=... | funInterfaceReference.kt:16:5:16:41 | result$default | AssignExpr |
+| funInterfaceReference.kt:16:5:16:41 | AdaptedAction | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:16:5:16:41 | Object | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:16:5:16:41 | String | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:16:5:16:41 | String | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:16:5:16:41 | int | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:16:5:16:41 | int | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:16:5:16:41 | p0 | funInterfaceReference.kt:16:5:16:41 | result$default | VarAccess |
+| funInterfaceReference.kt:16:5:16:41 | p1 | funInterfaceReference.kt:16:5:16:41 | result$default | VarAccess |
+| funInterfaceReference.kt:16:5:16:41 | p1 | funInterfaceReference.kt:16:5:16:41 | result$default | VarAccess |
+| funInterfaceReference.kt:16:5:16:41 | p2 | funInterfaceReference.kt:16:5:16:41 | result$default | VarAccess |
+| funInterfaceReference.kt:16:5:16:41 | result(...) | funInterfaceReference.kt:16:5:16:41 | result$default | MethodCall |
+| funInterfaceReference.kt:16:16:16:25 | int | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:16:25:16:25 | 0 | funInterfaceReference.kt:16:5:16:41 | result$default | IntegerLiteral |
+| funInterfaceReference.kt:16:38:16:41 | "..." | funInterfaceReference.kt:16:5:16:41 | result | StringTemplateExpr |
+| funInterfaceReference.kt:16:40:16:40 | x | funInterfaceReference.kt:16:5:16:41 | result | VarAccess |
+| funInterfaceReference.kt:18:5:18:47 | Action | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:18:28:18:47 | (...)... | funInterfaceReference.kt:18:5:18:47 | sample | CastExpr |
+| funInterfaceReference.kt:18:28:18:47 | ...=... | funInterfaceReference.kt:18:28:18:47 |  | AssignExpr |
+| funInterfaceReference.kt:18:28:18:47 | <fn> | funInterfaceReference.kt:18:28:18:47 |  | VarAccess |
+| funInterfaceReference.kt:18:28:18:47 | <fn> | funInterfaceReference.kt:18:28:18:47 | run | VarAccess |
+| funInterfaceReference.kt:18:28:18:47 | Action | funInterfaceReference.kt:18:5:18:47 | sample | TypeAccess |
+| funInterfaceReference.kt:18:28:18:47 | Action | funInterfaceReference.kt:18:5:18:47 | sample | TypeAccess |
+| funInterfaceReference.kt:18:28:18:47 | Function0<Unit> | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:18:28:18:47 | Unit | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:18:28:18:47 | Unit | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:18:28:18:47 | invoke(...) | funInterfaceReference.kt:18:28:18:47 | run | MethodCall |
+| funInterfaceReference.kt:18:28:18:47 | new (...) | funInterfaceReference.kt:18:5:18:47 | sample | ClassInstanceExpr |
+| funInterfaceReference.kt:18:28:18:47 | this | funInterfaceReference.kt:18:28:18:47 |  | ThisAccess |
+| funInterfaceReference.kt:18:28:18:47 | this.<fn> | funInterfaceReference.kt:18:28:18:47 |  | VarAccess |
+| funInterfaceReference.kt:18:35:18:38 | this | funInterfaceReference.kt:18:5:18:47 | sample | ThisAccess |
+| funInterfaceReference.kt:18:35:18:46 | 0 | funInterfaceReference.kt:18:35:18:46 |  | IntegerLiteral |
+| funInterfaceReference.kt:18:35:18:46 | ...::... | funInterfaceReference.kt:18:5:18:47 | sample | MemberRefExpr |
+| funInterfaceReference.kt:18:35:18:46 | ...=... | funInterfaceReference.kt:18:35:18:46 |  | AssignExpr |
+| funInterfaceReference.kt:18:35:18:46 | <Stmt> | funInterfaceReference.kt:18:5:18:47 | sample | StmtExpr |
+| funInterfaceReference.kt:18:35:18:46 | <extensionReceiver> | funInterfaceReference.kt:18:35:18:46 |  | VarAccess |
+| funInterfaceReference.kt:18:35:18:46 | <implicit coercion to unit> | funInterfaceReference.kt:18:35:18:46 | result | ImplicitCoercionToUnitExpr |
+| funInterfaceReference.kt:18:35:18:46 | AdaptedAction | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:18:35:18:46 | AdaptedAction | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:18:35:18:46 | AdaptedAction | funInterfaceReference.kt:18:35:18:46 | result | TypeAccess |
+| funInterfaceReference.kt:18:35:18:46 | Function0<Unit> | funInterfaceReference.kt:18:5:18:47 | sample | TypeAccess |
+| funInterfaceReference.kt:18:35:18:46 | Object | funInterfaceReference.kt:18:35:18:46 | invoke | TypeAccess |
+| funInterfaceReference.kt:18:35:18:46 | Unit | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:18:35:18:46 | Unit | funInterfaceReference.kt:18:5:18:47 | sample | TypeAccess |
+| funInterfaceReference.kt:18:35:18:46 | Unit | funInterfaceReference.kt:18:35:18:46 | result | TypeAccess |
+| funInterfaceReference.kt:18:35:18:46 | new (...) | funInterfaceReference.kt:18:35:18:46 | invoke | ClassInstanceExpr |
+| funInterfaceReference.kt:18:35:18:46 | result$default(...) | funInterfaceReference.kt:18:35:18:46 | result | MethodCall |
+| funInterfaceReference.kt:18:35:18:46 | result(...) | funInterfaceReference.kt:18:35:18:46 | invoke | MethodCall |
+| funInterfaceReference.kt:18:35:18:46 | this | funInterfaceReference.kt:18:35:18:46 |  | ThisAccess |
+| funInterfaceReference.kt:18:35:18:46 | this | funInterfaceReference.kt:18:35:18:46 | invoke | ThisAccess |
+| funInterfaceReference.kt:18:35:18:46 | this | funInterfaceReference.kt:18:35:18:46 | result | ExtensionReceiverAccess |
+| funInterfaceReference.kt:18:35:18:46 | this.<extensionReceiver> | funInterfaceReference.kt:18:35:18:46 |  | VarAccess |
+| funInterfaceReference.kt:18:35:18:46 | this.<extensionReceiver> | funInterfaceReference.kt:18:35:18:46 | invoke | VarAccess |
+| funInterfaceReference.kt:21:1:21:35 | Unit | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:21:18:21:31 | int[] | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:23:1:23:58 | Function2<Integer,Integer,Unit> | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:23:1:23:58 | Integer | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:23:1:23:58 | Integer | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:23:1:23:58 | Unit | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:23:45:23:58 | 2 | funInterfaceReference.kt:23:45:23:58 |  | IntegerLiteral |
+| funInterfaceReference.kt:23:45:23:58 | ...::... | funInterfaceReference.kt:23:1:23:58 | varargReference | MemberRefExpr |
+| funInterfaceReference.kt:23:45:23:58 | <Stmt> | funInterfaceReference.kt:23:1:23:58 | varargReference | StmtExpr |
+| funInterfaceReference.kt:23:45:23:58 | FunInterfaceReferenceKt | funInterfaceReference.kt:23:45:23:58 | varargTarget | TypeAccess |
+| funInterfaceReference.kt:23:45:23:58 | Function2<Integer,Integer,Unit> | funInterfaceReference.kt:23:1:23:58 | varargReference | TypeAccess |
+| funInterfaceReference.kt:23:45:23:58 | Integer | funInterfaceReference.kt:23:1:23:58 | varargReference | TypeAccess |
+| funInterfaceReference.kt:23:45:23:58 | Integer | funInterfaceReference.kt:23:1:23:58 | varargReference | TypeAccess |
+| funInterfaceReference.kt:23:45:23:58 | Object | funInterfaceReference.kt:23:45:23:58 | invoke | TypeAccess |
+| funInterfaceReference.kt:23:45:23:58 | Unit | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:23:45:23:58 | Unit | funInterfaceReference.kt:23:1:23:58 | varargReference | TypeAccess |
+| funInterfaceReference.kt:23:45:23:58 | a0 | funInterfaceReference.kt:23:45:23:58 | invoke | VarAccess |
+| funInterfaceReference.kt:23:45:23:58 | a1 | funInterfaceReference.kt:23:45:23:58 | invoke | VarAccess |
+| funInterfaceReference.kt:23:45:23:58 | int | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:23:45:23:58 | int | file://:0:0:0:0 | <none> | TypeAccess |
+| funInterfaceReference.kt:23:45:23:58 | new (...) | funInterfaceReference.kt:23:45:23:58 | invoke | ClassInstanceExpr |
+| funInterfaceReference.kt:23:45:23:58 | p0 | funInterfaceReference.kt:23:45:23:58 | varargTarget | VarAccess |
+| funInterfaceReference.kt:23:45:23:58 | p1 | funInterfaceReference.kt:23:45:23:58 | varargTarget | VarAccess |
+| funInterfaceReference.kt:23:45:23:58 | varargTarget(...) | funInterfaceReference.kt:23:45:23:58 | invoke | MethodCall |
+| funInterfaceReference.kt:23:45:23:58 | varargTarget(...) | funInterfaceReference.kt:23:45:23:58 | varargTarget | MethodCall |
 | funcExprs.kt:1:1:1:46 | Unit | file://:0:0:0:0 | <none> | TypeAccess |
 | funcExprs.kt:1:26:1:37 | Function0<Integer> | file://:0:0:0:0 | <none> | TypeAccess |
 | funcExprs.kt:1:26:1:37 | Integer | file://:0:0:0:0 | <none> | TypeAccess |
