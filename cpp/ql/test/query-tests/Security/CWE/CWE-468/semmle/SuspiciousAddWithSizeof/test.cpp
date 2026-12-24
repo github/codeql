@@ -53,7 +53,8 @@ void test6(int i) {
   v = *(charPointer + (i * sizeof(char))); // GOOD
   v = *(char *)(voidPointer + i); // GOOD
   v = *(char *)(voidPointer + (i * sizeof(char))); // GOOD
-  v = *(char *)(bytePointer + i);
+  v = *(char *)(bytePointer + i); // GOOD
+  v = *(char *)(bytePointer + (i * sizeof(char))); // GOOD
 }
 
 void test7(int i) {
