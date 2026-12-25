@@ -53,14 +53,14 @@ def codeql_pkg_files(
             name = internal("srcs"),
             srcs = srcs,
             visibility = ["//visibility:private"],
-            **kwargs
+            **kwargs,
         )
         pkg_files(
             name = internal("exes"),
             srcs = exes,
             visibility = ["//visibility:private"],
             attributes = pkg_attributes(mode = "755"),
-            **kwargs
+            **kwargs,
         )
         pkg_filegroup(
             name = name,
@@ -73,7 +73,7 @@ def codeql_pkg_files(
             srcs = srcs or exes,
             visibility = visibility,
             attributes = pkg_attributes(mode = "755") if exes else None,
-            **kwargs
+            **kwargs,
         )
 
 _ZipInfo = provider(fields = {"zips_to_prefixes": "mapping of zip files to prefixes"})
@@ -382,7 +382,7 @@ def _codeql_pack_install(name, srcs, install_dest = None, build_file_label = Non
     )
     py_binary(
         name = name,
-        **installer_args
+        **installer_args,
     )
 
     # this hack is meant to be an optimization when using install for tests, where
@@ -395,7 +395,7 @@ def _codeql_pack_install(name, srcs, install_dest = None, build_file_label = Non
             "local",  # make sure installation does not run sandboxed
         ],
         size = "small",
-        **installer_args
+        **installer_args,
     )
 
 def codeql_pack_group(name, srcs, visibility = None, skip_installer = False, prefix = "", install_dest = None, build_file_label = None, compression_level = 6):
@@ -533,7 +533,7 @@ def _codeql_pack_impl(
         name = internal("all"),
         srcs = srcs,
         visibility = ["//visibility:private"],
-        **pkg_filegroup_kwargs
+        **pkg_filegroup_kwargs,
     )
     _codeql_pack_info(
         name = name,
@@ -585,7 +585,7 @@ def codeql_pkg_runfiles(*, name, exes, **kwargs):
     codeql_pkg_files(
         name = name,
         exes = [internal("runfiles")],
-        **kwargs
+        **kwargs,
     )
 
 def _pkg_overlay_impl(ctx):
