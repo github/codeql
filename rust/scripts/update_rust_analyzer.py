@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tomllib
 import urllib.request
+from datetime import date
 from pathlib import Path
 
 
@@ -37,7 +38,7 @@ def run_codegen() -> None:
         run("bazel", "run", "//rust/codegen")
     except subprocess.CalledProcessError as error:
         print(
-            "\nCodegen failed. Carry out the instructions from step 5 in rust/updating-rust-analyzer.md manually.",
+            "\nCodegen failed. Carry out the instructions from step 6 in rust/updating-rust-analyzer.md manually.",
             file=sys.stderr,
             flush=True,
         )
@@ -169,8 +170,8 @@ def get_compatible_rust_toolchain(rust_analyzer_release_tag: str) -> str:
     return manifest["pkg"]["rust"]["version"].split()[0]
 
 
-def update_fixed_rust_toolchain_versions(version: str) -> None:
-    """Change the fixed toolchain in the places where it's hardcoded"""
+def update_fixed_rust_toolchain_versions(version: str) -> bool:
+    """Update the fixed toolchain and return whether its version changed."""
     toolchain_rs = TOOLCHAIN_RS.read_text()
     prefix = 'const FIXED_RUST_TOOLCHAIN: &str = "'
     old_version = toolchain_rs.split(prefix, 1)[1].split('"', 1)[0]
@@ -189,6 +190,25 @@ def update_fixed_rust_toolchain_versions(version: str) -> None:
                 f"rustup toolchain install {version} ",
             )
         )
+    return old_version != version
+
+
+def add_change_note(
+    rust_analyzer_version: str, rust_toolchain: str | None
+) -> None:
+    change_note = (
+        REPO_ROOT
+        / "rust/ql/lib/change-notes"
+        / f"{date.today().isoformat()}-rust-analyzer-{rust_analyzer_version}.md"
+    )
+    contents = (
+        "---\ncategory: minorAnalysis\n---\n"
+        "* The Rust extractor has been upgraded to use "
+        f"`rust-analyzer` version {rust_analyzer_version}.\n"
+    )
+    if rust_toolchain is not None:
+        contents += f"  This brings support for Rust {rust_toolchain}.\n"
+    change_note.write_text(contents)
 
 
 def align_rust_analyzer_versions(manifest: str) -> tuple[str, bool]:
@@ -244,7 +264,17 @@ def main() -> None:
         if name.startswith("ra_ap_")
         for argument in ("--package", name)
     ]
-    run("cargo", "upgrade", "--incompatible", "--pinned", *packages)
+    # The rust-analyzer update we want is not compatible and cargo-edit's
+    # compatible upgrade pass also considers unrelated Git dependencies.
+    run(
+        "cargo",
+        "upgrade",
+        "--compatible",
+        "ignore",
+        "--incompatible",
+        "--pinned",
+        *packages,
+    )
     # Re-read the (potentially) changed manifest
     manifest = RUST_EXTRACTOR_MANIFEST.read_text()
     new_rust_analyzer_version = get_min_rust_analyzer_version(manifest)
@@ -272,18 +302,25 @@ def main() -> None:
 
     print_step(3, "Update the fixed Rust toolchain used by the extractor")
     rust_toolchain = get_compatible_rust_toolchain(rust_analyzer_release_tag)
-    update_fixed_rust_toolchain_versions(rust_toolchain)
+    rust_toolchain_changed = update_fixed_rust_toolchain_versions(rust_toolchain)
     commit_all("Rust: Update fixed toolchain")
 
-    print_step(4, "Regenerate vendored bazel files")
+    print_step(4, "Add a change note")
+    add_change_note(
+        new_rust_analyzer_version,
+        rust_toolchain if rust_toolchain_changed else None,
+    )
+    commit_all("Rust: Add change note for rust-analyzer update")
+
+    print_step(5, "Regenerate vendored bazel files")
     run("misc/bazel/3rdparty/update_rust_workspace_deps.sh")
     commit_all("Bazel: Regenerate vendored cargo dependencies")
 
-    print_step(5, "Run codegen")
+    print_step(6, "Run codegen")
     run_codegen()
     commit_all("Rust: Run codegen")
 
-    print_step(6, "Try compiling")
+    print_step(7, "Try compiling")
     run("bazel", "run", "//rust:install")
 
 
