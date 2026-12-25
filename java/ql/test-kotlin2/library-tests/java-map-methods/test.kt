@@ -12,7 +12,7 @@ fun fn2(s: String) = s + ""
 fun fn1(i: Int) = i.minus(10)
 fun fn2(i: Int) = i - 10
 
-fun special(n: Number, m: Map<String, String>, s: String, l: MutableList<Int>) {
+@Suppress("DEPRECATION_ERROR") fun special(n: Number, m: Map<String, String>, s: String, l: MutableList<Int>) {
     s[1]
     s.get(1)
     n.toDouble()

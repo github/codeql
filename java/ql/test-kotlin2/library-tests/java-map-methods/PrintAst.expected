@@ -77,6 +77,10 @@ test.kt:
 #   13|             0: [VarAccess] i
 #   13|             1: [IntegerLiteral] 10
 #   15|     8: [Method] special
+#-----|       1: (Annotations)
+#   15|         1: [Annotation] Suppress
+#   15|           1: [ArrayInit] {...}
+#   15|             1: [StringLiteral] "DEPRECATION_ERROR"
 #   15|       3: [TypeAccess] Unit
 #-----|       4: (Parameters)
 #   15|         0: [Parameter] n
