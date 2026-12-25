@@ -43,6 +43,12 @@
 | command-line-parameter-command-injection.js:145:10:145:45 | "cmd.sh ... zzaType | command-line-parameter-command-injection.js:145:22:145:45 | program ... zzaType | command-line-parameter-command-injection.js:145:10:145:45 | "cmd.sh ... zzaType | This command depends on an unsanitized $@. | command-line-parameter-command-injection.js:145:22:145:45 | program ... zzaType | command-line argument |
 | command-line-parameter-command-injection.js:146:10:146:38 | "cmd.sh ... zzaType | command-line-parameter-command-injection.js:146:22:146:38 | program.pizzaType | command-line-parameter-command-injection.js:146:10:146:38 | "cmd.sh ... zzaType | This command depends on an unsanitized $@. | command-line-parameter-command-injection.js:146:22:146:38 | program.pizzaType | command-line argument |
 | command-line-parameter-command-injection.js:155:2:155:68 | cp.exec ... used"]) | command-line-parameter-command-injection.js:152:15:152:26 | process.argv | command-line-parameter-command-injection.js:155:31:155:50 | "wc -c < " + argv[0] | This command depends on an unsanitized $@. | command-line-parameter-command-injection.js:152:15:152:26 | process.argv | command-line argument |
+| command-line-parameter-command-injection.js:160:2:160:39 | cp.spaw ... mmand]) | command-line-parameter-command-injection.js:159:26:159:37 | process.argv | command-line-parameter-command-injection.js:160:31:160:37 | command | This command depends on an unsanitized $@. | command-line-parameter-command-injection.js:159:26:159:37 | process.argv | command-line argument |
+| command-line-parameter-command-injection.js:168:2:168:56 | cp.spaw ... mmand]) | command-line-parameter-command-injection.js:165:26:165:37 | process.argv | command-line-parameter-command-injection.js:168:48:168:54 | command | This command depends on an unsanitized $@. | command-line-parameter-command-injection.js:165:26:165:37 | process.argv | command-line argument |
+| command-line-parameter-command-injection.js:169:2:169:67 | cp.spaw ... mmand]) | command-line-parameter-command-injection.js:165:26:165:37 | process.argv | command-line-parameter-command-injection.js:169:59:169:65 | command | This command depends on an unsanitized $@. | command-line-parameter-command-injection.js:165:26:165:37 | process.argv | command-line argument |
+| command-line-parameter-command-injection.js:170:2:170:45 | cp.spaw ... mmand]) | command-line-parameter-command-injection.js:165:26:165:37 | process.argv | command-line-parameter-command-injection.js:170:37:170:43 | command | This command depends on an unsanitized $@. | command-line-parameter-command-injection.js:165:26:165:37 | process.argv | command-line argument |
+| command-line-parameter-command-injection.js:171:2:171:48 | cp.spaw ... mmand]) | command-line-parameter-command-injection.js:165:26:165:37 | process.argv | command-line-parameter-command-injection.js:171:40:171:46 | command | This command depends on an unsanitized $@. | command-line-parameter-command-injection.js:165:26:165:37 | process.argv | command-line argument |
+| command-line-parameter-command-injection.js:186:3:186:21 | cp.spawn(exe, args) | command-line-parameter-command-injection.js:165:26:165:37 | process.argv | command-line-parameter-command-injection.js:189:38:189:44 | command | This command depends on an unsanitized $@. | command-line-parameter-command-injection.js:165:26:165:37 | process.argv | command-line argument |
 edges
 | actions.js:4:6:4:16 | process.env | actions.js:4:6:4:29 | process ... _DATA'] | provenance |  |
 | actions.js:7:15:7:15 | e | actions.js:8:10:8:10 | e | provenance |  |
@@ -189,6 +195,14 @@ edges
 | command-line-parameter-command-injection.js:155:44:155:47 | argv | command-line-parameter-command-injection.js:155:31:155:50 | "wc -c < " + argv[0] | provenance |  |
 | command-line-parameter-command-injection.js:155:44:155:47 | argv [ArrayElement] | command-line-parameter-command-injection.js:155:44:155:50 | argv[0] | provenance |  |
 | command-line-parameter-command-injection.js:155:44:155:50 | argv[0] | command-line-parameter-command-injection.js:155:31:155:50 | "wc -c < " + argv[0] | provenance |  |
+| command-line-parameter-command-injection.js:159:8:159:14 | command | command-line-parameter-command-injection.js:160:31:160:37 | command | provenance |  |
+| command-line-parameter-command-injection.js:159:26:159:37 | process.argv | command-line-parameter-command-injection.js:159:8:159:14 | command | provenance |  |
+| command-line-parameter-command-injection.js:165:8:165:14 | command | command-line-parameter-command-injection.js:168:48:168:54 | command | provenance |  |
+| command-line-parameter-command-injection.js:165:8:165:14 | command | command-line-parameter-command-injection.js:169:59:169:65 | command | provenance |  |
+| command-line-parameter-command-injection.js:165:8:165:14 | command | command-line-parameter-command-injection.js:170:37:170:43 | command | provenance |  |
+| command-line-parameter-command-injection.js:165:8:165:14 | command | command-line-parameter-command-injection.js:171:40:171:46 | command | provenance |  |
+| command-line-parameter-command-injection.js:165:8:165:14 | command | command-line-parameter-command-injection.js:189:38:189:44 | command | provenance |  |
+| command-line-parameter-command-injection.js:165:26:165:37 | process.argv | command-line-parameter-command-injection.js:165:8:165:14 | command | provenance |  |
 nodes
 | actions.js:4:6:4:16 | process.env | semmle.label | process.env |
 | actions.js:4:6:4:29 | process ... _DATA'] | semmle.label | process ... _DATA'] |
@@ -361,4 +375,14 @@ nodes
 | command-line-parameter-command-injection.js:155:44:155:47 | argv | semmle.label | argv |
 | command-line-parameter-command-injection.js:155:44:155:47 | argv [ArrayElement] | semmle.label | argv [ArrayElement] |
 | command-line-parameter-command-injection.js:155:44:155:50 | argv[0] | semmle.label | argv[0] |
+| command-line-parameter-command-injection.js:159:8:159:14 | command | semmle.label | command |
+| command-line-parameter-command-injection.js:159:26:159:37 | process.argv | semmle.label | process.argv |
+| command-line-parameter-command-injection.js:160:31:160:37 | command | semmle.label | command |
+| command-line-parameter-command-injection.js:165:8:165:14 | command | semmle.label | command |
+| command-line-parameter-command-injection.js:165:26:165:37 | process.argv | semmle.label | process.argv |
+| command-line-parameter-command-injection.js:168:48:168:54 | command | semmle.label | command |
+| command-line-parameter-command-injection.js:169:59:169:65 | command | semmle.label | command |
+| command-line-parameter-command-injection.js:170:37:170:43 | command | semmle.label | command |
+| command-line-parameter-command-injection.js:171:40:171:46 | command | semmle.label | command |
+| command-line-parameter-command-injection.js:189:38:189:44 | command | semmle.label | command |
 subpaths
