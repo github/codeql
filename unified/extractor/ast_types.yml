@@ -496,7 +496,7 @@ named:
     type: expr
     bound: expr
 
-  # `infix operator +++` (and the like) — a declaration of a custom operator.
+  # `infix operator +++` (and the like) declares a custom operator.
   operator_syntax_declaration:
     modifier*: modifier
     name_node: identifier
