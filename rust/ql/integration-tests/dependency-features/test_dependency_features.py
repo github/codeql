@@ -23,7 +23,8 @@ import pytest
         for reverse in [False, True]
     ],
 )
-def test_dependency_features(codeql, rust, cwd, configurations, reverse):
+@pytest.mark.parametrize("threads", [1, 4])
+def test_dependency_features(codeql, rust, cwd, configurations, reverse, threads):
     """
     Two independent workspaces, `source/first` and `source/second`, share the
     local dependencies `alpha` and `beta`, but enable different Cargo features
@@ -79,4 +80,4 @@ def test_dependency_features(codeql, rust, cwd, configurations, reverse):
             + "\n"
         )
         commands.run(f'cargo check --quiet --manifest-path "{manifest}"')
-    codeql.database.create(source_root="source")
+    codeql.database.create(source_root="source", threads=threads)
