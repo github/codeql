@@ -17,7 +17,7 @@ def codeql_rust_binary(
     )
     rust_binary(
         name = rust_label_name,
-        **kwargs
+        **kwargs,
     )
     if symbols_test:
         glibc_symbols_check(name = name + "symbols-test", binary = name)

@@ -44,7 +44,7 @@ def codeql_xunit_test(name, **kwargs):
         deps = deps,
         srcs = srcs,
         tags = tags,
-        **kwargs
+        **kwargs,
     )
 
 def _filter_published_files_impl(ctx):
