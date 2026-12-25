@@ -1,0 +1,55 @@
+# Contained-value access, including BDE inherited accessor declarations.
+extensions:
+  - addsTo:
+      pack: codeql/cpp-all
+      extensible: summaryModel
+    data:
+      - ["std", "optional", False, "value", "", "", "Argument[-1].Element[@]", "ReturnValue[*@]", "value", "manual"]
+      - ["std", "optional", False, "value", "", "", "ReturnValue[*@]", "Argument[-1].Element[@]", "value", "manual"]
+      - ["std", "optional", False, "operator*", "", "", "Argument[-1].Element[@]", "ReturnValue[*@]", "value", "manual"]
+      - ["std", "optional", False, "operator*", "", "", "ReturnValue[*@]", "Argument[-1].Element[@]", "value", "manual"]
+      - ["std", "optional", False, "operator->", "", "", "Argument[-1].Element[@]", "ReturnValue[*@]", "value", "manual"]
+      - ["std", "optional", False, "operator->", "", "", "ReturnValue[*@]", "Argument[-1].Element[@]", "value", "manual"]
+      - ["bsl", "optional", False, "value", "", "", "Argument[-1].Element[@]", "ReturnValue[*@]", "value", "manual"]
+      - ["bsl", "optional", False, "value", "", "", "ReturnValue[*@]", "Argument[-1].Element[@]", "value", "manual"]
+      - ["bsl", "optional", False, "operator*", "", "", "Argument[-1].Element[@]", "ReturnValue[*@]", "value", "manual"]
+      - ["bsl", "optional", False, "operator*", "", "", "ReturnValue[*@]", "Argument[-1].Element[@]", "value", "manual"]
+      - ["bsl", "optional", False, "operator->", "", "", "Argument[-1].Element[@]", "ReturnValue[*@]", "value", "manual"]
+      - ["bsl", "optional", False, "operator->", "", "", "ReturnValue[*@]", "Argument[-1].Element[@]", "value", "manual"]
+      - ["BloombergLP::bslstl", "Optional_Base", False, "value", "", "", "Argument[-1].Element[@]", "ReturnValue[*@]", "value", "manual"]
+      - ["BloombergLP::bslstl", "Optional_Base", False, "value", "", "", "ReturnValue[*@]", "Argument[-1].Element[@]", "value", "manual"]
+      - ["BloombergLP::bslstl", "Optional_Base", False, "operator*", "", "", "Argument[-1].Element[@]", "ReturnValue[*@]", "value", "manual"]
+      - ["BloombergLP::bslstl", "Optional_Base", False, "operator*", "", "", "ReturnValue[*@]", "Argument[-1].Element[@]", "value", "manual"]
+      - ["BloombergLP::bslstl", "Optional_Base", False, "operator->", "", "", "Argument[-1].Element[@]", "ReturnValue[*@]", "value", "manual"]
+      - ["BloombergLP::bslstl", "Optional_Base", False, "operator->", "", "", "ReturnValue[*@]", "Argument[-1].Element[@]", "value", "manual"]
+  # Optional.qll selects these paths after checking the overload and conversion.
+  # Only standard summaryModel rows expand @, so list each supported depth here.
+  - addsTo:
+      pack: codeql/cpp-all
+      extensible: optionalFlowModel
+    data:
+      - ["store", "Argument[*0]", "Argument[-1].Element[]"]
+      - ["store", "Argument[**0]", "Argument[-1].Element[*]"]
+      - ["store", "Argument[***0]", "Argument[-1].Element[**]"]
+      - ["store", "Argument[****0]", "Argument[-1].Element[***]"]
+      - ["store", "Argument[*****0]", "Argument[-1].Element[****]"]
+
+      - ["copy", "Argument[*0].Element[]", "Argument[-1].Element[]"]
+      - ["copy", "Argument[*0].Element[*]", "Argument[-1].Element[*]"]
+      - ["copy", "Argument[*0].Element[**]", "Argument[-1].Element[**]"]
+      - ["copy", "Argument[*0].Element[***]", "Argument[-1].Element[***]"]
+      - ["copy", "Argument[*0].Element[****]", "Argument[-1].Element[****]"]
+
+      - ["emplaceResult", "Argument[*0]", "ReturnValue[*]"]
+      - ["emplaceResult", "Argument[**0]", "ReturnValue[**]"]
+      - ["emplaceResult", "Argument[***0]", "ReturnValue[***]"]
+      - ["emplaceResult", "Argument[****0]", "ReturnValue[****]"]
+      - ["emplaceResult", "Argument[*****0]", "ReturnValue[*****]"]
+
+      - ["emplaceWrite", "ReturnValue[*]", "Argument[-1].Element[]"]
+      - ["emplaceWrite", "ReturnValue[**]", "Argument[-1].Element[*]"]
+      - ["emplaceWrite", "ReturnValue[***]", "Argument[-1].Element[**]"]
+      - ["emplaceWrite", "ReturnValue[****]", "Argument[-1].Element[***]"]
+      - ["emplaceWrite", "ReturnValue[*****]", "Argument[-1].Element[****]"]
+
+      - ["assignmentResult", "Argument[-1]", "ReturnValue[*]"]
