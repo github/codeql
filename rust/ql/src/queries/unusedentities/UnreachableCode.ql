@@ -13,11 +13,20 @@ import rust
 import codeql.rust.controlflow.ControlFlowGraph
 import codeql.rust.controlflow.internal.ControlFlowGraphImpl as ControlFlowGraphImpl
 
-/**
- * Successor relation that includes unreachable AST nodes.
- */
-private predicate succ(AstNode a, AstNode b) {
-  exists(ControlFlowGraphImpl::ControlFlowTree cft | cft.succ(a, b, _))
+/** Holds if `n` is a direct element of a statement list. */
+private predicate statementListElement(AstNode n) { n = any(StmtList list).getStmtOrExpr(_) }
+
+/** Holds if `n` is a statement-list element that executes at runtime. */
+private predicate runtimeStatementListElement(AstNode n) {
+  statementListElement(n) and
+  not n instanceof BlockExpr and
+  (
+    not n instanceof Item
+    or
+    n instanceof MacroCall
+    or
+    n instanceof AsmExpr
+  )
 }
 
 /**
@@ -27,10 +36,10 @@ private predicate succ(AstNode a, AstNode b) {
  */
 predicate hiddenNode(AstNode n) {
   // isolated node (not intended to be part of the CFG)
-  not succ(n, _) and
-  not succ(_, n)
+  not ControlFlowGraphImpl::preSucc(n, _) and
+  not ControlFlowGraphImpl::preSucc(_, n)
   or
-  n instanceof ControlFlowGraphImpl::PostOrderTree and // location is counter-intuitive
+  not runtimeStatementListElement(n) and
   not n instanceof MacroExpr
   or
   n.isFromMacroExpansion()
@@ -41,7 +50,7 @@ predicate hiddenNode(AstNode n) {
  */
 private predicate succHidden(AstNode a, AstNode b) {
   hiddenNode(a) and
-  succ(a, b)
+  ControlFlowGraphImpl::preSucc(a, b)
 }
 
 /**
@@ -50,7 +59,7 @@ private predicate succHidden(AstNode a, AstNode b) {
 private predicate succWithHiding(AstNode a, AstNode b) {
   exists(AstNode mid |
     not hiddenNode(a) and
-    succ(a, mid) and
+    ControlFlowGraphImpl::preSucc(a, mid) and
     succHidden*(mid, b) and
     not hiddenNode(b)
   )
@@ -59,7 +68,7 @@ private predicate succWithHiding(AstNode a, AstNode b) {
 /**
  * An AST node that is reachable.
  */
-predicate reachable(AstNode n) { n = any(CfgNode cfn).getAstNode() }
+predicate reachable(AstNode n) { n = any(ControlFlowNode cfn).getAstNode() }
 
 /**
  * Holds if `n` is an AST node that's unreachable, and any predecessors
