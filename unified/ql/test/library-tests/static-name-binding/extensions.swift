@@ -84,7 +84,7 @@ extension ExtensionAlias {  // $ access=ExtensionAlias
     func useOwnAliasName(_: Element) {}  // $ MISSING: access=Element $ SPURIOUS: access=ExtensionAlias.Element
 }
 extension ExtensionAlias {  // $ access=ExtensionAlias
-    public init(repeating value: Element) { fatalError() }  // $ MISSING: access=Element $ SPURIOUS: access=ExtensionAlias.Element
+    public init(repeating value: Element) { fatalError() }  // $ access=fatalError $ MISSING: access=Element $ SPURIOUS: access=ExtensionAlias.Element
 }
 func useQualifiedAlias(_: ExtensionAlias<1, Int>.Element) {}  // $ access=ExtensionAlias access=Int access=ExtensionAlias.Element
 

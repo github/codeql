@@ -10,7 +10,7 @@ struct Point {
   }
 
   func distanceFromOrigin() -> Double {
-    return (x * x + y * y).squareRoot()  // $ field=Point.x field=Point.x field=Point.y field=Point.y
+    return (x * x + y * y).squareRoot()  // $ field=Point.x field=Point.y target=FloatingPoint.squareRoot
   }
 }
 
@@ -96,7 +96,7 @@ struct Employee {
 }
 
 func extractField<T, V>(_ items: [T], keyPath: KeyPath<T, V>) -> [V] {
-  return items.map { $0[keyPath: keyPath] }  // $ target=Array.map
+  return items.map { $0[keyPath: keyPath] }  // $ target=Collection.map $ SPURIOUS: target=Sequence.map // Sequence.map not yet shadowed by Collection.map
 }
 
 func testKeyPathAsArgument() {
@@ -104,9 +104,9 @@ func testKeyPathAsArgument() {
   let e2 = Employee(name: "Bob", salary: 200)  // $ target=Employee.init
   let employees = [e1, e2]
   let names = extractField(employees, keyPath: \.name)  // $ target=extractField $ MISSING: target=extractField(_:keyPath:)
-  let name = names[0]  // $ MISSING: type=name:String
+  let name = names[0]  // $ target=Array.subscript $ MISSING: type=name:String $ SPURIOUS: target=RangeReplaceableCollection.subscript // protocol requirement not yet shadowed by Array's implementation
   let salaries = extractField(employees, keyPath: \.salary)  // $ target=extractField $ MISSING: target=extractField(_:keyPath:)
-  let salary = salaries[0]  // $ MISSING: type=salary:Int
+  let salary = salaries[0]  // $ target=Array.subscript $ MISSING: type=salary:Int $ SPURIOUS: target=RangeReplaceableCollection.subscript // protocol requirement not yet shadowed by Array's implementation
 }
 
 // --- Key-path expressions: with generics ---
@@ -153,10 +153,10 @@ func testKeyPathInMap() {
   let e1 = Employee(name: "Alice", salary: 100)  // $ target=Employee.init
   let e2 = Employee(name: "Bob", salary: 200)  // $ target=Employee.init
   let employees = [e1, e2]
-  let names = employees.map(\.name)  // $ target=Array.map
-  let name = names[0]  // $ MISSING: type=name:String
-  let salaries = employees.map(\.salary)  // $ target=Array.map
-  let salary = salaries[0]  // $ MISSING: type=salary:Int
+  let names = employees.map(\.name)  // $ target=Collection.map $ SPURIOUS: target=Sequence.map // Sequence.map not yet shadowed by Collection.map
+  let name = names[0]  // $ target=Array.subscript $ MISSING: type=name:String $ SPURIOUS: target=RangeReplaceableCollection.subscript // protocol requirement not yet shadowed by Array's implementation
+  let salaries = employees.map(\.salary)  // $ target=Collection.map $ SPURIOUS: target=Sequence.map // Sequence.map not yet shadowed by Collection.map
+  let salary = salaries[0]  // $ target=Array.subscript $ MISSING: type=salary:Int $ SPURIOUS: target=RangeReplaceableCollection.subscript // protocol requirement not yet shadowed by Array's implementation
 }
 
 // --- Key-path expressions: class hierarchy ---
@@ -202,7 +202,7 @@ func testTupleKeyPath() {
 func testSubscriptKeyPaths() {
   let kpFirst = \[Int][0]
   let arr = [10, 20, 30]
-  let first = arr[keyPath: kpFirst]  // $ MISSING: type=first:Int
+  let first = arr[keyPath: kpFirst]  // $ type=first:Int $ SPURIOUS: target=Array.subscript target=RangeReplaceableCollection.subscript // key-path subscript not modeled; type only inferred via the spurious Array.subscript
 
   let kpKey = \[String: Int]["x"]
   let dict = ["x": 1, "y": 2]

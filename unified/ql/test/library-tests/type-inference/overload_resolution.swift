@@ -412,11 +412,11 @@ class MultiSubscript {
   var dict: [String: Int] = ["a": 1]
 
   func get(_ index: Int) -> Int {  // name=MultiSubscript.get1
-    return data[index]  // $ field=MultiSubscript.data
+    return data[index]  // $ field=MultiSubscript.data target=Array.subscript $ SPURIOUS: target=RangeReplaceableCollection.subscript // protocol requirement not yet shadowed by Array's implementation
   }
 
   func get(_ key: String) -> Int {  // name=MultiSubscript.get2
-    return dict[key] ?? 0  // $ field=MultiSubscript.dict
+    return dict[key] ?? 0  // $ field=MultiSubscript.dict target=Dictionary.subscript
   }
 }
 

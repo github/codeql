@@ -17,7 +17,7 @@ func callWithGenericCallback<T1>(_ callback: (T1) -> Void, _ arg: T1) -> T1 {
 
 func testImplicitClosureCall() {
     let result = callWithIntCallback { value in
-        String(value)  // $ type=value:Int target=String.init
+        String(value)  // $ type=value:Int target=String.init $ SPURIOUS: target=ExpressibleByExtendedGraphemeClusterLiteral.init target=ExpressibleByStringInterpolation.init target=ExpressibleByStringLiteral.init // protocol initializers not yet ruled out by argument labels
     }  // $ target=callWithIntCallback
     _ = result  // $ type=result:String
 
@@ -52,9 +52,9 @@ class ClosureField {
 func foo() {
     let numbers = [1, 2, 3]  // $ type=numbers@Array<Element>:Int
 
-    let strings = numbers.map { x in  // $ type=x:Int
-        String(x)  // $ target=String.init
-    }  // $ target=Array.map
+    let strings = numbers.map { x in  // $ MISSING: type=x:Int // Array.Element not yet substituted through Collection.map
+        String(x)  // $ target=String.init $ SPURIOUS: target=ExpressibleByExtendedGraphemeClusterLiteral.init target=ExpressibleByStringInterpolation.init target=ExpressibleByStringLiteral.init // protocol initializers not yet ruled out by argument labels
+    }  // $ target=Collection.map $ SPURIOUS: target=Sequence.map // Sequence.map not yet shadowed by Collection.map
 }
 
 func apply<T1, T2>(_ callback: (T1) -> T2, _ arg: T1) -> T2 {
@@ -64,7 +64,7 @@ func apply<T1, T2>(_ callback: (T1) -> T2, _ arg: T1) -> T2 {
 func testApply() {
     let result = apply(
         { value in  // $ type=value:Int
-            String(value)  // $ target=String.init
+            String(value)  // $ target=String.init $ SPURIOUS: target=ExpressibleByExtendedGraphemeClusterLiteral.init target=ExpressibleByStringInterpolation.init target=ExpressibleByStringLiteral.init // protocol initializers not yet ruled out by argument labels
         }, 42)  // $ target=apply
     _ = result  // $ type=result:String
 }
@@ -79,7 +79,7 @@ f(Box())  // $ target=Function.callAsFunction target=Box.init type=Box(...)@Box<
 func testShorthandClosureCall() {
     let result = apply(
         {
-            String($0)  // $ target=String.init type=$0:Int
+            String($0)  // $ target=String.init type=$0:Int $ SPURIOUS: target=ExpressibleByExtendedGraphemeClusterLiteral.init target=ExpressibleByStringInterpolation.init target=ExpressibleByStringLiteral.init // protocol initializers not yet ruled out by argument labels
         }, 42)  // $ target=apply
     _ = result  // $ type=result:String
 }
@@ -110,16 +110,16 @@ func testContextualShorthandParameter() {
 }
 
 func testNamedOuterWithShorthandInner(xs: [Int], ys: [Int]) {
-    let result = xs.map { outer in  // $ type=outer:Int
+    let result = xs.map { outer in  // $ MISSING: type=outer:Int // Array.Element not yet substituted through Collection.map
         ys.map {
-            outer + $0  // $ type=outer:Int type=$0:Int
-        }  // $ target=Array.map
-    }  // $ target=Array.map
+            outer + $0  // $ MISSING: type=$0:Int type=outer:Int // Array.Element not yet substituted through Collection.map
+        }  // $ target=Collection.map $ SPURIOUS: target=Sequence.map // Sequence.map not yet shadowed by Collection.map
+    }  // $ target=Collection.map $ SPURIOUS: target=Sequence.map // Sequence.map not yet shadowed by Collection.map
     _ = result  // $ type=result:Array type=result@Array<Element>:Array
 }
 
 func makeClosureArgument<T>() -> T {
-    fatalError()
+    fatalError()  // $ target=fatalError
 }
 
 func testReturnContextShorthandParameter() {
