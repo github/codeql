@@ -17,12 +17,15 @@
 import javascript
 
 /**
- * Gets a predecessor of `nd` that is not an SSA phi node.
+ * Gets a predecessor of `nd`, provided `nd` is not an SSA phi node, variable capture,
+ * or use of one.
  */
 DataFlow::Node getASimplePredecessor(DataFlow::Node nd) {
   result = nd.getAPredecessor() and
   not exists(SsaDefinition ssa |
     ssa = nd.(DataFlow::SsaDefinitionNode).getSsaVariable().getDefinition()
+    or
+    ssa.getVariable().getAUse() = nd.asExpr()
   |
     ssa instanceof SsaPhiNode or
     ssa instanceof SsaVariableCapture
