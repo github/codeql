@@ -2,16 +2,41 @@
 | StringBreak.go:15:47:15:57 | versionJSON | StringBreak.go:11:2:11:40 | extract:0 ... := ... | StringBreak.go:15:47:15:57 | versionJSON | If this $@ contains a single quote, it could break out of the enclosing quotes. | StringBreak.go:11:2:11:40 | extract:0 ... := ... | JSON value |
 | StringBreakMismatched.go:18:26:18:32 | escaped | StringBreakMismatched.go:13:2:13:40 | extract:0 ... := ... | StringBreakMismatched.go:18:26:18:32 | escaped | If this $@ contains a single quote, it could break out of the enclosing quotes. | StringBreakMismatched.go:13:2:13:40 | extract:0 ... := ... | JSON value |
 | StringBreakMismatched.go:30:27:30:33 | escaped | StringBreakMismatched.go:25:2:25:40 | extract:0 ... := ... | StringBreakMismatched.go:30:27:30:33 | escaped | If this $@ contains a double quote, it could break out of the enclosing quotes. | StringBreakMismatched.go:25:2:25:40 | extract:0 ... := ... | JSON value |
+| StringBreakReplace.go:14:16:14:22 | escaped | StringBreakReplace.go:12:2:12:24 | extract:0 ... := ... | StringBreakReplace.go:14:16:14:22 | escaped | If this $@ contains a double quote, it could break out of the enclosing quotes. | StringBreakReplace.go:12:2:12:24 | extract:0 ... := ... | JSON value |
+| StringBreakReplace.go:22:16:22:22 | escaped | StringBreakReplace.go:19:2:19:24 | extract:0 ... := ... | StringBreakReplace.go:22:16:22:22 | escaped | If this $@ contains a double quote, it could break out of the enclosing quotes. | StringBreakReplace.go:19:2:19:24 | extract:0 ... := ... | JSON value |
+| StringBreakReplace.go:44:16:44:22 | escaped | StringBreakReplace.go:42:2:42:24 | extract:0 ... := ... | StringBreakReplace.go:44:16:44:22 | escaped | If this $@ contains a double quote, it could break out of the enclosing quotes. | StringBreakReplace.go:42:2:42:24 | extract:0 ... := ... | JSON value |
+| StringBreakReplace.go:52:16:52:27 | call to String | StringBreakReplace.go:49:2:49:24 | extract:0 ... := ... | StringBreakReplace.go:52:16:52:27 | call to String | If this $@ contains a double quote, it could break out of the enclosing quotes. | StringBreakReplace.go:49:2:49:24 | extract:0 ... := ... | JSON value |
 edges
 | StringBreak.go:11:2:11:40 | extract:0 ... := ... | StringBreak.go:15:47:15:57 | versionJSON | provenance |  |
 | StringBreakMismatched.go:13:2:13:40 | extract:0 ... := ... | StringBreakMismatched.go:14:29:14:47 | type conversion | provenance |  |
 | StringBreakMismatched.go:14:13:14:62 | call to Replace | StringBreakMismatched.go:18:26:18:32 | escaped | provenance |  |
-| StringBreakMismatched.go:14:29:14:47 | type conversion | StringBreakMismatched.go:14:13:14:62 | call to Replace | provenance | MaD:1 |
+| StringBreakMismatched.go:14:29:14:47 | type conversion | StringBreakMismatched.go:14:13:14:62 | call to Replace | provenance | MaD:2 |
 | StringBreakMismatched.go:25:2:25:40 | extract:0 ... := ... | StringBreakMismatched.go:26:29:26:47 | type conversion | provenance |  |
 | StringBreakMismatched.go:26:13:26:61 | call to Replace | StringBreakMismatched.go:30:27:30:33 | escaped | provenance |  |
-| StringBreakMismatched.go:26:29:26:47 | type conversion | StringBreakMismatched.go:26:13:26:61 | call to Replace | provenance | MaD:1 |
+| StringBreakMismatched.go:26:29:26:47 | type conversion | StringBreakMismatched.go:26:13:26:61 | call to Replace | provenance | MaD:2 |
+| StringBreakReplace.go:12:2:12:24 | extract:0 ... := ... | StringBreakReplace.go:13:32:13:40 | type conversion | provenance |  |
+| StringBreakReplace.go:13:13:13:55 | call to ReplaceAll | StringBreakReplace.go:14:16:14:22 | escaped | provenance |  |
+| StringBreakReplace.go:13:32:13:40 | type conversion | StringBreakReplace.go:13:13:13:55 | call to ReplaceAll | provenance | MaD:3 |
+| StringBreakReplace.go:19:2:19:24 | extract:0 ... := ... | StringBreakReplace.go:20:32:20:40 | type conversion | provenance |  |
+| StringBreakReplace.go:20:13:20:55 | call to ReplaceAll | StringBreakReplace.go:21:31:21:37 | escaped | provenance |  |
+| StringBreakReplace.go:20:32:20:40 | type conversion | StringBreakReplace.go:20:13:20:55 | call to ReplaceAll | provenance | MaD:3 |
+| StringBreakReplace.go:21:12:21:49 | call to ReplaceAll | StringBreakReplace.go:22:16:22:22 | escaped | provenance |  |
+| StringBreakReplace.go:21:31:21:37 | escaped | StringBreakReplace.go:21:12:21:49 | call to ReplaceAll | provenance | MaD:3 |
+| StringBreakReplace.go:42:2:42:24 | extract:0 ... := ... | StringBreakReplace.go:43:55:43:63 | type conversion | provenance |  |
+| StringBreakReplace.go:43:13:43:64 | call to Replace | StringBreakReplace.go:44:16:44:22 | escaped | provenance |  |
+| StringBreakReplace.go:43:55:43:63 | type conversion | StringBreakReplace.go:43:13:43:64 | call to Replace | provenance | MaD:5 |
+| StringBreakReplace.go:49:2:49:24 | extract:0 ... := ... | StringBreakReplace.go:51:54:51:62 | type conversion | provenance |  |
+| StringBreakReplace.go:51:48:51:51 | &... [postupdate] | StringBreakReplace.go:52:16:52:18 | buf | provenance |  |
+| StringBreakReplace.go:51:54:51:62 | type conversion | StringBreakReplace.go:51:48:51:51 | &... [postupdate] | provenance | MaD:6 |
+| StringBreakReplace.go:52:16:52:18 | buf | StringBreakReplace.go:52:16:52:27 | call to String | provenance | MaD:1 |
+| StringBreakReplace.go:52:16:52:18 | buf | StringBreakReplace.go:52:16:52:27 | call to String | provenance | MaD:4 |
 models
-| 1 | Summary: strings; ; false; Replace; ; ; Argument[0]; ReturnValue; taint; manual |
+| 1 | Summary: fmt; Stringer; true; String; ; ; Argument[receiver]; ReturnValue; taint; manual |
+| 2 | Summary: strings; ; false; Replace; ; ; Argument[0]; ReturnValue; taint; manual |
+| 3 | Summary: strings; ; false; ReplaceAll; ; ; Argument[0]; ReturnValue; taint; manual |
+| 4 | Summary: strings; Builder; true; String; ; ; Argument[receiver]; ReturnValue; taint; manual |
+| 5 | Summary: strings; Replacer; true; Replace; ; ; Argument[0]; ReturnValue; taint; manual |
+| 6 | Summary: strings; Replacer; true; WriteString; ; ; Argument[1]; Argument[0]; taint; manual |
 nodes
 | StringBreak.go:11:2:11:40 | extract:0 ... := ... | semmle.label | extract:0 ... := ... |
 | StringBreak.go:15:47:15:57 | versionJSON | semmle.label | versionJSON |
@@ -23,4 +48,23 @@ nodes
 | StringBreakMismatched.go:26:13:26:61 | call to Replace | semmle.label | call to Replace |
 | StringBreakMismatched.go:26:29:26:47 | type conversion | semmle.label | type conversion |
 | StringBreakMismatched.go:30:27:30:33 | escaped | semmle.label | escaped |
+| StringBreakReplace.go:12:2:12:24 | extract:0 ... := ... | semmle.label | extract:0 ... := ... |
+| StringBreakReplace.go:13:13:13:55 | call to ReplaceAll | semmle.label | call to ReplaceAll |
+| StringBreakReplace.go:13:32:13:40 | type conversion | semmle.label | type conversion |
+| StringBreakReplace.go:14:16:14:22 | escaped | semmle.label | escaped |
+| StringBreakReplace.go:19:2:19:24 | extract:0 ... := ... | semmle.label | extract:0 ... := ... |
+| StringBreakReplace.go:20:13:20:55 | call to ReplaceAll | semmle.label | call to ReplaceAll |
+| StringBreakReplace.go:20:32:20:40 | type conversion | semmle.label | type conversion |
+| StringBreakReplace.go:21:12:21:49 | call to ReplaceAll | semmle.label | call to ReplaceAll |
+| StringBreakReplace.go:21:31:21:37 | escaped | semmle.label | escaped |
+| StringBreakReplace.go:22:16:22:22 | escaped | semmle.label | escaped |
+| StringBreakReplace.go:42:2:42:24 | extract:0 ... := ... | semmle.label | extract:0 ... := ... |
+| StringBreakReplace.go:43:13:43:64 | call to Replace | semmle.label | call to Replace |
+| StringBreakReplace.go:43:55:43:63 | type conversion | semmle.label | type conversion |
+| StringBreakReplace.go:44:16:44:22 | escaped | semmle.label | escaped |
+| StringBreakReplace.go:49:2:49:24 | extract:0 ... := ... | semmle.label | extract:0 ... := ... |
+| StringBreakReplace.go:51:48:51:51 | &... [postupdate] | semmle.label | &... [postupdate] |
+| StringBreakReplace.go:51:54:51:62 | type conversion | semmle.label | type conversion |
+| StringBreakReplace.go:52:16:52:18 | buf | semmle.label | buf |
+| StringBreakReplace.go:52:16:52:27 | call to String | semmle.label | call to String |
 subpaths
