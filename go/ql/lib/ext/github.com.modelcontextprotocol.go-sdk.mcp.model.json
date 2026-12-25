@@ -1,0 +1,24 @@
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/go-all",
+        "extensible": "sourceModel"
+      },
+      "data": [
+        // The arguments of a tool, prompt, resource or completion request are chosen by the MCP client.
+        // The last parameter of a typed tool handler is modeled in `Mcp.qll`.
+        ["github.com/modelcontextprotocol/go-sdk/mcp", "CallToolParamsRaw", true, "Arguments", "", "", "", "ai", "manual"],
+        ["github.com/modelcontextprotocol/go-sdk/mcp", "CompleteContext", true, "Arguments", "", "", "", "ai", "manual"],
+        ["github.com/modelcontextprotocol/go-sdk/mcp", "CompleteParamsArgument", true, "Name", "", "", "", "ai", "manual"],
+        ["github.com/modelcontextprotocol/go-sdk/mcp", "CompleteParamsArgument", true, "Value", "", "", "", "ai", "manual"],
+        ["github.com/modelcontextprotocol/go-sdk/mcp", "CompleteReference", true, "Name", "", "", "", "ai", "manual"],
+        ["github.com/modelcontextprotocol/go-sdk/mcp", "CompleteReference", true, "URI", "", "", "", "ai", "manual"],
+        ["github.com/modelcontextprotocol/go-sdk/mcp", "GetPromptParams", true, "Arguments", "", "", "", "ai", "manual"],
+        ["github.com/modelcontextprotocol/go-sdk/mcp", "ReadResourceParams", true, "URI", "", "", "", "ai", "manual"],
+        // The headers of the HTTP request that carried the message.
+        ["github.com/modelcontextprotocol/go-sdk/mcp", "RequestExtra", true, "Header", "", "", "", "remote", "manual"]
+      ]
+    }
+  ]
+}

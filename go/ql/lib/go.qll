@@ -55,6 +55,7 @@ import semmle.go.frameworks.K8sIoApiCoreV1
 import semmle.go.frameworks.K8sIoClientGo
 import semmle.go.frameworks.Logrus
 import semmle.go.frameworks.Macaron
+import semmle.go.frameworks.Mcp
 import semmle.go.frameworks.NoSQL
 import semmle.go.frameworks.Protobuf
 import semmle.go.frameworks.Revel

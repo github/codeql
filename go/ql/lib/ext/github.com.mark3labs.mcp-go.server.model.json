@@ -1,0 +1,15 @@
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/go-all",
+        "extensible": "sourceModel"
+      },
+      "data": [
+        // The prompt name and the resource URI of a completion request do not select the provider.
+        ["github.com/mark3labs/mcp-go/server", "PromptCompletionProvider", true, "CompletePromptArgument", "", "", "Parameter[1]", "ai", "manual"],
+        ["github.com/mark3labs/mcp-go/server", "ResourceCompletionProvider", true, "CompleteResourceArgument", "", "", "Parameter[1]", "ai", "manual"]
+      ]
+    }
+  ]
+}
