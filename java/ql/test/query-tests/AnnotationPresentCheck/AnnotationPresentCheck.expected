@@ -1,0 +1,5 @@
+| Test.java:18:9:18:49 | isAnnotationPresent(...) | Call to 'isAnnotationPresent' with annotation $@, which is not retained at runtime. | Test.java:5:16:5:21 | Hidden | Hidden |
+| Test.java:19:9:19:46 | getAnnotation(...) | Call to 'getAnnotation' with annotation $@, which is not retained at runtime. | Test.java:5:16:5:21 | Hidden | Hidden |
+| Test.java:20:9:20:51 | getDeclaredAnnotation(...) | Call to 'getDeclaredAnnotation' with annotation $@, which is not retained at runtime. | Test.java:5:16:5:21 | Hidden | Hidden |
+| Test.java:21:9:21:50 | getAnnotationsByType(...) | Call to 'getAnnotationsByType' with annotation $@, which is not retained at runtime. | Test.java:5:16:5:21 | Hidden | Hidden |
+| Test.java:22:9:22:61 | getDeclaredAnnotationsByType(...) | Call to 'getDeclaredAnnotationsByType' with annotation $@, which is not retained at runtime. | Test.java:5:16:5:21 | Hidden | Hidden |
