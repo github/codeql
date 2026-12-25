@@ -29,7 +29,7 @@ fn threads_from(value: Option<&str>, cores: usize) -> usize {
 
 /// Extraction recurses deeply on nested code, so workers need more than the default 2 MiB stack.
 /// This matches what rust-analyzer uses for its own threads.
-const WORKER_STACK_SIZE: usize = 16 << 20;
+pub const WORKER_STACK_SIZE: usize = 16 << 20;
 
 /// Sets the flag if the current thread unwinds while this is alive.
 struct AbortOnPanic<'a>(&'a AtomicBool);
