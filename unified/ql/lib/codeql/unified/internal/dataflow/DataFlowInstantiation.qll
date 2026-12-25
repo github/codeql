@@ -3,6 +3,7 @@ private import AllDataFlow
 private import AllDataFlow as D
 private import codeql.dataflow.DataFlow
 private import codeql.unified.internal.ParameterEx
+private import codeql.unified.internal.typeinference.TypeInference as TI
 private import codeql.util.Void
 private import codeql.util.Unit
 
@@ -82,7 +83,7 @@ module DataFlowInput implements InputSig<Location> {
     exists(ParameterEx p |
       p = n.(BuilderNode).asParameterEx() and
       c.asSourceCallable() = p.getCallable() and
-      pos = p.getPosition()
+      pos = [p.getPosition(), getPositionalParameterExPosition(p)]
     )
     or
     FlowSummaryOutput::summaryParameterNode(getSummaryNode(n), pos) and
@@ -99,19 +100,22 @@ module DataFlowInput implements InputSig<Location> {
   }
 
   private predicate isArgumentNodeImpl(Node n, DataFlowCall call, ArgumentPosition pos) {
-    exists(Argument arg |
-      n.asExpr() = arg.getValue() and
-      pos = getArgumentPosition(call.getCallExpr(), arg)
+    exists(Argument arg | n.asExpr() = arg.getValue() |
+      pos = getResolvedArgumentPosition(call.asSetterCall(), arg, true)
+      or
+      pos = getLegacySourceArgumentPosition([call.asExplicitCall(), call.asSetterCall()], arg)
+      or
+      exists(CallExpr ce | ce = call.asExplicitCall() |
+        if TI::mayInvokeFunctionValue(ce) and exists(getFunctionValueArgumentPosition(ce, arg))
+        then pos = getFunctionValueArgumentPosition(ce, arg)
+        else pos = getResolvedArgumentPosition(ce, arg, false)
+      )
     )
     or
     n.(BuilderNode).isImplicitArgument(call, pos, false)
     or
     n.(BuilderNode).isSetterValueArgument(call) and
-    (
-      if call.asSetterCall() instanceof CallExpr
-      then pos = setterValueArgumentPosition(true)
-      else pos = setterValueArgumentPosition(false)
-    )
+    pos = setterValueArgumentPosition()
     or
     exists(FlowSummaryOutput::SummaryNode callee |
       FlowSummaryOutput::summaryArgumentNode(callee, getSummaryNode(n), pos) and

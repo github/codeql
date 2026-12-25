@@ -1294,8 +1294,7 @@ module Make1<LocationSig Location, InputSig1<Location> Input1> {
       }
 
       /** Holds if `apos` and `dpos` match. */
-      bindingset[apos]
-      bindingset[dpos]
+      bindingset[apos, dpos]
       predicate accessDeclarationPositionMatch(AccessPosition apos, DeclarationPosition dpos);
     }
 
@@ -1356,15 +1355,12 @@ module Make1<LocationSig Location, InputSig1<Location> Input1> {
 
       pragma[nomagic]
       private predicate directTypeMatch0(
-        Access a, AccessEnvironment e, AccessPosition apos, Declaration target,
+        Access a, AccessEnvironment e, DeclarationPosition dpos, Declaration target,
         TypePath pathToTypeParam, TypeParameter tp
       ) {
-        exists(DeclarationPosition dpos |
-          hasNotTypeArgument(a, target, tp) and
-          tp = target.getDeclaredType(dpos, pathToTypeParam) and
-          target = a.getTarget(e) and
-          accessDeclarationPositionMatch(apos, dpos)
-        )
+        hasNotTypeArgument(a, target, tp) and
+        tp = target.getDeclaredType(dpos, pathToTypeParam) and
+        target = a.getTarget(e)
       }
 
       pragma[nomagic]
@@ -1384,9 +1380,10 @@ module Make1<LocationSig Location, InputSig1<Location> Input1> {
       private predicate directTypeMatch(
         Access a, AccessEnvironment e, Declaration target, TypePath path, Type t, TypeParameter tp
       ) {
-        exists(AccessPosition apos, TypePath pathToTypeParam |
-          directTypeMatch0(a, e, apos, target, pathToTypeParam, tp) and
-          t = getInferredType(a, e, apos, pathToTypeParam.appendInverse(path))
+        exists(AccessPosition apos, DeclarationPosition dpos, TypePath pathToTypeParam |
+          directTypeMatch0(a, e, dpos, target, pathToTypeParam, tp) and
+          t = getInferredType(a, e, apos, pathToTypeParam.appendInverse(path)) and
+          accessDeclarationPositionMatch(apos, dpos)
         )
       }
 
@@ -1443,6 +1440,14 @@ module Make1<LocationSig Location, InputSig1<Location> Input1> {
           abstract string toString();
         }
 
+        pragma[nomagic]
+        private predicate hasTargetWithRelevantPosition(
+          Access a, AccessEnvironment e, Declaration target, DeclarationPosition dpos
+        ) {
+          target = a.getTarget(e) and
+          argRootTypeSatisfiesTargetTypeCand(_, target, dpos)
+        }
+
         private class DeclarationConstraintPosition extends ConstraintPosition,
           TDeclarationConstraintPosition
         {
@@ -1455,9 +1460,9 @@ module Make1<LocationSig Location, InputSig1<Location> Input1> {
             Access a, AccessEnvironment e, Declaration target, Type t
           ) {
             exists(AccessPosition apos |
-              accessDeclarationPositionMatch(apos, dpos) and
-              target = a.getTarget(e) and
-              t = getInferredType(a, e, apos, TypePath::nil())
+              hasTargetWithRelevantPosition(a, e, target, dpos) and
+              t = getInferredType(a, e, apos, TypePath::nil()) and
+              accessDeclarationPositionMatch(apos, dpos)
             )
           }
 
@@ -1473,6 +1478,7 @@ module Make1<LocationSig Location, InputSig1<Location> Input1> {
             result = target.getDeclaredType(dpos, path)
           }
 
+          bindingset[a, e]
           override Type getInferredType(Access a, AccessEnvironment e, TypePath path) {
             exists(AccessPosition apos |
               accessDeclarationPositionMatch(apos, dpos) and
@@ -1544,12 +1550,9 @@ module Make1<LocationSig Location, InputSig1<Location> Input1> {
           Type getTypeAt(TypePath path) { result = pos.getConstraintTypeAt(target, path) }
 
           pragma[nomagic]
-          TypePath getPathToConstrained(ConstraintPosition pos_, AccessPosition apos) {
-            exists(DeclarationPosition dpos |
-              accessDeclarationPositionMatch(apos, dpos) and
-              result = pos.getPathToConstrained(target, dpos) and
-              pos = pos_
-            )
+          TypePath getPathToConstrained(ConstraintPosition pos_, DeclarationPosition dpos) {
+            result = pos.getPathToConstrained(target, dpos) and
+            pos = pos_
           }
 
           pragma[nomagic]
@@ -1666,12 +1669,12 @@ module Make1<LocationSig Location, InputSig1<Location> Input1> {
 
         pragma[nomagic]
         predicate argSatisfiesConstraintAtTypeParameter(
-          Access a, AccessEnvironment e, AccessPosition apos, TypePath prefix,
+          Access a, AccessEnvironment e, DeclarationPosition dpos, TypePath prefix,
           RelevantConstraint constraint, TypePath pathToTypeParamInConstraint,
           TypePath pathToTypeParamInSub
         ) {
           exists(ConstraintPosition pos |
-            prefix = constraint.getPathToConstrained(pragma[only_bind_into](pos), apos) and
+            prefix = constraint.getPathToConstrained(pragma[only_bind_into](pos), dpos) and
             SatisfiesRelevantConstraint::satisfiesConstraintAtTypeParameter(MkRelevantAccess(a,
                 pragma[only_bind_into](pos), e), constraint, pathToTypeParamInConstraint,
               pathToTypeParamInSub)
@@ -1741,7 +1744,7 @@ module Make1<LocationSig Location, InputSig1<Location> Input1> {
       }
 
       /**
-       * Gets the inferred type of `a` at `path` for position `apos` and environment `e`.
+       * Gets the inferred type of `a` at `path` for position `dpos` and environment `e`.
        *
        * For example, in
        *
@@ -1779,28 +1782,26 @@ module Make1<LocationSig Location, InputSig1<Location> Input1> {
        * `"T2.T1.T1"` | `int`
        */
       pragma[nomagic]
-      Type inferAccessType(Access a, AccessEnvironment e, AccessPosition apos, TypePath path) {
-        exists(DeclarationPosition dpos | accessDeclarationPositionMatch(apos, dpos) |
-          // A suffix of `path` leads to a type parameter in the target
-          exists(Declaration target, TypePath prefix, TypeParameter tp, TypePath suffix |
-            tp = target.getDeclaredType(dpos, prefix) and
-            path = prefix.append(suffix) and
-            typeMatch(a, e, target, suffix, result, tp)
-          )
-          or
-          // `path` corresponds directly to a concrete type in the declaration
-          exists(Declaration target |
-            result = target.getDeclaredType(dpos, path) and
-            target = a.getTarget(e) and
-            not result instanceof TypeParameter
-          )
+      Type inferAccessType(Access a, AccessEnvironment e, DeclarationPosition dpos, TypePath path) {
+        // A suffix of `path` leads to a type parameter in the target
+        exists(Declaration target, TypePath prefix, TypeParameter tp, TypePath suffix |
+          tp = target.getDeclaredType(dpos, prefix) and
+          path = prefix.append(suffix) and
+          typeMatch(a, e, target, suffix, result, tp)
+        )
+        or
+        // `path` corresponds directly to a concrete type in the declaration
+        exists(Declaration target |
+          result = target.getDeclaredType(dpos, path) and
+          target = a.getTarget(e) and
+          not result instanceof TypeParameter
         )
         or
         exists(
           TypePath prefix, TypePath suffix, ConstraintMatching::RelevantConstraint constraint,
           TypePath pathToTypeParamInConstraint, TypePath pathToTypeParamInSub
         |
-          ConstraintMatching::argSatisfiesConstraintAtTypeParameter(a, e, apos, prefix, constraint,
+          ConstraintMatching::argSatisfiesConstraintAtTypeParameter(a, e, dpos, prefix, constraint,
             pathToTypeParamInConstraint, pathToTypeParamInSub)
         |
           /*
@@ -2038,8 +2039,8 @@ module Make1<LocationSig Location, InputSig1<Location> Input1> {
 
       import M
 
-      Type inferAccessType(Input::Access a, Input::AccessPosition apos, TypePath path) {
-        result = M::inferAccessType(a, _, apos, path)
+      Type inferAccessType(Input::Access a, Input::DeclarationPosition dpos, TypePath path) {
+        result = M::inferAccessType(a, _, dpos, path)
       }
     }
 
@@ -2331,7 +2332,6 @@ module Make1<LocationSig Location, InputSig1<Location> Input1> {
       class Parameter extends VariableDeclaration;
 
       /** A parameter position in a callable. */
-      bindingset[this]
       class ParameterPosition {
         /** Gets a textual representation of this position. */
         bindingset[this]
@@ -2421,7 +2421,6 @@ module Make1<LocationSig Location, InputSig1<Location> Input1> {
       }
 
       /** An argument position in an invocation. */
-      bindingset[this]
       class ArgumentPosition {
         /** Gets a textual representation of this position. */
         bindingset[this]
@@ -2432,8 +2431,7 @@ module Make1<LocationSig Location, InputSig1<Location> Input1> {
        * Holds if the parameter position `ppos` matches the argument position
        * `apos`.
        */
-      bindingset[apos]
-      bindingset[ppos]
+      bindingset[apos, ppos]
       predicate parameterMatch(ParameterPosition ppos, ArgumentPosition apos);
 
       /** An invocation expression, for example a call or a variant construction. */
@@ -2809,6 +2807,19 @@ module Make1<LocationSig Location, InputSig1<Location> Input1> {
           )
         }
 
+        pragma[nomagic]
+        private TypePath getUniqueBottomUpPath(AstNode n) {
+          result =
+            unique(TypePath path0 |
+              stepLanguageSpecific(_, TypePath::nil(), n, path0)
+              or
+              stepCertain(_, TypePath::nil(), n, path0)
+              or
+              closureStep(_, TypePath::nil(), n, path0)
+            ) and
+          not result.isEmpty()
+        }
+
         /**
          * Gets the inferred certain type of `n` at `prefix`, where `prefix` is a proper
          * prefix of a unique bottom-up inference step for `n`.
@@ -2830,14 +2841,7 @@ module Make1<LocationSig Location, InputSig1<Location> Input1> {
             path.isSnoc(prefix, tp) and
             result.getATypeParameter() = tp
           |
-            path =
-              unique(TypePath path0 |
-                stepLanguageSpecific(_, TypePath::nil(), n, path0)
-                or
-                stepCertain(_, TypePath::nil(), n, path0)
-                or
-                closureStep(_, TypePath::nil(), n, path0)
-              )
+            path = getUniqueBottomUpPath(n)
             or
             exists(inferTypeFromStepPrefixCertain(n, path))
           )
@@ -3168,12 +3172,7 @@ module Make1<LocationSig Location, InputSig1<Location> Input1> {
         }
 
         private newtype TAccessPosition =
-          TArgumentPosition(ArgumentPosition pos) {
-            exists(any(Invocation i).getArgument(pos))
-            or
-            // Implicit arguments can match parameters without having an argument node.
-            parameterMatch(any(DeclarationPosition dpos).asParameterPosition(), pos)
-          } or
+          TArgumentPosition(ArgumentPosition pos) or
           TReturnValuePosition()
 
         class AccessPosition extends TAccessPosition {
@@ -3189,6 +3188,7 @@ module Make1<LocationSig Location, InputSig1<Location> Input1> {
           }
         }
 
+        bindingset[apos, dpos]
         predicate accessDeclarationPositionMatch(AccessPosition apos, DeclarationPosition dpos) {
           parameterMatch(dpos.asParameterPosition(), apos.asArgumentPosition())
           or
@@ -3281,31 +3281,42 @@ module Make1<LocationSig Location, InputSig1<Location> Input1> {
       Type inferInvocationTypeDefault(
         Invocation invocation, InvocationResolutionContext ctx, TypePath path
       ) {
-        exists(InvocationMatchingInput::AccessPosition apos |
-          result = InvocationMatching::inferAccessType(invocation, ctx, apos, path) and
-          apos.isReturn()
+        exists(InvocationMatchingInput::DeclarationPosition dpos |
+          result = InvocationMatching::inferAccessType(invocation, ctx, dpos, path) and
+          dpos.isReturnTypePosition()
         )
       }
 
       pragma[nomagic]
-      private predicate hasArgument(
-        Invocation invocation, InvocationResolutionContext ctx, ArgumentPosition pos,
-        InvocationMatchingInput::AccessPosition apos
+      private predicate targetsParameterAtPosition(
+        Invocation invocation, InvocationResolutionContext ctx, ParameterPosition pos,
+        InvocationMatchingInput::DeclarationPosition dpos
       ) {
-        exists(InvocationMatching::inferAccessType(invocation, ctx, apos, _)) and
-        pos = apos.asArgumentPosition()
+        exists(InvocationMatching::inferAccessType(invocation, ctx, dpos, _)) and
+        pos = dpos.asParameterPosition()
+      }
+
+      pragma[nomagic]
+      private predicate hasArgumentWithUnknownType(
+        Invocation invocation, InvocationResolutionContext ctx, ArgumentPosition apos
+      ) {
+        targetsParameterAtPosition(invocation, ctx, _, _) and
+        (
+          inferInvocationArgumentType(invocation, ctx, apos, _) instanceof UnknownType
+          or
+          allowContextualInference(invocation.getArgument(apos), _)
+        )
       }
 
       pragma[nomagic]
       private predicate hasArgumentWithUnknownType(
         Invocation invocation, InvocationResolutionContext ctx,
-        InvocationMatchingInput::AccessPosition apos, ArgumentPosition pos
+        InvocationMatchingInput::DeclarationPosition dpos, ArgumentPosition apos
       ) {
-        hasArgument(invocation, ctx, pos, apos) and
-        (
-          inferInvocationArgumentType(invocation, ctx, pos, _) instanceof UnknownType
-          or
-          allowContextualInference(invocation.getArgument(pos), _)
+        exists(ParameterPosition ppos |
+          targetsParameterAtPosition(invocation, ctx, ppos, dpos) and
+          hasArgumentWithUnknownType(invocation, ctx, apos) and
+          parameterMatch(ppos, apos)
         )
       }
 
@@ -3318,12 +3329,12 @@ module Make1<LocationSig Location, InputSig1<Location> Input1> {
       Type inferInvocationArgumentTypeContextualDefault(
         Invocation invocation, InvocationResolutionContext ctx, ArgumentPosition pos, TypePath path
       ) {
-        exists(InvocationMatchingInput::AccessPosition apos |
-          result = InvocationMatching::inferAccessType(invocation, ctx, apos, path) and
+        exists(InvocationMatchingInput::DeclarationPosition dpos |
+          result = InvocationMatching::inferAccessType(invocation, ctx, dpos, path) and
           // `inferTypeContextualCand2` performs the proper check for contextual
           // typing, but we can already rule out cases where arguments don't have
           // an unknown type anywhere
-          hasArgumentWithUnknownType(invocation, ctx, apos, pos)
+          hasArgumentWithUnknownType(invocation, ctx, dpos, pos)
         )
       }
 

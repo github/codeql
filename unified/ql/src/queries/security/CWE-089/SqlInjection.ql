@@ -12,6 +12,7 @@
 
 import unified
 private import codeql.unified.internal.typeinference.TypeInference as TypeInference
+private import codeql.unified.internal.ParameterEx
 
 private predicate sqliteSwiftSink(DataFlow::Node node) {
   // TODO: Use MaD once legacy selectors distinguish Connection methods from Statement bindings.
@@ -21,12 +22,6 @@ private predicate sqliteSwiftSink(DataFlow::Node node) {
     target.getName() = ["prepare", "run", "scalar"] and
     node.asExpr() = call.getArgument(0).getValue()
   )
-}
-
-bindingset[callable, index]
-pragma[inline_late]
-private Parameter getParameterStrict(Callable callable, int index) {
-  result = callable.getParameter(index)
 }
 
 /**
@@ -40,11 +35,9 @@ private predicate heuristicSink(DataFlow::Node node) {
       arg.getName() = "sql"
       or
       // by parameter name
-      // TODO: make a helper predicate `Argument.getParameter` for this?
-      exists(CallExpr call, int index, Parameter param |
-        arg = call.getArgument(index) and
-        param = getParameterStrict(TypeInference::resolveCallTarget(call), index) and
-        param.getPattern().(Identifier).getValue() = "sql"
+      exists(ParameterEx param |
+        TypeInference::resolveArgumentParameter(arg.getParent(), _, arg, param) and
+        param.asParameter().getPattern().(Identifier).getValue() = "sql"
       )
     )
   )

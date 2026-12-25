@@ -2523,12 +2523,13 @@ private module Input3 implements InputSig3 {
 
   final class Callable = CallableImpl;
 
-  class ParameterPosition = int;
+  class ParameterPosition extends int {
+    ParameterPosition() { exists(any(Callable c).getParameterImpl(this)) }
+  }
 
   class ArgumentPosition = ParameterPosition;
 
-  bindingset[apos]
-  bindingset[ppos]
+  bindingset[apos, ppos]
   predicate parameterMatch(ParameterPosition ppos, ArgumentPosition apos) { ppos = apos }
 
   abstract private class CallableImpl extends DeclarationImpl {
@@ -2536,7 +2537,9 @@ private module Input3 implements InputSig3 {
 
     abstract TypeMention getAdditionalTypeParameterConstraint(TypeParameter tp);
 
-    abstract Parameter getParameter(ParameterPosition i);
+    abstract Parameter getParameterImpl(int i);
+
+    final Parameter getParameter(ParameterPosition i) { result = this.getParameterImpl(i) }
 
     abstract AstNode getBody();
   }
@@ -2558,7 +2561,7 @@ private module Input3 implements InputSig3 {
         tp.(TypeParamTypeParameter).getTypeParam().getAdditionalTypeBound(this, _).getTypeRepr()
     }
 
-    override Parameter getParameter(ParameterPosition i) {
+    override Parameter getParameterImpl(int i) {
       i = 0 and
       result = super.getSelfParam()
       or
@@ -2595,7 +2598,7 @@ private module Input3 implements InputSig3 {
   private class StructConstructor extends ConstructorImpl instanceof Struct {
     override TypeItem getTypeItem() { result = this }
 
-    override Parameter getParameter(ParameterPosition i) {
+    override Parameter getParameterImpl(int i) {
       result = [super.getTupleField(i).(Parameter), super.getNthStructField(i).(Parameter)]
     }
   }
@@ -2603,7 +2606,7 @@ private module Input3 implements InputSig3 {
   private class VariantConstructor extends ConstructorImpl instanceof Variant {
     override TypeItem getTypeItem() { result = super.getEnum() }
 
-    override Parameter getParameter(ParameterPosition i) {
+    override Parameter getParameterImpl(int i) {
       result = [super.getTupleField(i).(Parameter), super.getNthStructField(i).(Parameter)]
     }
   }
