@@ -79,3 +79,8 @@ func foo11(customOptionSupplied bool, nonConstantKeyBits int) {
 		rsa.GenerateKey(rand.Reader, keyBits) // GOOD
 	}
 }
+
+func foo12() {
+	defer rsa.GenerateKey(rand.Reader, 1024) // $ Alert // BAD
+	defer foo5(1024)                         // $ Source // BAD
+}

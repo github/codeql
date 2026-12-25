@@ -45,6 +45,12 @@ OutNode getAnOutNode(DataFlowCall call, ReturnKind kind) {
   )
 }
 
+bindingset[insn]
+pragma[inline_late]
+private DataFlow::PostUpdateNode getPostUpdateNodeForInsn(IR::Instruction insn) {
+  result.getPreUpdateNode().asInstruction() = insn
+}
+
 /**
  * Holds if data flows from `nodeFrom` to `nodeTo` in exactly one local
  * (intra-procedural) step, not taking function models into account.
@@ -75,6 +81,15 @@ predicate basicLocalFlowStep(Node nodeFrom, Node nodeTo) {
     nodeFrom = getNodeFromSsaNode(pred) and
     nodeTo = getNodeFromSsaNode(succ)
   )
+  or
+  exists(IR::DeferReadInstruction invInsn |
+    (
+      invInsn instanceof IR::DeferReadArgInstruction or
+      invInsn instanceof IR::DeferReadReceiverInstruction
+    ) and
+    nodeFrom = getPostUpdateNodeForInsn(invInsn) and
+    nodeTo = getPostUpdateNodeForInsn(invInsn.getSavedInstruction())
+  )
 }
 
 pragma[noinline]
@@ -94,7 +109,7 @@ private predicate isValueEntityRead(ValueEntity v, Node n) { n = v.getARead() }
  */
 predicate jumpStep(Node n1, Node n2) {
   exists(ValueEntity v |
-    not v instanceof SsaSourceVariable and
+    not exists(SsaSourceVariable sv | sv.asLocalVariable() = v) and
     not v instanceof Field and
     (
       any(Write w).writes(v, n1)
@@ -337,23 +352,30 @@ class DataFlowCall extends Expr {
   Location getLocation() { result = super.getLocation() }
 }
 
-/** Holds if `e` is an expression that always has the same Boolean value `val`. */
-private predicate constantBooleanExpr(Expr e, boolean val) {
-  e.getBoolValue() = val
-  or
-  exists(SsaExplicitWrite def, Expr src |
-    e = def.getARead() and
-    IR::evalExprInstruction(src) = def.getDefinition().getRhs() and
-    constantBooleanExpr(src, val)
-  )
+cached
+private module DataFlowInsnCached {
+  /** Holds if `insn` is an instruction that always has the same Boolean value `val`. */
+  cached
+  predicate constantBooleanInstruction(IR::Instruction insn, boolean val) {
+    insn.getBoolValue() = val
+    or
+    exists(SsaExplicitWrite def |
+      constantBooleanInstruction(def.getDefinition().getRhs(), val) and
+      insn = SsaImpl::getAReadOfSsaDef(def)
+    )
+    or
+    constantBooleanInstruction(insn.(IR::DeferReadInstruction).getSavedInstruction(), val)
+  }
 }
 
-/** An argument that always has the same Boolean value. */
-private class ConstantBooleanArgumentNode extends ArgumentNode, ExprNode {
-  ConstantBooleanArgumentNode() { constantBooleanExpr(this.getExpr(), _) }
+import DataFlowInsnCached
 
-  /** Gets the Boolean value of this expression. */
-  boolean getBooleanValue() { constantBooleanExpr(this.getExpr(), result) }
+/** An argument that always has the same Boolean value. */
+private class ConstantBooleanArgumentNode extends ArgumentNode {
+  ConstantBooleanArgumentNode() { constantBooleanInstruction(this.asInstruction(), _) }
+
+  /** Gets the Boolean value of this argument. */
+  boolean getBooleanValue() { constantBooleanInstruction(this.asInstruction(), result) }
 }
 
 /**
@@ -416,7 +438,16 @@ predicate nodeIsHidden(Node n) {
   or
   n instanceof SsaSynthReadNode
   or
-  n.(SsaNode).getDefinition() instanceof SsaImpl::PhiNode
+  exists(SsaNode ssa | ssa = n |
+    ssa.getDefinition() instanceof SsaImpl::PhiNode or
+    not exists(ssa.getSourceVariable().asLocalVariable())
+  )
+  or
+  n.asInstruction() instanceof IR::DeferReadInstruction
+  or
+  n.(PostUpdateNode).getPreUpdateNode().asInstruction() instanceof IR::DeferReadInstruction
+  or
+  n.asInstruction() instanceof IR::ReadUnnamedResultInstruction
 }
 
 class LambdaCallKind = Unit;

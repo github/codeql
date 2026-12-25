@@ -1,0 +1,34 @@
+consistencyOverview
+| multipleSuccessors | 31 |
+multipleSuccessors
+| main.go:172:2:172:6 | After ... = ... | successor | main.go:166:38:173:1 | After block statement |
+| main.go:172:2:172:6 | After ... = ... | successor | main.go:169:9:169:18 | defer-arg-read:0 call to sinkVal |
+| main.go:182:2:182:13 | catch-panic ... = ... | successor | main.go:175:1:184:1 | Exceptional Exit |
+| main.go:182:2:182:13 | catch-panic ... = ... | successor | main.go:178:9:180:6 | defer-callee-read function call |
+| main.go:183:2:183:6 | After ... = ... | successor | main.go:175:59:184:1 | After block statement |
+| main.go:183:2:183:6 | After ... = ... | successor | main.go:178:9:180:6 | defer-callee-read function call |
+| main.go:187:2:192:2 | After for statement | successor | main.go:186:27:193:1 | After block statement |
+| main.go:187:2:192:2 | After for statement | successor | main.go:189:9:191:6 | defer-callee-read function call |
+| main.go:188:3:188:15 | catch-panic ... := ... | successor | main.go:186:1:193:1 | Exceptional Exit |
+| main.go:188:3:188:15 | catch-panic ... := ... | successor | main.go:189:9:191:6 | defer-callee-read function call |
+| main.go:189:3:191:6 | catch-defer-panic defer statement | successor | main.go:186:1:193:1 | Exceptional Exit |
+| main.go:189:3:191:6 | catch-defer-panic defer statement | successor | main.go:189:9:191:6 | defer-callee-read function call |
+| main.go:189:9:191:6 | defer-invoke function call | successor | main.go:186:27:193:1 | After block statement |
+| main.go:189:9:191:6 | defer-invoke function call | successor | main.go:189:9:191:6 | defer-callee-read function call |
+| main.go:324:2:326:2 | After if statement | successor | main.go:317:55:327:1 | After block statement |
+| main.go:324:2:326:2 | After if statement | successor | main.go:320:9:320:32 | defer-recv-read call to closeWith |
+| main.go:324:2:326:2 | After if statement | successor | main.go:325:9:325:31 | defer-recv-read call to closeWith |
+| main.go:325:3:325:31 | catch-defer-panic defer statement | successor | main.go:317:1:327:1 | Exceptional Exit |
+| main.go:325:3:325:31 | catch-defer-panic defer statement | successor | main.go:320:9:320:32 | defer-recv-read call to closeWith |
+| main.go:325:9:325:31 | defer-invoke call to closeWith | successor | main.go:317:55:327:1 | After block statement |
+| main.go:325:9:325:31 | defer-invoke call to closeWith | successor | main.go:320:9:320:32 | defer-recv-read call to closeWith |
+| main.go:325:23:325:30 | catch-panic call to source | successor | main.go:317:1:327:1 | Exceptional Exit |
+| main.go:325:23:325:30 | catch-panic call to source | successor | main.go:320:9:320:32 | defer-recv-read call to closeWith |
+| main.go:330:2:338:2 | After for statement | successor | main.go:329:53:339:1 | After block statement |
+| main.go:330:2:338:2 | After for statement | successor | main.go:332:9:332:17 | defer-arg-read:0 call to sink |
+| main.go:331:3:331:22 | catch-panic ... := ... | successor | main.go:329:1:339:1 | Exceptional Exit |
+| main.go:331:3:331:22 | catch-panic ... := ... | successor | main.go:332:9:332:17 | defer-arg-read:0 call to sink |
+| main.go:332:3:332:17 | catch-defer-panic defer statement | successor | main.go:329:1:339:1 | Exceptional Exit |
+| main.go:332:3:332:17 | catch-defer-panic defer statement | successor | main.go:332:9:332:17 | defer-arg-read:0 call to sink |
+| main.go:332:9:332:17 | defer-invoke call to sink | successor | main.go:329:53:339:1 | After block statement |
+| main.go:332:9:332:17 | defer-invoke call to sink | successor | main.go:332:9:332:17 | defer-arg-read:0 call to sink |

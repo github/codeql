@@ -6,12 +6,12 @@ import go
 
 private predicate sourceNode(DataFlow::Node node) {
   node.(DataFlow::CallNode).getTarget().getName() = "source" and
-  node.getEnclosingCallable().getName() = ["readMerge", "writeMerge", "loop"]
+  node.getEnclosingCallable().getName() = ["readMerge", "writeMerge", "loop", "conditionalDefer"]
 }
 
 private predicate sinkNode(DataFlow::Node node) {
   node = any(DataFlow::CallNode call | call.getTarget().getName() = "sink").getArgument(0) and
-  node.getEnclosingCallable().getName() = ["readMerge", "writeMerge", "loop"]
+  node.getEnclosingCallable().getName() = ["readMerge", "writeMerge", "loop", "conditionalDefer"]
 }
 
 module NeverSkipConfig implements DataFlow::ConfigSig {

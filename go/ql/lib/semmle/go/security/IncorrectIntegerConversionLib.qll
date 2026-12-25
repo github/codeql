@@ -319,7 +319,7 @@ class TypeSwitchVarFlowStateTransformer extends DataFlow::SsaNode, FlowStateTran
 
   TypeSwitchVarFlowStateTransformer() {
     exists(IR::TypeSwitchImplicitVariableInstruction insn, LocalVariable lv | insn.writes(lv, _) |
-      this.getSourceVariable() = lv and
+      this.getSourceVariable().asLocalVariable() = lv and
       it = lv.getType().getUnderlyingType()
     )
   }

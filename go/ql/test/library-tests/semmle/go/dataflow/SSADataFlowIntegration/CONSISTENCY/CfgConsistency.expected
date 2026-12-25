@@ -1,0 +1,5 @@
+consistencyOverview
+| multipleSuccessors | 2 |
+multipleSuccessors
+| main.go:130:2:132:2 | After if statement | successor | main.go:128:31:133:1 | After block statement |
+| main.go:130:2:132:2 | After if statement | successor | main.go:131:9:131:19 | defer-arg-read:0 call to sink |
