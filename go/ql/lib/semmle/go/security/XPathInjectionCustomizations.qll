@@ -17,12 +17,12 @@ module XPathInjection {
   /**
    * A data flow sink for untrusted user input used in an XPath expression.
    */
-  abstract class Sink extends DataFlow::ExprNode { }
+  abstract class Sink extends DataFlow::Node { }
 
   /**
    * A sanitizer for untrusted user input used in an XPath expression.
    */
-  abstract class Sanitizer extends DataFlow::ExprNode { }
+  abstract class Sanitizer extends DataFlow::Node { }
 
   /** A source of untrusted data, used in an XPath expression. */
   private class ThreatModelFlowAsSource extends Source instanceof ActiveThreatModelSource { }

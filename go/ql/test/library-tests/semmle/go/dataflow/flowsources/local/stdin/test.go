@@ -46,3 +46,19 @@ func scanl() {
 	fmt.Scanln(&s) // $ source
 	sink(s)        // $ hasTaintFlow="s"
 }
+
+func scanPtr() {
+	p := new(string)
+	fmt.Scan(p) // $ source
+	sink(*p)    // $ hasTaintFlow="star expression"
+}
+
+func deferScanNamed() (res string) {
+	defer fmt.Scan(&res) // $ source
+	sink(res)            // body runs before defer: no flow
+	return
+}
+
+func useDeferScanNamed() {
+	sink(deferScanNamed()) // $ hasTaintFlow="call to deferScanNamed"
+}
