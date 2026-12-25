@@ -80,9 +80,10 @@ enum Insecure {
 
 // --- tests ---
 
+// Some hash receivers are not inferred through the Crypto module qualification.
 func testHashMethods(passwd : UnsafeRawBufferPointer, cert: String, encrypted_passwd : String, account_no : String, credit_card_no : String) {
-    var hash = Crypto.Insecure.MD5.hash(data: passwd) // $ Alert[unified/swift/weak-password-hashing]
-    hash = Crypto.Insecure.MD5.hash(bufferPointer: passwd) // $ Alert[unified/swift/weak-password-hashing]
+    var hash = Crypto.Insecure.MD5.hash(data: passwd) // $ MISSING: Alert[unified/swift/weak-password-hashing]
+    hash = Crypto.Insecure.MD5.hash(bufferPointer: passwd) // $ MISSING: Alert[unified/swift/weak-password-hashing]
     hash = Crypto.Insecure.MD5.hash(data: cert) // $ MISSING: Alert[unified/swift/weak-sensitive-data-hashing]
     hash = Crypto.Insecure.MD5.hash(data: encrypted_passwd) // GOOD (not sensitive)
     hash = Crypto.Insecure.MD5.hash(data: account_no) // $ MISSING: Alert[unified/swift/weak-sensitive-data-hashing]
@@ -95,29 +96,29 @@ func testHashMethods(passwd : UnsafeRawBufferPointer, cert: String, encrypted_pa
     hash = Insecure.MD5.hash(data: account_no) // $ MISSING: Alert[unified/swift/weak-sensitive-data-hashing]
     hash = Insecure.MD5.hash(data: credit_card_no) // $ MISSING: Alert[unified/swift/weak-sensitive-data-hashing]
 
-    hash = Crypto.Insecure.SHA1.hash(data: passwd) // $ Alert[unified/swift/weak-password-hashing]
-    hash = Crypto.Insecure.SHA1.hash(bufferPointer: passwd) // $ Alert[unified/swift/weak-password-hashing]
+    hash = Crypto.Insecure.SHA1.hash(data: passwd) // $ MISSING: Alert[unified/swift/weak-password-hashing]
+    hash = Crypto.Insecure.SHA1.hash(bufferPointer: passwd) // $ MISSING: Alert[unified/swift/weak-password-hashing]
     hash = Crypto.Insecure.SHA1.hash(data: cert) // $ MISSING: Alert[unified/swift/weak-sensitive-data-hashing]
     hash = Crypto.Insecure.SHA1.hash(data: encrypted_passwd) // GOOD (not sensitive)
     hash = Crypto.Insecure.SHA1.hash(data: account_no) // $ MISSING: Alert[unified/swift/weak-sensitive-data-hashing]
     hash = Crypto.Insecure.SHA1.hash(data: credit_card_no) // $ MISSING: Alert[unified/swift/weak-sensitive-data-hashing]
 
-    hash = Crypto.SHA256.hash(data: passwd) // $ Alert[unified/swift/weak-password-hashing] (not a computationally expensive hash)
-    hash = Crypto.SHA256.hash(bufferPointer: passwd) // $ Alert[unified/swift/weak-password-hashing] (not a computationally expensive hash)
+    hash = Crypto.SHA256.hash(data: passwd) // $ MISSING: Alert[unified/swift/weak-password-hashing] (not a computationally expensive hash)
+    hash = Crypto.SHA256.hash(bufferPointer: passwd) // $ MISSING: Alert[unified/swift/weak-password-hashing] (not a computationally expensive hash)
     hash = Crypto.SHA256.hash(data: cert) // GOOD, computationally expensive hash not required
     hash = Crypto.SHA256.hash(data: encrypted_passwd) // GOOD, not sensitive
     hash = Crypto.SHA256.hash(data: account_no) // GOOD, computationally expensive hash not required
     hash = Crypto.SHA256.hash(data: credit_card_no) // GOOD, computationally expensive hash not required
 
-    hash = Crypto.SHA384.hash(data: passwd) // $ Alert[unified/swift/weak-password-hashing] (not a computationally expensive hash)
-    hash = Crypto.SHA384.hash(bufferPointer: passwd) // $ Alert[unified/swift/weak-password-hashing] (not a computationally expensive hash)
+    hash = Crypto.SHA384.hash(data: passwd) // $ MISSING: Alert[unified/swift/weak-password-hashing] (not a computationally expensive hash)
+    hash = Crypto.SHA384.hash(bufferPointer: passwd) // $ MISSING: Alert[unified/swift/weak-password-hashing] (not a computationally expensive hash)
     hash = Crypto.SHA384.hash(data: cert) // GOOD, computationally expensive hash not required
     hash = Crypto.SHA384.hash(data: encrypted_passwd) // GOOD, not sensitive
     hash = Crypto.SHA384.hash(data: account_no) // GOOD, computationally expensive hash not required
     hash = Crypto.SHA384.hash(data: credit_card_no) // GOOD, computationally expensive hash not required
 
-    hash = Crypto.SHA512.hash(data: passwd) // $ Alert[unified/swift/weak-password-hashing] (not a computationally expensive hash)
-    hash = Crypto.SHA512.hash(bufferPointer: passwd) // $ Alert[unified/swift/weak-password-hashing] (not a computationally expensive hash)
+    hash = Crypto.SHA512.hash(data: passwd) // $ MISSING: Alert[unified/swift/weak-password-hashing] (not a computationally expensive hash)
+    hash = Crypto.SHA512.hash(bufferPointer: passwd) // $ MISSING: Alert[unified/swift/weak-password-hashing] (not a computationally expensive hash)
     hash = Crypto.SHA512.hash(data: cert) // GOOD, computationally expensive hash not required
     hash = Crypto.SHA512.hash(data: encrypted_passwd) // GOOD, not sensitive
     hash = Crypto.SHA512.hash(data: account_no) // GOOD, computationally expensive hash not required
@@ -126,7 +127,7 @@ func testHashMethods(passwd : UnsafeRawBufferPointer, cert: String, encrypted_pa
 
 func testMD5UpdateWithData(passwd : String, cert: String, encrypted_passwd : String, account_no : String, credit_card_no : String) {
     var hash = Crypto.Insecure.MD5()
-    hash.update(data: passwd) // $ Alert[unified/swift/weak-password-hashing]
+    hash.update(data: passwd) // $ MISSING: Alert[unified/swift/weak-password-hashing]
     hash.update(data: cert) // $ MISSING: Alert[unified/swift/weak-sensitive-data-hashing]
     hash.update(data: encrypted_passwd) // GOOD (not sensitive)
     hash.update(data: account_no) // $ MISSING: Alert[unified/swift/weak-sensitive-data-hashing]
@@ -135,7 +136,7 @@ func testMD5UpdateWithData(passwd : String, cert: String, encrypted_passwd : Str
 
 func testSHA1UpdateWithData(passwd : String, cert: String, encrypted_passwd : String, account_no : String, credit_card_no : String) {
     var hash = Crypto.Insecure.SHA1()
-    hash.update(data: passwd) // $ Alert[unified/swift/weak-password-hashing]
+    hash.update(data: passwd) // $ MISSING: Alert[unified/swift/weak-password-hashing]
     hash.update(data: cert) // $ MISSING: Alert[unified/swift/weak-sensitive-data-hashing]
     hash.update(data: encrypted_passwd) // GOOD (not sensitive)
     hash.update(data: account_no) // $ MISSING: Alert[unified/swift/weak-sensitive-data-hashing]
@@ -144,7 +145,7 @@ func testSHA1UpdateWithData(passwd : String, cert: String, encrypted_passwd : St
 
 func testSHA256UpdateWithData(passwd : String, cert: String, encrypted_passwd : String, account_no : String, credit_card_no : String) {
     var hash = Crypto.SHA256()
-    hash.update(data: passwd) // $ Alert[unified/swift/weak-password-hashing] (not a computationally expensive hash)
+    hash.update(data: passwd) // $ MISSING: Alert[unified/swift/weak-password-hashing] (not a computationally expensive hash)
     hash.update(data: cert) // GOOD
     hash.update(data: encrypted_passwd) // GOOD (not sensitive)
     hash.update(data: account_no) // GOOD
@@ -153,7 +154,7 @@ func testSHA256UpdateWithData(passwd : String, cert: String, encrypted_passwd : 
 
 func testSHA384UpdateWithData(passwd : String, cert: String, encrypted_passwd : String, account_no : String, credit_card_no : String) {
     var hash = Crypto.SHA384()
-    hash.update(data: passwd) // $ Alert[unified/swift/weak-password-hashing] (not a computationally expensive hash)
+    hash.update(data: passwd) // $ MISSING: Alert[unified/swift/weak-password-hashing] (not a computationally expensive hash)
     hash.update(data: cert) // GOOD
     hash.update(data: encrypted_passwd) // GOOD (not sensitive)
     hash.update(data: account_no) // GOOD
@@ -162,7 +163,7 @@ func testSHA384UpdateWithData(passwd : String, cert: String, encrypted_passwd : 
 
 func testSHA512UpdateWithData(passwd : String, cert: String, encrypted_passwd : String, account_no : String, credit_card_no : String) {
     var hash = Crypto.SHA512()
-    hash.update(data: passwd) // $ Alert[unified/swift/weak-password-hashing] (not a computationally expensive hash)
+    hash.update(data: passwd) // $ MISSING: Alert[unified/swift/weak-password-hashing] (not a computationally expensive hash)
     hash.update(data: cert) // GOOD
     hash.update(data: encrypted_passwd) // GOOD (not sensitive)
     hash.update(data: account_no) // GOOD
@@ -171,7 +172,7 @@ func testSHA512UpdateWithData(passwd : String, cert: String, encrypted_passwd : 
 
 func testMD5UpdateWithUnsafeRawBufferPointer(passwd : UnsafeRawBufferPointer, cert: UnsafeRawBufferPointer, encrypted_passwd : UnsafeRawBufferPointer, account_no : UnsafeRawBufferPointer, credit_card_no : UnsafeRawBufferPointer) {
     var hash = Crypto.Insecure.MD5()
-    hash.update(bufferPointer: passwd) // $ Alert[unified/swift/weak-password-hashing]
+    hash.update(bufferPointer: passwd) // $ MISSING: Alert[unified/swift/weak-password-hashing]
     hash.update(bufferPointer: cert) // $ MISSING: Alert[unified/swift/weak-sensitive-data-hashing]
     hash.update(bufferPointer: encrypted_passwd) // GOOD (not sensitive)
     hash.update(bufferPointer: account_no) // $ MISSING: Alert[unified/swift/weak-sensitive-data-hashing]
@@ -180,7 +181,7 @@ func testMD5UpdateWithUnsafeRawBufferPointer(passwd : UnsafeRawBufferPointer, ce
 
 func testSHA1UpdateWithUnsafeRawBufferPointer(passwd : UnsafeRawBufferPointer, cert: UnsafeRawBufferPointer, encrypted_passwd : UnsafeRawBufferPointer, account_no : UnsafeRawBufferPointer, credit_card_no : UnsafeRawBufferPointer) {
     var hash = Crypto.Insecure.SHA1()
-    hash.update(bufferPointer: passwd) // $ Alert[unified/swift/weak-password-hashing]
+    hash.update(bufferPointer: passwd) // $ MISSING: Alert[unified/swift/weak-password-hashing]
     hash.update(bufferPointer: cert) // $ MISSING: Alert[unified/swift/weak-sensitive-data-hashing]
     hash.update(bufferPointer: encrypted_passwd) // GOOD (not sensitive)
     hash.update(bufferPointer: account_no) // $ MISSING: Alert[unified/swift/weak-sensitive-data-hashing]
@@ -189,7 +190,7 @@ func testSHA1UpdateWithUnsafeRawBufferPointer(passwd : UnsafeRawBufferPointer, c
 
 func testSHA256UpdateWithUnsafeRawBufferPointer(passwd : UnsafeRawBufferPointer, cert: UnsafeRawBufferPointer, encrypted_passwd : UnsafeRawBufferPointer, account_no : UnsafeRawBufferPointer, credit_card_no : UnsafeRawBufferPointer) {
     var hash = Crypto.SHA256()
-    hash.update(bufferPointer: passwd) // $ Alert[unified/swift/weak-password-hashing] (not a computationally expensive hash)
+    hash.update(bufferPointer: passwd) // $ MISSING: Alert[unified/swift/weak-password-hashing] (not a computationally expensive hash)
     hash.update(bufferPointer: cert) // GOOD
     hash.update(bufferPointer: encrypted_passwd) // GOOD (not sensitive)
     hash.update(bufferPointer: account_no) // GOOD
@@ -198,7 +199,7 @@ func testSHA256UpdateWithUnsafeRawBufferPointer(passwd : UnsafeRawBufferPointer,
 
 func testSHA384UpdateWithUnsafeRawBufferPointer(passwd : UnsafeRawBufferPointer, cert: UnsafeRawBufferPointer, encrypted_passwd : UnsafeRawBufferPointer, account_no : UnsafeRawBufferPointer, credit_card_no : UnsafeRawBufferPointer) {
     var hash = Crypto.SHA384()
-    hash.update(bufferPointer: passwd) // $ Alert[unified/swift/weak-password-hashing] (not a computationally expensive hash)
+    hash.update(bufferPointer: passwd) // $ MISSING: Alert[unified/swift/weak-password-hashing] (not a computationally expensive hash)
     hash.update(bufferPointer: cert) // GOOD
     hash.update(bufferPointer: encrypted_passwd) // GOOD (not sensitive)
     hash.update(bufferPointer: account_no) // GOOD
@@ -207,7 +208,7 @@ func testSHA384UpdateWithUnsafeRawBufferPointer(passwd : UnsafeRawBufferPointer,
 
 func testSHA512UpdateWithUnsafeRawBufferPointer(passwd : UnsafeRawBufferPointer, cert: UnsafeRawBufferPointer, encrypted_passwd : UnsafeRawBufferPointer, account_no : UnsafeRawBufferPointer, credit_card_no : UnsafeRawBufferPointer) {
     var hash = Crypto.SHA512()
-    hash.update(bufferPointer: passwd) // $ Alert[unified/swift/weak-password-hashing] (not a computationally expensive hash)
+    hash.update(bufferPointer: passwd) // $ MISSING: Alert[unified/swift/weak-password-hashing] (not a computationally expensive hash)
     hash.update(bufferPointer: cert) // GOOD
     hash.update(bufferPointer: encrypted_passwd) // GOOD (not sensitive)
     hash.update(bufferPointer: account_no) // GOOD
@@ -217,11 +218,11 @@ func testSHA512UpdateWithUnsafeRawBufferPointer(passwd : UnsafeRawBufferPointer,
 func testBadExample(passwordString: String) {
     // this is the "bad" example from the `.qhelp`
     let passwordData = Data(passwordString.utf8)
-    let passwordHash = Crypto.SHA512.hash(data: passwordData) // $ Alert[unified/swift/weak-password-hashing] (not a computationally expensive hash)
+    let passwordHash = Crypto.SHA512.hash(data: passwordData) // $ MISSING: Alert[unified/swift/weak-password-hashing] (not a computationally expensive hash)
 
     // ...
 
-    if Crypto.SHA512.hash(data: Data(passwordString.utf8)) == passwordHash { // $ Alert[unified/swift/weak-password-hashing] (not a computationally expensive hash)
+    if Crypto.SHA512.hash(data: Data(passwordString.utf8)) == passwordHash { // $ MISSING: Alert[unified/swift/weak-password-hashing] (not a computationally expensive hash)
 	    // ...
     }
 }

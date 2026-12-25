@@ -53,7 +53,18 @@ func testStringCallbackConversion() {
 
 func testOptionalModelOnArray() {
     let mapped = ["safe"].map { _ in source("map.array.output") }
-    // Method models do not check receiver types, so Optional.map also treats
-    // the callback's return as the whole array instead of just an element.
-    sink(mapped)  // $ SPURIOUS: hasValueFlow=map.array.output
+    // Optional.map must not treat the callback's return as the whole array.
+    sink(mapped)
+}
+
+class UnrelatedMapReceiver {}
+
+func testUnknownCollectionMap(unknown: UnknownType, unrelated: UnrelatedMapReceiver) {
+    for value in unknown.map({ _ in source("map.unknown.output") }) {
+        sink(value)  // $ hasValueFlow=map.unknown.output
+    }
+
+    for value in unrelated.map({ _ in source("map.unrelated.output") }) {
+        sink(value)
+    }
 }
