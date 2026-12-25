@@ -1,0 +1,10 @@
+name: External attestation with inherited permissions
+on:
+  workflow_call:
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - run: docker push ghcr.io/example/app
+  delegate:
+    uses: vendor/workflows/.github/workflows/attest.yml@v1

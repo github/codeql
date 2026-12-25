@@ -1,0 +1,11 @@
+name: Attest with an external reusable workflow
+on:
+  workflow_run:
+    workflows: [Delegated publisher]
+    types: [completed]
+jobs:
+  attest:
+    uses: vendor/workflows/.github/workflows/attest.yml@v1
+    permissions:
+      id-token: write
+      attestations: write

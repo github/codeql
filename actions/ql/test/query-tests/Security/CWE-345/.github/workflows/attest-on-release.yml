@@ -1,0 +1,12 @@
+name: Attest on release event
+on:
+  release:
+    types: [published]
+jobs:
+  attest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/attest@v4
+        with:
+          subject-name: ghcr.io/example/app
+          subject-digest: sha256:0000000000000000000000000000000000000000000000000000000000000000

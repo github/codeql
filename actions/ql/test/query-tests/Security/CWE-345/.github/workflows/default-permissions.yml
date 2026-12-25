@@ -1,0 +1,11 @@
+name: publish with default token permissions
+
+on: workflow_dispatch
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - { run: docker push ghcr.io/example/app } # $ Alert
+  external-call:
+    uses: vendor/workflows/.github/workflows/notify.yml@v1

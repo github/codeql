@@ -1,0 +1,8 @@
+name: Nested local composite attests
+on: workflow_dispatch
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - run: docker push ghcr.io/example/app:latest
+      - uses: ./.github/actions/outer

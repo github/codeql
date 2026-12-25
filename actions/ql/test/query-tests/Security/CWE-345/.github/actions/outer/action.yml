@@ -1,0 +1,6 @@
+name: Nested attesting composite
+description: Attests through another local composite action
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/helper

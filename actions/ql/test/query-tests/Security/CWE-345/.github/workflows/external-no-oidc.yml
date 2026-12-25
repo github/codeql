@@ -1,0 +1,10 @@
+name: Notify with an external reusable workflow
+on:
+  workflow_run:
+    workflows: [Notified publisher]
+    types: [completed]
+jobs:
+  notify:
+    uses: vendor/workflows/.github/workflows/notify.yml@v1
+    permissions:
+      contents: read

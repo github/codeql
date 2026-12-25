@@ -1,0 +1,6 @@
+name: Nested reusable publisher
+on:
+  workflow_call:
+jobs:
+  nested:
+    uses: ./.github/workflows/reusable-callers-reusable-publish.yml

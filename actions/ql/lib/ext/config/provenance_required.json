@@ -1,0 +1,14 @@
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/actions-all",
+        "extensible": "provenanceRequiredDataModel"
+      },
+      // Not every repository can or should publish provenance, so
+      // `actions/missing-provenance-attestation` reports nothing by default. A data extension
+      // that adds artifact types to this predicate opts in to the check for those types.
+      "data": []
+    }
+  ]
+}

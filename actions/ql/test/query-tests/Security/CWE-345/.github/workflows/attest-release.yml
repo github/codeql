@@ -1,0 +1,16 @@
+name: Attest release
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [in_progress, completed]
+permissions:
+  id-token: write
+  attestations: write
+jobs:
+  attest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/attest-build-provenance@v3
+        with:
+          subject-name: ghcr.io/example/app
+          subject-digest: sha256:0000000000000000000000000000000000000000000000000000000000000000

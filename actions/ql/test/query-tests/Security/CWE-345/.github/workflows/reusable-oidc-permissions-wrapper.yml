@@ -1,0 +1,6 @@
+name: Forward inherited permissions
+on:
+  workflow_call:
+jobs:
+  publish:
+    uses: ./.github/workflows/mixed.yml
