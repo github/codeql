@@ -524,7 +524,7 @@ final class ParameterNode extends ElementNode {
 }
 
 private predicate isInitBlock(Class c, BlockStmt b) {
-  exists(InitializerMethod m | b.getParent() = m.getBody() and m.getDeclaringType() = c)
+  exists(InitializerMethod m | b = m.getAnExplicitInitBlock() and m.getDeclaringType() = c)
 }
 
 /**
