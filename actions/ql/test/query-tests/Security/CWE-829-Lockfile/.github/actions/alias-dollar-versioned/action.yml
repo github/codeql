@@ -1,0 +1,5 @@
+name: Composite action with a versioned repository caller
+runs:
+  using: composite
+  steps:
+    - uses: covered/action@v1 # $ Alert

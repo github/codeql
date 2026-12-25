@@ -1,0 +1,9 @@
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: $/deploy
+      - uses: $/.github/actions/build
+      - uses: $/build
+      - uses: $/.github/actions/build..test

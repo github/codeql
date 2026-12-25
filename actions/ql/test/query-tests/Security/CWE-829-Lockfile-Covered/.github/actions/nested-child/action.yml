@@ -1,0 +1,6 @@
+name: Covered nested composite action
+runs:
+  using: composite
+  steps:
+    - uses: nested/action@v2 # Pinned by primary.yml.
+    - uses: unpinned/action@v2 # $ Alert

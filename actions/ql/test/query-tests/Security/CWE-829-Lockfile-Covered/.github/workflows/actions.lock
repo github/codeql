@@ -1,0 +1,26 @@
+version: future-version
+workflows:
+  .github/workflows/primary.yml:
+    - covered/direct@v1
+    - nested/action@v2
+    - shared/action@v3
+    - malformed/action@v1
+    - partial/action@v1
+  .github/workflows/secondary.yml:
+    - shared/action@v3
+dependencies:
+  covered/direct@v1:
+    ref: v1
+    commit: sha1-1111111111111111111111111111111111111111
+  nested/action@v2:
+    ref: v2
+    commit: sha1-2222222222222222222222222222222222222222
+  shared/action@v3:
+    ref: v3
+    commit: sha256-3333333333333333333333333333333333333333333333333333333333333333
+  malformed/action@v1:
+    ref: v1
+    commit: sha1-1234
+  partial/action@v1:
+    ref: v1
+    commit: sha1-4444444444444444444444444444444444444444
