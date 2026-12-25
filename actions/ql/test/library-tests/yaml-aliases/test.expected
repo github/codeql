@@ -1,0 +1,74 @@
+multipleParents
+cfgCycles
+missingLocations
+unexpectedNodes
+jobSteps
+| anchor-reuse.yml | reused-anchors | 0 | .github/workflows/anchor-reuse.yml:7:9:10:6 | Run Step | run:echo "first-def" |
+| anchor-reuse.yml | reused-anchors | 1 | .github/workflows/anchor-reuse.yml:10:9:10:20 | Run Step | run:echo "first-def" |
+| anchor-reuse.yml | reused-anchors | 2 | .github/workflows/anchor-reuse.yml:11:9:13:6 | Run Step | run:echo "second-def" |
+| anchor-reuse.yml | reused-anchors | 3 | .github/workflows/anchor-reuse.yml:13:9:13:20 | Run Step | run:echo "second-def" |
+| composite-caller.yml | call-action | 0 | .github/workflows/composite-caller.yml:7:9:8:6 | Uses Step | uses:./.github/actions/aliased-action |
+| composite-caller.yml | call-action | 1 | .github/workflows/composite-caller.yml:8:9:8:33 | Run Step | run:echo "after-action" |
+| edge-cases.yml | edge | 0 | .github/workflows/edge-cases.yml:45:9:47:6 | Run Step: s1 | run:echo "before-gap" |
+| edge-cases.yml | edge | 2 | .github/workflows/edge-cases.yml:48:9:49:6 | Run Step | run:echo "after-gap" |
+| edge-cases.yml | edge | 3 | .github/workflows/edge-cases.yml:49:9:49:19 | Run Step | run:echo "self-cycle-ok" |
+| edge-cases.yml | edge | 4 | .github/workflows/edge-cases.yml:50:9:50:21 | Run Step | run:echo "mutual-cycle-ok" |
+| edge-cases.yml | edge | 6 | .github/workflows/edge-cases.yml:52:9:55:6 | Run Step | run:echo ${{ env.DUP }} echo ${{ env.DUP }} |
+| edge-cases.yml | edge | 7 | .github/workflows/edge-cases.yml:55:9:57:6 | Run Step | run:echo ${{ env.DUP }} echo ${{ env.DUP }} |
+| edge-cases.yml | edge | 8 | .github/workflows/edge-cases.yml:57:9:58:6 | Run Step | run:echo "line 1"\necho ${{ env.DUP }} |
+| edge-cases.yml | edge | 9 | .github/workflows/edge-cases.yml:58:9:60:4 | Run Step | run:echo ${{ env.DUP }} |
+| matrix-aliases.yml | matrix-job-1 | 0 | .github/workflows/matrix-aliases.yml:22:9:24:2 | Run Step | run:echo ${{ matrix.branch }} |
+| matrix-aliases.yml | matrix-job-2 | 0 | .github/workflows/matrix-aliases.yml:28:9:30:2 | Run Step | run:echo ${{ matrix.branch }} |
+| matrix-aliases.yml | merged-matrix-job | 0 | .github/workflows/matrix-aliases.yml:39:9:39:62 | Run Step | run:echo ${{ matrix.branch }} ${{ matrix.env_name }} |
+| step-aliases.yml | guarded-job | 0 | .github/workflows/step-aliases.yml:27:9:27:20 | Run Step | run:echo ${{ env.MSG }} |
+| step-aliases.yml | repeated-in-job | 0 | .github/workflows/step-aliases.yml:16:9:18:6 | Run Step | run:echo "first" |
+| step-aliases.yml | repeated-in-job | 1 | .github/workflows/step-aliases.yml:18:9:18:20 | Run Step | run:echo "first" |
+| step-aliases.yml | repeated-in-job | 2 | .github/workflows/step-aliases.yml:19:9:21:2 | Run Step | run:echo "last" |
+| step-aliases.yml | unguarded-job | 0 | .github/workflows/step-aliases.yml:34:9:34:20 | Run Step | run:echo ${{ env.MSG }} |
+| steps-and-jobs-aliases.yml | from-tpl-1 | 0 | .github/workflows/steps-and-jobs-aliases.yml:16:5:17:2 | Run Step | run:echo "step-a" |
+| steps-and-jobs-aliases.yml | from-tpl-1 | 1 | .github/workflows/steps-and-jobs-aliases.yml:17:5:17:23 | Run Step | run:echo "step-b" |
+| steps-and-jobs-aliases.yml | from-tpl-2 | 0 | .github/workflows/steps-and-jobs-aliases.yml:16:5:17:2 | Run Step | run:echo "step-a" |
+| steps-and-jobs-aliases.yml | from-tpl-2 | 1 | .github/workflows/steps-and-jobs-aliases.yml:17:5:17:23 | Run Step | run:echo "step-b" |
+| steps-and-jobs-aliases.yml | merged-job | 0 | .github/workflows/steps-and-jobs-aliases.yml:49:9:51:25 | Uses Step | uses:actions/checkout |
+stepTransitions
+| action.yml | .github/actions/aliased-action/action.yml:7:5:7:16 | Run Step | .github/actions/aliased-action/action.yml:8:5:8:16 | Run Step |
+| action.yml | .github/actions/aliased-action/action.yml:8:5:8:16 | Run Step | .github/workflows/composite-caller.yml:8:9:8:33 | Run Step |
+| anchor-reuse.yml | .github/workflows/anchor-reuse.yml:7:9:10:6 | Run Step | .github/workflows/anchor-reuse.yml:10:9:10:20 | Run Step |
+| anchor-reuse.yml | .github/workflows/anchor-reuse.yml:10:9:10:20 | Run Step | .github/workflows/anchor-reuse.yml:11:9:13:6 | Run Step |
+| anchor-reuse.yml | .github/workflows/anchor-reuse.yml:11:9:13:6 | Run Step | .github/workflows/anchor-reuse.yml:13:9:13:20 | Run Step |
+| composite-caller.yml | .github/workflows/composite-caller.yml:7:9:8:6 | Uses Step | .github/actions/aliased-action/action.yml:7:5:7:16 | Run Step |
+| composite-caller.yml | .github/workflows/composite-caller.yml:7:9:8:6 | Uses Step | .github/workflows/composite-caller.yml:8:9:8:33 | Run Step |
+| edge-cases.yml | .github/workflows/edge-cases.yml:45:9:47:6 | Run Step: s1 | .github/workflows/edge-cases.yml:48:9:49:6 | Run Step |
+| edge-cases.yml | .github/workflows/edge-cases.yml:48:9:49:6 | Run Step | .github/workflows/edge-cases.yml:49:9:49:19 | Run Step |
+| edge-cases.yml | .github/workflows/edge-cases.yml:49:9:49:19 | Run Step | .github/workflows/edge-cases.yml:50:9:50:21 | Run Step |
+| edge-cases.yml | .github/workflows/edge-cases.yml:50:9:50:21 | Run Step | .github/workflows/edge-cases.yml:51:9:51:20 | &forward-ref |
+| edge-cases.yml | .github/workflows/edge-cases.yml:51:9:51:20 | &forward-ref | .github/workflows/edge-cases.yml:52:9:55:6 | Run Step |
+| edge-cases.yml | .github/workflows/edge-cases.yml:52:9:55:6 | Run Step | .github/workflows/edge-cases.yml:55:9:57:6 | Run Step |
+| edge-cases.yml | .github/workflows/edge-cases.yml:55:9:57:6 | Run Step | .github/workflows/edge-cases.yml:57:9:58:6 | Run Step |
+| edge-cases.yml | .github/workflows/edge-cases.yml:57:9:58:6 | Run Step | .github/workflows/edge-cases.yml:58:9:60:4 | Run Step |
+| step-aliases.yml | .github/workflows/step-aliases.yml:16:9:18:6 | Run Step | .github/workflows/step-aliases.yml:18:9:18:20 | Run Step |
+| step-aliases.yml | .github/workflows/step-aliases.yml:18:9:18:20 | Run Step | .github/workflows/step-aliases.yml:19:9:21:2 | Run Step |
+| steps-and-jobs-aliases.yml | .github/workflows/steps-and-jobs-aliases.yml:16:5:17:2 | Run Step | .github/workflows/steps-and-jobs-aliases.yml:17:5:17:23 | Run Step |
+| steps-and-jobs-aliases.yml | .github/workflows/steps-and-jobs-aliases.yml:16:5:17:2 | Run Step | .github/workflows/steps-and-jobs-aliases.yml:17:5:17:23 | Run Step |
+jobEnvResolution
+| guarded-job | .github/workflows/step-aliases.yml:8:14:8:27 | env.MSG | .github/workflows/step-aliases.yml:25:13:25:50 | github.event.pull_request.title |
+jobGuardProtection
+| guarded-job | .github/workflows/step-aliases.yml:27:9:27:20 | Run Step | protected |
+| repeated-in-job | .github/workflows/step-aliases.yml:16:9:18:6 | Run Step | unprotected |
+| repeated-in-job | .github/workflows/step-aliases.yml:18:9:18:20 | Run Step | unprotected |
+| repeated-in-job | .github/workflows/step-aliases.yml:19:9:21:2 | Run Step | unprotected |
+| unguarded-job | .github/workflows/step-aliases.yml:34:9:34:20 | Run Step | unprotected |
+mergePrecedence
+| merged-job | ubuntu-22.04 | override | from-base-2 |
+nestedBlockExprLocations
+| 8 | .github/workflows/edge-cases.yml:30:7:32:26 | env.DUP |
+| 9 | .github/workflows/edge-cases.yml:33:7:34:26 | env.DUP |
+reusedAnchorResolution
+| 0 | echo "first-def" | ${{ github.actor == 'admin' }} |
+| 1 | echo "first-def" | ${{ github.actor == 'admin' }} |
+| 2 | echo "second-def" | <none> |
+| 3 | echo "second-def" | <none> |
+jobMatrixResolution
+| matrix-job-1 | .github/workflows/matrix-aliases.yml:22:20:22:39 | matrix.branch | .github/workflows/matrix-aliases.yml:7:16:7:35 | inputs.branch | matrix-job-1 | yes |
+| matrix-job-2 | .github/workflows/matrix-aliases.yml:28:20:28:39 | matrix.branch | .github/workflows/matrix-aliases.yml:7:16:7:35 | inputs.branch | matrix-job-2 | yes |
+| merged-matrix-job | .github/workflows/matrix-aliases.yml:39:20:39:39 | matrix.branch | .github/workflows/matrix-aliases.yml:7:16:7:35 | inputs.branch | merged-matrix-job | yes |

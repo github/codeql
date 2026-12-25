@@ -1,0 +1,13 @@
+on: pull_request_target
+
+jobs:
+  reused-anchors:
+    runs-on: ubuntu-latest
+    steps:
+      - &reused-step
+        if: ${{ github.actor == 'admin' }}
+        run: echo "first-def"
+      - *reused-step
+      - &reused-step
+        run: echo "second-def"
+      - *reused-step
