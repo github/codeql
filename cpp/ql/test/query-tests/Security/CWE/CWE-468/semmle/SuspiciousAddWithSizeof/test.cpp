@@ -1,3 +1,7 @@
+namespace std {
+enum class byte : unsigned char {};
+}
+
 int test1(int i) {
   int intArray[10] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
   int *intPointer = intArray;
@@ -42,12 +46,15 @@ void test6(int i) {
   char charArray[10] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
   char *charPointer = charArray;
   void *voidPointer = charArray;
+  std::byte *bytePointer = (std::byte *)(charArray);
   char v;
 
   v = *(charPointer + i); // GOOD
   v = *(charPointer + (i * sizeof(char))); // GOOD
   v = *(char *)(voidPointer + i); // GOOD
   v = *(char *)(voidPointer + (i * sizeof(char))); // GOOD
+  v = *(char *)(bytePointer + i); // GOOD
+  v = *(char *)(bytePointer + (i * sizeof(char))); // GOOD
 }
 
 void test7(int i) {
@@ -55,6 +62,7 @@ void test7(int i) {
   int *intPointer = intArray;
   char *charPointer = (char *)intArray;
   void *voidPointer = intArray;
+  std::byte *bytePointer = (std::byte *)(intArray);
   int v;
 
   v = *(intPointer + i); // GOOD
@@ -63,6 +71,8 @@ void test7(int i) {
   v = *(charPointer + (i * sizeof(int))); // GOOD
   v = *(int *)(voidPointer + i); // GOOD (actually rather dubious, but this could be correct code)
   v = *(int *)(voidPointer + (i * sizeof(int))); // GOOD
+  v = *(int *)(bytePointer + i); // GOOD (actually rather dubious, but this could be correct code)
+  v = *(int *)(bytePointer + (i * sizeof(int))); // GOOD
 }
 
 typedef unsigned long size_t;
