@@ -22,3 +22,5 @@
 | code.cpp:132:17:132:25 | my_static | Variable my_static is not used. |
 | code.cpp:248:16:248:18 | mmc | Variable mmc is not used. |
 | errors.c:10:9:10:9 | x | Variable x is not used. |
+| structured_bindings.cpp:19:11:19:11 | b | Variable b is not used. |
+| structured_bindings.cpp:39:11:39:11 | b | Variable b is not used. |
