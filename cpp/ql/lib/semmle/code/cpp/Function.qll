@@ -650,7 +650,9 @@ class FunctionDeclarationEntry extends DeclarationEntry, @fun_decl {
   }
 
   /** Gets the number of parameters of this function declaration. */
-  int getNumberOfParameters() { result = count(this.getAParameterDeclarationEntry()) }
+  int getNumberOfParameters() {
+    result = count(int i | exists(this.getParameterDeclarationEntry(i)))
+  }
 
   /**
    * Gets a string representing the parameters of this function declaration.
