@@ -39,3 +39,8 @@ int test_structured_binding_tuple_like()
 	auto [a, b] = getTupleLike(); // $ SPURIOUS: Alert // GOOD: b is not used, but a is
 	return a;
 }
+
+void test_structured_binding_unused()
+{
+	auto [a, b] = getPair(); // $ Alert // BAD: neither a nor b is used
+}
