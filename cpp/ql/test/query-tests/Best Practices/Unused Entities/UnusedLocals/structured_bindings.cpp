@@ -16,7 +16,7 @@ Pair getPair();
 
 int test_structured_binding_aggregate()
 {
-	auto [a, b] = getPair(); // $ SPURIOUS: Alert // GOOD: b is not used, but a is
+	auto [a, b] = getPair(); // GOOD: b is not used, but a is
 	return a;
 }
 
@@ -36,7 +36,7 @@ TupleLike getTupleLike();
 
 int test_structured_binding_tuple_like()
 {
-	auto [a, b] = getTupleLike(); // $ SPURIOUS: Alert // GOOD: b is not used, but a is
+	auto [a, b] = getTupleLike(); // GOOD: b is not used, but a is
 	return a;
 }
 
