@@ -30,7 +30,7 @@ of <code>subprocess.call()</code> to a temporary variable, and to assert that va
 <references>
 
 <li>Python Language Reference: <a href="https://docs.python.org/2/reference/simple_stmts.html#assert">The assert statement</a>.</li>
-<li>TutorialsPoint, Python Programming: <a href="https://www.tutorialspoint.com/python/assertions_in_python.htm">Assertions in Python</a>.</li>
+<li>TutorialsPoint, Python Programming: <a href="https://www.tutorialspoint.com/python/python_assertions.htm">Assertions in Python</a>.</li>
 
 
 </references>
