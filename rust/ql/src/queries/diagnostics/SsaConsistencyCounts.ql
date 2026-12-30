@@ -1,8 +1,9 @@
 /**
  * @name Static single assignment inconsistency counts
  * @description Counts the number of static single assignment inconsistencies of each type.  This query is intended for internal use.
- * @kind diagnostic
+ * @kind metric
  * @id rust/diagnostics/ssa-consistency-counts
+ * @tags summary
  */
 
 private import codeql.rust.dataflow.internal.SsaImpl::Consistency as SsaConsistency

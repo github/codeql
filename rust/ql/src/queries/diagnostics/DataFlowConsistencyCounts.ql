@@ -1,8 +1,9 @@
 /**
  * @name Data flow inconsistency counts
  * @description Counts the number of data flow inconsistencies of each type.  This query is intended for internal use.
- * @kind diagnostic
+ * @kind metric
  * @id rust/diagnostics/data-flow-consistency-counts
+ * @tags summary
  */
 
 import codeql.rust.dataflow.internal.DataFlowConsistency as Consistency

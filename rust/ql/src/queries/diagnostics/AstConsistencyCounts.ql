@@ -1,8 +1,9 @@
 /**
  * @name Abstract syntax tree inconsistency counts
  * @description Counts the number of abstract syntax tree inconsistencies of each type.  This query is intended for internal use.
- * @kind diagnostic
+ * @kind metric
  * @id rust/diagnostics/ast-consistency-counts
+ * @tags summary
  */
 
 import rust
