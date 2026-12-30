@@ -722,7 +722,20 @@ class Constructor extends Callable, @constructor {
  * non-static), which is used to hold (static or non-static) field
  * initializers, as well as explicit initializer blocks.
  */
-abstract class InitializerMethod extends Method { }
+abstract class InitializerMethod extends Method {
+  /** Gets an explicit initializer block, excluding field initializers. */
+  BlockStmt getAnExplicitInitBlock() { result = this.getBody().getAStmt() }
+
+  /** Gets the explicit initializer block at the specified zero-based position among these blocks. */
+  BlockStmt getExplicitInitBlock(int index) {
+    result =
+      rank[index + 1](BlockStmt block, int pos |
+        block = this.getBody().getStmt(pos)
+      |
+        block order by pos
+      )
+  }
+}
 
 /**
  * A static initializer is a method that contains all static
