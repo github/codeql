@@ -40,6 +40,7 @@ module;
  */
 
 import go
+private import semmle.go.dataflow.SsaImpl as SsaImpl
 
 /**
  * Holds if the result is a control flow node that might change the
@@ -516,6 +517,35 @@ private predicate ssaInit(SsaExplicitWrite ssa, DataFlow::Node rhs) {
   ssa.getDefinition().getRhs() = rhs.asInstruction()
 }
 
+private DataFlow::Node deferOrResultSavedNode(DataFlow::Node nd) {
+  not analyzableConst(nd) and
+  (
+    exists(IR::DeferReadInstruction dr, IR::Instruction saved |
+      dr = nd.asInstruction() and
+      not dr.isSavedInLoop() and
+      saved = unique( | | dr.getSavedInstruction()) and
+      (
+        dr.getResultType().getUnderlyingType() instanceof BasicType or
+        dr.getResultType().getUnderlyingType() instanceof SignatureType or
+        mostRecentSideEffectUnique(dr) = mostRecentSideEffectUnique(saved)
+      ) and
+      result = DataFlow::instructionNode(saved)
+    )
+    or
+    exists(IR::ReadUnnamedResultInstruction rr, ControlFlow::Node rhs |
+      rr = nd.asInstruction() and
+      not SsaImpl::unnamedResultMayBeZeroedByRecover(rr) and
+      rhs = unique(ControlFlow::Node r | SsaImpl::tempDefUseStep(r, rr)) and
+      (
+        rr.getResultType().getUnderlyingType() instanceof BasicType or
+        rr.getResultType().getUnderlyingType() instanceof SignatureType or
+        mostRecentSideEffectUnique(rr) = mostRecentSideEffectUnique(rhs)
+      ) and
+      result.asInstruction() = rhs
+    )
+  )
+}
+
 /** Gets the global value number of data-flow node `nd`. */
 cached
 GVN globalValueNumber(DataFlow::Node nd) {
@@ -579,6 +609,8 @@ GVN globalValueNumber(DataFlow::Node nd) {
     result = MkDeref(p, dominator)
   )
   or
+  result = globalValueNumber(deferOrResultSavedNode(nd))
+  or
   not analyzableExpr(nd) and
   result = MkUnanalyzable(nd)
   or
@@ -609,6 +641,7 @@ GVN globalValueNumber(DataFlow::Node nd) {
  */
 private predicate analyzableExpr(DataFlow::Node e) {
   analyzableConst(e) or
+  exists(deferOrResultSavedNode(e)) or
   any(DataFlow::SsaNode ssa).getAUse() = e or
   e instanceof DataFlow::SsaNode or
   analyzableOtherVariable(e, _, _) or

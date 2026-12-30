@@ -20,3 +20,4 @@
 | stdlib.go:18:21:18:22 | "" |  | stdlib.go:18:21:18:22 | "" |
 | stdlib.go:19:26:19:36 | "mustPosix" | mustPosix | stdlib.go:19:2:19:37 | call to MustCompilePOSIX |
 | stdlib.go:19:26:19:36 | "mustPosix" | mustPosix | stdlib.go:19:26:19:36 | "mustPosix" |
+| stdlib.go:33:27:33:39 | "deferredPat" | deferredPat | stdlib.go:33:27:33:39 | "deferredPat" |

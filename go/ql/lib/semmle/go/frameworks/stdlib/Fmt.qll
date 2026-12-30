@@ -94,7 +94,8 @@ module Fmt {
   private class ScannerSource extends SourceNode {
     ScannerSource() {
       // All of the arguments which are sources are varargs.
-      this.asExpr() = any(Scanner s).getACall().getAnImplicitVarargsArgument().asExpr()
+      this.(DataFlow::PostUpdateNode).getPreUpdateNode() =
+        any(Scanner s).getACall().getAnImplicitVarargsArgument()
     }
 
     override string getThreatModel() { result = "stdin" }

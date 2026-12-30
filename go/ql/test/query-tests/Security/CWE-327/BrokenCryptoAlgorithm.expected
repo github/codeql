@@ -27,3 +27,11 @@
 | encryption.go:111:2:111:45 | call to XORKeyStream | $@ is broken or weak, and should not be used. | encryption.go:74:2:74:40 | extract:0 ... := ... | The cryptographic algorithm TRIPLEDES |
 | encryption.go:115:2:115:45 | call to XORKeyStream | $@ is broken or weak, and should not be used. | encryption.go:74:2:74:40 | extract:0 ... := ... | The cryptographic algorithm TRIPLEDES |
 | encryption.go:166:2:166:33 | call to XORKeyStream | $@ is broken or weak, and should not be used. | encryption.go:166:2:166:33 | call to XORKeyStream | The cryptographic algorithm RC4 |
+| encryption.go:173:21:173:68 | &... [postupdate] | $@ is broken or weak, and should not be used. | encryption.go:170:2:170:31 | extract:0 ... := ... | The cryptographic algorithm DES |
+| encryption.go:173:22:173:68 | struct literal | $@ is broken or weak, and should not be used. | encryption.go:170:2:170:31 | extract:0 ... := ... | The cryptographic algorithm DES |
+| encryption.go:173:22:173:68 | struct literal [postupdate] | $@ is broken or weak, and should not be used. | encryption.go:170:2:170:31 | extract:0 ... := ... | The cryptographic algorithm DES |
+| encryption.go:174:16:174:30 | ctrStreamWriter [postupdate] | $@ is broken or weak, and should not be used. | encryption.go:170:2:170:31 | extract:0 ... := ... | The cryptographic algorithm DES |
+| encryption.go:176:2:176:77 | SSA def(sr) | $@ is broken or weak, and should not be used. | encryption.go:170:2:170:31 | extract:0 ... := ... | The cryptographic algorithm DES |
+| encryption.go:176:8:176:77 | struct literal | $@ is broken or weak, and should not be used. | encryption.go:170:2:170:31 | extract:0 ... := ... | The cryptographic algorithm DES |
+| encryption.go:177:27:177:28 | sr | $@ is broken or weak, and should not be used. | encryption.go:170:2:170:31 | extract:0 ... := ... | The cryptographic algorithm DES |
+| encryption.go:178:9:178:10 | sr | $@ is broken or weak, and should not be used. | encryption.go:170:2:170:31 | extract:0 ... := ... | The cryptographic algorithm DES |

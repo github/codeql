@@ -1,0 +1,11 @@
+consistencyOverview
+| multipleSuccessors | 8 |
+multipleSuccessors
+| main.go:50:2:53:2 | After range statement | successor | main.go:49:33:54:1 | After block statement |
+| main.go:50:2:53:2 | After range statement | successor | main.go:52:9:52:22 | defer-arg-read:0 call to Println |
+| main.go:51:3:51:13 | catch-panic ... := ... | successor | main.go:49:1:54:1 | Exceptional Exit |
+| main.go:51:3:51:13 | catch-panic ... := ... | successor | main.go:52:9:52:22 | defer-arg-read:0 call to Println |
+| main.go:52:3:52:22 | catch-defer-panic defer statement | successor | main.go:49:1:54:1 | Exceptional Exit |
+| main.go:52:3:52:22 | catch-defer-panic defer statement | successor | main.go:52:9:52:22 | defer-arg-read:0 call to Println |
+| main.go:52:9:52:22 | defer-invoke call to Println | successor | main.go:49:33:54:1 | After block statement |
+| main.go:52:9:52:22 | defer-invoke call to Println | successor | main.go:52:9:52:22 | defer-arg-read:0 call to Println |

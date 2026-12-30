@@ -429,6 +429,7 @@ class StructType extends @structtype, CompositeType {
    *
    * Note that this predicate does not take promoted fields into account.
    */
+  pragma[nomagic]
   predicate hasOwnField(int i, string name, Type tp, boolean isEmbedded) {
     exists(string n | component_types(this, i, n, tp) |
       if n = ""

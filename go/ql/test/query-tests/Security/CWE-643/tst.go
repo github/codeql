@@ -145,3 +145,12 @@ func testLestratGoLibxml2(r *http.Request) {
 	_, _ = p.ParseReader(strings.NewReader("//users/user[login/text()='" + username + "']/home_dir/text()"))
 	_, _ = p.ParseString("//users/user[login/text()='" + username + "']/home_dir/text()") // $ Alert
 }
+
+func testDeferredXPath(r *http.Request, n gokogiriXml.Node) {
+	r.ParseForm()
+	username := r.Form.Get("username") // $ Source
+
+	defer xpath.Compile("//users/user[login/text()='" + username + "']/home_dir/text()") // $ Alert
+	defer n.EvalXPath("//users/user[login/text()='"+username+"']/home_dir/text()", nil)  // $ Alert
+	defer xpath.Compile("//users/user[login/text()='safe']/home_dir/text()")
+}

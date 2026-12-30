@@ -96,6 +96,18 @@ func potentialInsecureSSHClientConfigUsingKnownHosts(x bool) {
 	}
 }
 
+func insecureSSHClientConfigWithDefer() {
+	_ = &ssh.ClientConfig{
+		User: "user",
+		Auth: []ssh.AuthMethod{nil},
+		HostKeyCallback: ssh.HostKeyCallback( // BAD
+			func(hostname string, remote net.Addr, key ssh.PublicKey) error {
+				defer fmt.Println(hostname)
+				return nil
+			}), // $ Source Alert
+	}
+}
+
 func main() {
 	fmt.Printf("Hello insecure SSH client config!\n")
 
@@ -118,4 +130,41 @@ func main() {
 	potentialInsecureSSHClientConfig(ssh.InsecureIgnoreHostKey())
 
 	potentialInsecureSSHClientConfigTwoWrites(potentiallySecureCallback)
+}
+
+func verifyHostKey(hostname string, remote net.Addr, key ssh.PublicKey) error {
+	if hostname == "localhost" {
+		return nil
+	}
+	return fmt.Errorf("ssh: Unexpected host for key")
+}
+
+func setHostKeyErr(err *error, hostname string, remote net.Addr, key ssh.PublicKey) {
+	*err = verifyHostKey(hostname, remote, key)
+}
+
+func secureSSHClientConfigDeferredNamedErr() {
+	_ = &ssh.ClientConfig{
+		User: "user",
+		Auth: []ssh.AuthMethod{nil},
+		HostKeyCallback: ssh.HostKeyCallback( // GOOD
+			func(hostname string, remote net.Addr, key ssh.PublicKey) (err error) {
+				defer func() {
+					err = verifyHostKey(hostname, remote, key)
+				}()
+				return nil
+			}),
+	}
+}
+
+func secureSSHClientConfigDeferredNamedErrPtr() {
+	_ = &ssh.ClientConfig{
+		User: "user",
+		Auth: []ssh.AuthMethod{nil},
+		HostKeyCallback: ssh.HostKeyCallback( // GOOD
+			func(hostname string, remote net.Addr, key ssh.PublicKey) (err error) {
+				defer setHostKeyErr(&err, hostname, remote, key)
+				return nil
+			}),
+	}
 }

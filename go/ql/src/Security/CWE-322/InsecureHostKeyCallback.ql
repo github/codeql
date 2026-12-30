@@ -46,10 +46,25 @@ class InsecureHostKeyCallbackFunc extends HostKeyCallbackFunc {
     this = any(InsecureIgnoreHostKey f).getACall().getAResult()
     or
     // Or a callback function in the source code (named or anonymous) that always returns nil.
-    forex(DataFlow::ResultNode returnValue |
+    not exists(DataFlow::ResultNode returnValue |
       returnValue = this.(DataFlow::FunctionNode).getAResult()
     |
-      returnValue = Builtin::nil().getARead()
+      exists(DataFlow::SsaNode uncertain |
+        uncertain.getDefinition() instanceof SsaUncertainWrite and
+        DataFlow::localFlow(uncertain, returnValue)
+      )
+      or
+      exists(ResultVariable rv |
+        returnValue.asInstruction().(IR::ReadResultInstruction).reads(rv) and
+        rv.(SsaSourceVariable).mayHaveIndirectReferences()
+      )
+    ) and
+    forex(DataFlow::ResultNode returnValue, DataFlow::Node prev |
+      returnValue = this.(DataFlow::FunctionNode).getAResult() and
+      DataFlow::localFlow(prev, returnValue) and
+      not DataFlow::localFlowStep(_, prev)
+    |
+      prev = Builtin::nil().getARead()
     )
   }
 }

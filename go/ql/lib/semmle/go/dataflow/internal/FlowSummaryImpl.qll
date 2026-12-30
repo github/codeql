@@ -391,12 +391,20 @@ module SourceSinkInterpretationInput implements
    * navigate to any embedded struct types that truly host `field`.
    */
   private Type getSyntacticQualifierBaseType(DataFlow::Node n) {
-    exists(DataFlow::Node n2 |
-      // look through implicit dereference, if there is one
-      not exists(n.asInstruction().(IR::EvalImplicitDerefInstruction).getOperand()) and
-      n2 = n
-      or
-      n2.asExpr() = n.asInstruction().(IR::EvalImplicitDerefInstruction).getOperand()
+    exists(DataFlow::Node n1, DataFlow::Node n2 |
+      (
+        n1.asInstruction() = n.asInstruction().(IR::DeferReadInstruction).getSavedInstruction()
+        or
+        not n.asInstruction() instanceof IR::DeferReadInstruction and
+        n1 = n
+      ) and
+      (
+        // look through implicit dereference, if there is one
+        not exists(n1.asInstruction().(IR::EvalImplicitDerefInstruction).getOperand()) and
+        n2 = n1
+        or
+        n2 = DataFlow::exprNode(n1.asInstruction().(IR::EvalImplicitDerefInstruction).getOperand())
+      )
     |
       result = lookThroughPointerType(skipImplicitFieldReads(n2).getType())
     )

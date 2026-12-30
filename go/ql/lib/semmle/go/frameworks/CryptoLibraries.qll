@@ -385,6 +385,8 @@ private module Crypto {
       DataFlow::Node inputNode;
 
       StreamReader() {
+        not this.asInstruction() instanceof IR::DeferReadInstruction and
+        not this.asInstruction() instanceof IR::ReadUnnamedResultInstruction and
         lookThroughPointerType(this.getType()).hasQualifiedName("crypto/cipher", "StreamReader") and
         exists(DataFlow::Write wS, DataFlow::Node baseS, Field fS |
           fS.hasQualifiedName("crypto/cipher", "StreamReader", "S") and
@@ -412,6 +414,8 @@ private module Crypto {
       DataFlow::Node encryptionFlowTarget;
 
       StreamWriter() {
+        not this.(DataFlow::PostUpdateNode).getPreUpdateNode().asInstruction() instanceof
+          IR::DeferReadInstruction and
         lookThroughPointerType(this.getType()).hasQualifiedName("crypto/cipher", "StreamWriter") and
         exists(DataFlow::Write w, DataFlow::Node base, Field f |
           w.writesField(base, f, encryptionFlowTarget) and
@@ -459,6 +463,7 @@ private class FlowToIoWriter extends HashOperation instanceof DataFlow::Node {
   DataFlow::Node input;
 
   FlowToIoWriter() {
+    not this.asInstruction() instanceof IR::DeferReadInstruction and
     this.getType().implements("io", "Writer") and
     HashFlow::flow(init, this) and
     // If we have `h.Write(taint)` or `io.WriteString(h, taint)` then it's

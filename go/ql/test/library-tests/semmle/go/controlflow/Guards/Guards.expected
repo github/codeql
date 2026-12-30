@@ -47,6 +47,9 @@ controlsResult
 | guards.go:296:5:296:18 | call to check | indirect wrapper | true |
 | guards.go:306:5:306:20 | call to hasArgs | implicit variadic wrapper | true |
 | guards.go:309:5:309:24 | call to hasArgs | explicit variadic wrapper | true |
+| guards.go:410:5:410:44 | !... | recover wrapper false branch | true |
+| guards.go:410:6:410:44 | call to isNotNilWithRecoverWrapper | recover wrapper false branch | false |
+| guards.go:413:5:413:52 | call to isNotNilWithSafeClosureDeferWrapper | safe closure defer wrapper | true |
 valueControlsResult
 | guards.go:12:7:12:11 | value | negative | Upper bound -1 |
 | guards.go:12:7:12:11 | value | positive | Lower bound 0 |
@@ -187,6 +190,12 @@ valueControlsResult
 | guards.go:333:25:333:31 | pointer | after single-result assertion | not null |
 | guards.go:345:2:345:33 | call to ensureNotNilWithResults | after multi-result assertion | no exception |
 | guards.go:345:26:345:32 | pointer | after multi-result assertion | not null |
+| guards.go:410:5:410:44 | !... | recover wrapper false branch | true |
+| guards.go:410:6:410:44 | call to isNotNilWithRecoverWrapper | recover wrapper false branch | false |
+| guards.go:410:6:410:44 | call to isNotNilWithRecoverWrapper | recover wrapper false branch | no exception |
+| guards.go:413:5:413:52 | call to isNotNilWithSafeClosureDeferWrapper | safe closure defer wrapper | no exception |
+| guards.go:413:5:413:52 | call to isNotNilWithSafeClosureDeferWrapper | safe closure defer wrapper | true |
+| guards.go:413:44:413:50 | pointer | safe closure defer wrapper | not null |
 ensuresEqResult
 | guards.go:14:7:14:16 | ...==... | 0 = value | true |
 | guards.go:14:7:14:16 | ...==... | value = 0 | true |
@@ -260,6 +269,10 @@ ensuresEqResult
 | guards.go:383:5:383:34 | ...==... | nil = call to modelNullGuard | true |
 | guards.go:386:5:386:37 | ...!=... | call to modelNotNullGuard = nil | false |
 | guards.go:386:5:386:37 | ...!=... | nil = call to modelNotNullGuard | false |
+| guards.go:401:9:401:22 | ...!=... | nil = pointer | false |
+| guards.go:401:9:401:22 | ...!=... | pointer = nil | false |
+| guards.go:406:10:406:23 | ...!=... | nil = pointer | false |
+| guards.go:406:10:406:23 | ...!=... | pointer = nil | false |
 ensuresValueResult
 | guards.go:23:7:23:7 | 0 | tagged one or two | 0 != value | no match |
 | guards.go:23:7:23:7 | 0 | tagged one or two | value != 0 | no match |
@@ -282,4 +295,4 @@ modelBarrierResult
 | guards.go:387:31:387:37 | pointer | model not null | model-not-null |
 | guards.go:390:34:390:40 | pointer | model no exception | model-no-exception |
 legacyConditionGuardCount
-| 92 |
+| 96 |

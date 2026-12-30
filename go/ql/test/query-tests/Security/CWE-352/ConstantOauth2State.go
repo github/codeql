@@ -308,3 +308,21 @@ func okConstantOnlySuppliedAlongsideError(w http.ResponseWriter) {
 		_ = url
 	}
 }
+
+func okWithDeferredFscanStdin(w http.ResponseWriter) {
+	conf := &oauth2.Config{
+		ClientID:     "YOUR_CLIENT_ID",
+		ClientSecret: "YOUR_CLIENT_SECRET",
+		Scopes:       []string{"SCOPE1", "SCOPE2"},
+		Endpoint: oauth2.Endpoint{
+			AuthURL:  "https://provider.com/o/oauth2/auth",
+			TokenURL: "https://provider.com/o/oauth2/token",
+		},
+	}
+
+	url := conf.AuthCodeURL(stateStringConst) // OK because interactive terminal reads from os.Stdin
+	fmt.Printf("Visit the URL for the auth dialog: %v", url)
+
+	var code string
+	defer fmt.Fscan(os.Stdin, &code)
+}

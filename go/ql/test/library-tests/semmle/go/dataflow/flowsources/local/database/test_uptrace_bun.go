@@ -38,6 +38,11 @@ func Test_bun_db(db bun.DB) {
 	db.QueryRowContext(ctx, "SELECT * FROM users") // $ source
 }
 
+func bunDeferredRawQueryScan(ctx context.Context, q bun.RawQuery) (res []User) {
+	defer q.Scan(ctx, &res) // $ source
+	return nil
+}
+
 func Test_bun_rawquery(q bun.RawQuery) {
 	ctx := context.Background()
 
@@ -45,6 +50,8 @@ func Test_bun_rawquery(q bun.RawQuery) {
 	q.Exec(ctx, &u1) // $ source
 	var u2 []User
 	q.Scan(ctx, &u2) // $ source
+	sink(u2)         // $ hasTaintFlow="u2"
+	sink(bunDeferredRawQueryScan(ctx, q)) // $ hasTaintFlow="call to bunDeferredRawQueryScan"
 }
 
 func Test_bun_selectquery(q bun.SelectQuery) {
@@ -57,10 +64,12 @@ func Test_bun_selectquery(q bun.SelectQuery) {
 	q.Model(&u2).Scan(ctx) // $ source
 	var u3 map[string]interface{}
 	q.Scan(ctx, &u3) // $ source
+	sink(u3)         // $ hasTaintFlow="u3"
 	var u4 []User
 	q.Model(&u4).ScanAndCount(ctx) // $ source
 	var u5 map[string]interface{}
 	q.ScanAndCount(ctx, &u5) // $ source
+	sink(u5)                 // $ hasTaintFlow="u5"
 
 	ignore(rows)
 }
