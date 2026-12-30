@@ -1,0 +1,176 @@
+#select
+| testAlamofire.swift:150:13:150:52 | ... + ... | testAlamofire.swift:150:45:150:52 | password | testAlamofire.swift:150:13:150:52 | ... + ... | This operation transmits '... + ...', which may contain unencrypted sensitive data from $@. | testAlamofire.swift:150:45:150:52 | password | password |
+| testAlamofire.swift:152:19:152:58 | ... + ... | testAlamofire.swift:152:51:152:58 | password | testAlamofire.swift:152:19:152:58 | ... + ... | This operation transmits '... + ...', which may contain unencrypted sensitive data from $@. | testAlamofire.swift:152:51:152:58 | password | password |
+| testSend.swift:29:19:29:31 | passwordPlain | testSend.swift:29:19:29:31 | passwordPlain | testSend.swift:29:19:29:31 | passwordPlain | This operation transmits 'passwordPlain', which may contain unencrypted sensitive data from $@. | testSend.swift:29:19:29:31 | passwordPlain | passwordPlain |
+| testSend.swift:37:19:37:23 | data2 | testSend.swift:33:19:33:31 | passwordPlain | testSend.swift:37:19:37:23 | data2 | This operation transmits 'data2', which may contain unencrypted sensitive data from $@. | testSend.swift:33:19:33:31 | passwordPlain | passwordPlain |
+| testSend.swift:71:27:71:30 | str1 | testSend.swift:64:13:64:20 | password | testSend.swift:71:27:71:30 | str1 | This operation transmits 'str1', which may contain unencrypted sensitive data from $@. | testSend.swift:64:13:64:20 | password | password |
+| testSend.swift:72:27:72:30 | str2 | testSend.swift:65:13:65:20 | password | testSend.swift:72:27:72:30 | str2 | This operation transmits 'str2', which may contain unencrypted sensitive data from $@. | testSend.swift:65:13:65:20 | password | password |
+| testSend.swift:73:27:73:30 | str3 | testSend.swift:66:17:66:24 | password | testSend.swift:73:27:73:30 | str3 | This operation transmits 'str3', which may contain unencrypted sensitive data from $@. | testSend.swift:66:17:66:24 | password | password |
+| testSend.swift:74:27:74:30 | str4 | testSend.swift:67:23:67:30 | password | testSend.swift:74:27:74:30 | str4 | This operation transmits 'str4', which may contain unencrypted sensitive data from $@. | testSend.swift:67:23:67:30 | password | password |
+| testSend.swift:75:27:75:30 | str5 | testSend.swift:68:27:68:34 | password | testSend.swift:75:27:75:30 | str5 | This operation transmits 'str5', which may contain unencrypted sensitive data from $@. | testSend.swift:68:27:68:34 | password | password |
+| testSend.swift:76:27:76:30 | str6 | testSend.swift:69:27:69:34 | password | testSend.swift:76:27:76:30 | str6 | This operation transmits 'str6', which may contain unencrypted sensitive data from $@. | testSend.swift:69:27:69:34 | password | password |
+| testSend.swift:78:27:78:41 | ... .mobileNumber | testSend.swift:78:27:78:41 | ... .mobileNumber | testSend.swift:78:27:78:41 | ... .mobileNumber | This operation transmits '... .mobileNumber', which may contain unencrypted sensitive data from $@. | testSend.swift:78:27:78:41 | ... .mobileNumber | ... .mobileNumber |
+| testSend.swift:81:27:81:51 | ... .passwordFeatureEnabled | testSend.swift:81:27:81:51 | ... .passwordFeatureEnabled | testSend.swift:81:27:81:51 | ... .passwordFeatureEnabled | This operation transmits '... .passwordFeatureEnabled', which may contain unencrypted sensitive data from $@. | testSend.swift:81:27:81:51 | ... .passwordFeatureEnabled | ... .passwordFeatureEnabled |
+| testSend.swift:82:27:82:38 | ... .Telephone | testSend.swift:82:27:82:38 | ... .Telephone | testSend.swift:82:27:82:38 | ... .Telephone | This operation transmits '... .Telephone', which may contain unencrypted sensitive data from $@. | testSend.swift:82:27:82:38 | ... .Telephone | ... .Telephone |
+| testSend.swift:83:27:83:38 | ... .birth_day | testSend.swift:83:27:83:38 | ... .birth_day | testSend.swift:83:27:83:38 | ... .birth_day | This operation transmits '... .birth_day', which may contain unencrypted sensitive data from $@. | testSend.swift:83:27:83:38 | ... .birth_day | ... .birth_day |
+| testSend.swift:84:27:84:39 | ... .CarePlanID | testSend.swift:84:27:84:39 | ... .CarePlanID | testSend.swift:84:27:84:39 | ... .CarePlanID | This operation transmits '... .CarePlanID', which may contain unencrypted sensitive data from $@. | testSend.swift:84:27:84:39 | ... .CarePlanID | ... .CarePlanID |
+| testSend.swift:85:27:85:39 | ... .BankCardNo | testSend.swift:85:27:85:39 | ... .BankCardNo | testSend.swift:85:27:85:39 | ... .BankCardNo | This operation transmits '... .BankCardNo', which may contain unencrypted sensitive data from $@. | testSend.swift:85:27:85:39 | ... .BankCardNo | ... .BankCardNo |
+| testSend.swift:86:27:86:43 | ... .MyCreditRating | testSend.swift:86:27:86:43 | ... .MyCreditRating | testSend.swift:86:27:86:43 | ... .MyCreditRating | This operation transmits '... .MyCreditRating', which may contain unencrypted sensitive data from $@. | testSend.swift:86:27:86:43 | ... .MyCreditRating | ... .MyCreditRating |
+| testSend.swift:88:27:88:49 | ... .value | testSend.swift:88:27:88:43 | ... .TelephoneValue | testSend.swift:88:27:88:49 | ... .value | This operation transmits '... .value', which may contain unencrypted sensitive data from $@. | testSend.swift:88:27:88:43 | ... .TelephoneValue | ... .TelephoneValue |
+| testSend.swift:92:27:92:30 | str7 | testSend.swift:91:13:91:29 | ... .TelephoneValue | testSend.swift:92:27:92:30 | str7 | This operation transmits 'str7', which may contain unencrypted sensitive data from $@. | testSend.swift:91:13:91:29 | ... .TelephoneValue | ... .TelephoneValue |
+| testSend.swift:105:27:105:43 | ... .value | testSend.swift:105:27:105:37 | ... .password | testSend.swift:105:27:105:43 | ... .value | This operation transmits '... .value', which may contain unencrypted sensitive data from $@. | testSend.swift:105:27:105:37 | ... .password | ... .password |
+| testURL.swift:39:18:39:55 | ... + ... | testURL.swift:39:50:39:55 | passwd | testURL.swift:39:18:39:55 | ... + ... | This operation transmits '... + ...', which may contain unencrypted sensitive data from $@. | testURL.swift:39:50:39:55 | passwd | passwd |
+| testURL.swift:41:18:41:60 | ... + ... | testURL.swift:41:51:41:60 | account_no | testURL.swift:41:18:41:60 | ... + ... | This operation transmits '... + ...', which may contain unencrypted sensitive data from $@. | testURL.swift:41:51:41:60 | account_no | account_no |
+| testURL.swift:42:18:42:64 | ... + ... | testURL.swift:42:51:42:64 | credit_card_no | testURL.swift:42:18:42:64 | ... + ... | This operation transmits '... + ...', which may contain unencrypted sensitive data from $@. | testURL.swift:42:51:42:64 | credit_card_no | credit_card_no |
+| testURL.swift:46:22:46:27 | passwd | testURL.swift:46:22:46:27 | passwd | testURL.swift:46:22:46:27 | passwd | This operation transmits 'passwd', which may contain unencrypted sensitive data from $@. | testURL.swift:46:22:46:27 | passwd | passwd |
+| testURL.swift:52:18:52:64 | ... + ... | testURL.swift:52:53:52:64 | a_homeaddr_z | testURL.swift:52:18:52:64 | ... + ... | This operation transmits '... + ...', which may contain unencrypted sensitive data from $@. | testURL.swift:52:53:52:64 | a_homeaddr_z | a_homeaddr_z |
+| testURL.swift:54:18:54:61 | ... + ... | testURL.swift:54:51:54:61 | resident_ID | testURL.swift:54:18:54:61 | ... + ... | This operation transmits '... + ...', which may contain unencrypted sensitive data from $@. | testURL.swift:54:51:54:61 | resident_ID | resident_ID |
+| testURL.swift:73:18:73:67 | ... + ... | testURL.swift:73:52:73:67 | get_secret_key(...) | testURL.swift:73:18:73:67 | ... + ... | This operation transmits '... + ...', which may contain unencrypted sensitive data from $@. | testURL.swift:73:52:73:67 | get_secret_key(...) | get_secret_key(...) |
+| testURL.swift:75:18:75:69 | ... + ... | testURL.swift:75:53:75:69 | get_cert_string(...) | testURL.swift:75:18:75:69 | ... + ... | This operation transmits '... + ...', which may contain unencrypted sensitive data from $@. | testURL.swift:75:53:75:69 | get_cert_string(...) | get_cert_string(...) |
+| testURL.swift:96:18:96:63 | StringInterpolationExpr | testURL.swift:96:51:96:61 | certificate | testURL.swift:96:18:96:63 | StringInterpolationExpr | This operation transmits 'StringInterpolationExpr', which may contain unencrypted sensitive data from $@. | testURL.swift:96:51:96:61 | certificate | certificate |
+| testURL.swift:106:20:106:59 | StringInterpolationExpr | testURL.swift:104:16:104:57 | SecKeyCopyExternalRepresentation(...) | testURL.swift:106:20:106:59 | StringInterpolationExpr | This operation transmits 'StringInterpolationExpr', which may contain unencrypted sensitive data from $@. | testURL.swift:104:16:104:57 | SecKeyCopyExternalRepresentation(...) | SecKeyCopyExternalRepresentation(...) |
+| testURL.swift:123:18:123:65 | StringInterpolationExpr | testURL.swift:123:52:123:63 | phone_number | testURL.swift:123:18:123:65 | StringInterpolationExpr | This operation transmits 'StringInterpolationExpr', which may contain unencrypted sensitive data from $@. | testURL.swift:123:52:123:63 | phone_number | phone_number |
+| testURL.swift:132:18:132:54 | StringInterpolationExpr | testURL.swift:132:39:132:48 | account_no | testURL.swift:132:18:132:54 | StringInterpolationExpr | This operation transmits 'StringInterpolationExpr', which may contain unencrypted sensitive data from $@. | testURL.swift:132:39:132:48 | account_no | account_no |
+edges
+| testAlamofire.swift:150:45:150:52 | password | testAlamofire.swift:150:13:150:52 | ... + ... | provenance |  |
+| testAlamofire.swift:152:51:152:58 | password | testAlamofire.swift:152:19:152:58 | ... + ... | provenance |  |
+| testSend.swift:33:6:33:10 | data2 | testSend.swift:37:19:37:23 | data2 | provenance |  |
+| testSend.swift:33:14:33:32 | Data(...) | testSend.swift:33:6:33:10 | data2 | provenance |  |
+| testSend.swift:33:19:33:31 | passwordPlain | testSend.swift:33:14:33:32 | Data(...) | provenance |  |
+| testSend.swift:41:12:41:15 | data | testSend.swift:41:45:41:48 | data | provenance |  |
+| testSend.swift:42:18:42:21 | data | testSend.swift:42:51:42:54 | data | provenance |  |
+| testSend.swift:64:6:64:9 | str1 | testSend.swift:71:27:71:30 | str1 | provenance |  |
+| testSend.swift:64:13:64:20 | password | testSend.swift:64:6:64:9 | str1 | provenance |  |
+| testSend.swift:65:6:65:9 | str2 | testSend.swift:72:27:72:30 | str2 | provenance |  |
+| testSend.swift:65:13:65:20 | password | testSend.swift:65:6:65:9 | str2 | provenance |  |
+| testSend.swift:66:6:66:9 | str3 | testSend.swift:73:27:73:30 | str3 | provenance |  |
+| testSend.swift:66:13:66:25 | pad(...) | testSend.swift:66:6:66:9 | str3 | provenance |  |
+| testSend.swift:66:17:66:24 | password | testSend.swift:41:12:41:15 | data | provenance |  |
+| testSend.swift:66:17:66:24 | password | testSend.swift:66:13:66:25 | pad(...) | provenance |  |
+| testSend.swift:67:6:67:9 | str4 | testSend.swift:74:27:74:30 | str4 | provenance |  |
+| testSend.swift:67:13:67:31 | aes_crypt(...) | testSend.swift:67:6:67:9 | str4 | provenance |  |
+| testSend.swift:67:23:67:30 | password | testSend.swift:42:18:42:21 | data | provenance |  |
+| testSend.swift:67:23:67:30 | password | testSend.swift:67:13:67:31 | aes_crypt(...) | provenance |  |
+| testSend.swift:68:6:68:9 | str5 | testSend.swift:75:27:75:30 | str5 | provenance |  |
+| testSend.swift:68:13:68:36 | pad(...) | testSend.swift:68:6:68:9 | str5 | provenance |  |
+| testSend.swift:68:17:68:35 | aes_crypt(...) | testSend.swift:41:12:41:15 | data | provenance |  |
+| testSend.swift:68:17:68:35 | aes_crypt(...) | testSend.swift:68:13:68:36 | pad(...) | provenance |  |
+| testSend.swift:68:27:68:34 | password | testSend.swift:42:18:42:21 | data | provenance |  |
+| testSend.swift:68:27:68:34 | password | testSend.swift:68:17:68:35 | aes_crypt(...) | provenance |  |
+| testSend.swift:69:6:69:9 | str6 | testSend.swift:76:27:76:30 | str6 | provenance |  |
+| testSend.swift:69:13:69:36 | aes_crypt(...) | testSend.swift:69:6:69:9 | str6 | provenance |  |
+| testSend.swift:69:23:69:35 | pad(...) | testSend.swift:42:18:42:21 | data | provenance |  |
+| testSend.swift:69:23:69:35 | pad(...) | testSend.swift:69:13:69:36 | aes_crypt(...) | provenance |  |
+| testSend.swift:69:27:69:34 | password | testSend.swift:41:12:41:15 | data | provenance |  |
+| testSend.swift:69:27:69:34 | password | testSend.swift:69:23:69:35 | pad(...) | provenance |  |
+| testSend.swift:88:27:88:43 | ... .TelephoneValue | testSend.swift:88:27:88:49 | ... .value | provenance |  |
+| testSend.swift:91:6:91:9 | str7 | testSend.swift:92:27:92:30 | str7 | provenance |  |
+| testSend.swift:91:13:91:29 | ... .TelephoneValue | testSend.swift:91:6:91:9 | str7 | provenance |  |
+| testSend.swift:105:27:105:37 | ... .password | testSend.swift:105:27:105:43 | ... .value | provenance |  |
+| testURL.swift:39:50:39:55 | passwd | testURL.swift:39:18:39:55 | ... + ... | provenance |  |
+| testURL.swift:41:51:41:60 | account_no | testURL.swift:41:18:41:60 | ... + ... | provenance |  |
+| testURL.swift:42:51:42:64 | credit_card_no | testURL.swift:42:18:42:64 | ... + ... | provenance |  |
+| testURL.swift:52:53:52:64 | a_homeaddr_z | testURL.swift:52:18:52:64 | ... + ... | provenance |  |
+| testURL.swift:54:51:54:61 | resident_ID | testURL.swift:54:18:54:61 | ... + ... | provenance |  |
+| testURL.swift:73:52:73:67 | get_secret_key(...) | testURL.swift:73:18:73:67 | ... + ... | provenance |  |
+| testURL.swift:75:53:75:69 | get_cert_string(...) | testURL.swift:75:18:75:69 | ... + ... | provenance |  |
+| testURL.swift:96:51:96:61 | certificate | testURL.swift:96:18:96:63 | StringInterpolationExpr | provenance |  |
+| testURL.swift:104:5:104:12 | ... .some(...) | testURL.swift:104:9:104:12 | data | provenance |  |
+| testURL.swift:104:9:104:12 | data | testURL.swift:105:32:105:35 | data | provenance |  |
+| testURL.swift:104:16:104:57 | SecKeyCopyExternalRepresentation(...) | testURL.swift:104:5:104:12 | ... .some(...) | provenance |  |
+| testURL.swift:105:6:105:15 | ... .some(...) | testURL.swift:105:10:105:15 | string | provenance |  |
+| testURL.swift:105:10:105:15 | string | testURL.swift:106:52:106:57 | string | provenance |  |
+| testURL.swift:105:19:105:53 | String(...) | testURL.swift:105:6:105:15 | ... .some(...) | provenance |  |
+| testURL.swift:105:32:105:35 | data | testURL.swift:105:19:105:53 | String(...) | provenance |  |
+| testURL.swift:106:52:106:57 | string | testURL.swift:106:20:106:59 | StringInterpolationExpr | provenance |  |
+| testURL.swift:123:52:123:63 | phone_number | testURL.swift:123:18:123:65 | StringInterpolationExpr | provenance |  |
+| testURL.swift:132:39:132:48 | account_no | testURL.swift:132:18:132:54 | StringInterpolationExpr | provenance |  |
+nodes
+| testAlamofire.swift:150:13:150:52 | ... + ... | semmle.label | ... + ... |
+| testAlamofire.swift:150:45:150:52 | password | semmle.label | password |
+| testAlamofire.swift:152:19:152:58 | ... + ... | semmle.label | ... + ... |
+| testAlamofire.swift:152:51:152:58 | password | semmle.label | password |
+| testSend.swift:29:19:29:31 | passwordPlain | semmle.label | passwordPlain |
+| testSend.swift:33:6:33:10 | data2 | semmle.label | data2 |
+| testSend.swift:33:14:33:32 | Data(...) | semmle.label | Data(...) |
+| testSend.swift:33:19:33:31 | passwordPlain | semmle.label | passwordPlain |
+| testSend.swift:37:19:37:23 | data2 | semmle.label | data2 |
+| testSend.swift:41:12:41:15 | data | semmle.label | data |
+| testSend.swift:41:45:41:48 | data | semmle.label | data |
+| testSend.swift:42:18:42:21 | data | semmle.label | data |
+| testSend.swift:42:51:42:54 | data | semmle.label | data |
+| testSend.swift:64:6:64:9 | str1 | semmle.label | str1 |
+| testSend.swift:64:13:64:20 | password | semmle.label | password |
+| testSend.swift:65:6:65:9 | str2 | semmle.label | str2 |
+| testSend.swift:65:13:65:20 | password | semmle.label | password |
+| testSend.swift:66:6:66:9 | str3 | semmle.label | str3 |
+| testSend.swift:66:13:66:25 | pad(...) | semmle.label | pad(...) |
+| testSend.swift:66:17:66:24 | password | semmle.label | password |
+| testSend.swift:67:6:67:9 | str4 | semmle.label | str4 |
+| testSend.swift:67:13:67:31 | aes_crypt(...) | semmle.label | aes_crypt(...) |
+| testSend.swift:67:23:67:30 | password | semmle.label | password |
+| testSend.swift:68:6:68:9 | str5 | semmle.label | str5 |
+| testSend.swift:68:13:68:36 | pad(...) | semmle.label | pad(...) |
+| testSend.swift:68:17:68:35 | aes_crypt(...) | semmle.label | aes_crypt(...) |
+| testSend.swift:68:27:68:34 | password | semmle.label | password |
+| testSend.swift:69:6:69:9 | str6 | semmle.label | str6 |
+| testSend.swift:69:13:69:36 | aes_crypt(...) | semmle.label | aes_crypt(...) |
+| testSend.swift:69:23:69:35 | pad(...) | semmle.label | pad(...) |
+| testSend.swift:69:27:69:34 | password | semmle.label | password |
+| testSend.swift:71:27:71:30 | str1 | semmle.label | str1 |
+| testSend.swift:72:27:72:30 | str2 | semmle.label | str2 |
+| testSend.swift:73:27:73:30 | str3 | semmle.label | str3 |
+| testSend.swift:74:27:74:30 | str4 | semmle.label | str4 |
+| testSend.swift:75:27:75:30 | str5 | semmle.label | str5 |
+| testSend.swift:76:27:76:30 | str6 | semmle.label | str6 |
+| testSend.swift:78:27:78:41 | ... .mobileNumber | semmle.label | ... .mobileNumber |
+| testSend.swift:81:27:81:51 | ... .passwordFeatureEnabled | semmle.label | ... .passwordFeatureEnabled |
+| testSend.swift:82:27:82:38 | ... .Telephone | semmle.label | ... .Telephone |
+| testSend.swift:83:27:83:38 | ... .birth_day | semmle.label | ... .birth_day |
+| testSend.swift:84:27:84:39 | ... .CarePlanID | semmle.label | ... .CarePlanID |
+| testSend.swift:85:27:85:39 | ... .BankCardNo | semmle.label | ... .BankCardNo |
+| testSend.swift:86:27:86:43 | ... .MyCreditRating | semmle.label | ... .MyCreditRating |
+| testSend.swift:88:27:88:43 | ... .TelephoneValue | semmle.label | ... .TelephoneValue |
+| testSend.swift:88:27:88:49 | ... .value | semmle.label | ... .value |
+| testSend.swift:91:6:91:9 | str7 | semmle.label | str7 |
+| testSend.swift:91:13:91:29 | ... .TelephoneValue | semmle.label | ... .TelephoneValue |
+| testSend.swift:92:27:92:30 | str7 | semmle.label | str7 |
+| testSend.swift:105:27:105:37 | ... .password | semmle.label | ... .password |
+| testSend.swift:105:27:105:43 | ... .value | semmle.label | ... .value |
+| testURL.swift:39:18:39:55 | ... + ... | semmle.label | ... + ... |
+| testURL.swift:39:50:39:55 | passwd | semmle.label | passwd |
+| testURL.swift:41:18:41:60 | ... + ... | semmle.label | ... + ... |
+| testURL.swift:41:51:41:60 | account_no | semmle.label | account_no |
+| testURL.swift:42:18:42:64 | ... + ... | semmle.label | ... + ... |
+| testURL.swift:42:51:42:64 | credit_card_no | semmle.label | credit_card_no |
+| testURL.swift:46:22:46:27 | passwd | semmle.label | passwd |
+| testURL.swift:52:18:52:64 | ... + ... | semmle.label | ... + ... |
+| testURL.swift:52:53:52:64 | a_homeaddr_z | semmle.label | a_homeaddr_z |
+| testURL.swift:54:18:54:61 | ... + ... | semmle.label | ... + ... |
+| testURL.swift:54:51:54:61 | resident_ID | semmle.label | resident_ID |
+| testURL.swift:73:18:73:67 | ... + ... | semmle.label | ... + ... |
+| testURL.swift:73:52:73:67 | get_secret_key(...) | semmle.label | get_secret_key(...) |
+| testURL.swift:75:18:75:69 | ... + ... | semmle.label | ... + ... |
+| testURL.swift:75:53:75:69 | get_cert_string(...) | semmle.label | get_cert_string(...) |
+| testURL.swift:96:18:96:63 | StringInterpolationExpr | semmle.label | StringInterpolationExpr |
+| testURL.swift:96:51:96:61 | certificate | semmle.label | certificate |
+| testURL.swift:104:5:104:12 | ... .some(...) | semmle.label | ... .some(...) |
+| testURL.swift:104:9:104:12 | data | semmle.label | data |
+| testURL.swift:104:16:104:57 | SecKeyCopyExternalRepresentation(...) | semmle.label | SecKeyCopyExternalRepresentation(...) |
+| testURL.swift:105:6:105:15 | ... .some(...) | semmle.label | ... .some(...) |
+| testURL.swift:105:10:105:15 | string | semmle.label | string |
+| testURL.swift:105:19:105:53 | String(...) | semmle.label | String(...) |
+| testURL.swift:105:32:105:35 | data | semmle.label | data |
+| testURL.swift:106:20:106:59 | StringInterpolationExpr | semmle.label | StringInterpolationExpr |
+| testURL.swift:106:52:106:57 | string | semmle.label | string |
+| testURL.swift:123:18:123:65 | StringInterpolationExpr | semmle.label | StringInterpolationExpr |
+| testURL.swift:123:52:123:63 | phone_number | semmle.label | phone_number |
+| testURL.swift:132:18:132:54 | StringInterpolationExpr | semmle.label | StringInterpolationExpr |
+| testURL.swift:132:39:132:48 | account_no | semmle.label | account_no |
+subpaths
+| testSend.swift:66:17:66:24 | password | testSend.swift:41:12:41:15 | data | testSend.swift:41:45:41:48 | data | testSend.swift:66:13:66:25 | pad(...) |
+| testSend.swift:67:23:67:30 | password | testSend.swift:42:18:42:21 | data | testSend.swift:42:51:42:54 | data | testSend.swift:67:13:67:31 | aes_crypt(...) |
+| testSend.swift:68:17:68:35 | aes_crypt(...) | testSend.swift:41:12:41:15 | data | testSend.swift:41:45:41:48 | data | testSend.swift:68:13:68:36 | pad(...) |
+| testSend.swift:68:27:68:34 | password | testSend.swift:42:18:42:21 | data | testSend.swift:42:51:42:54 | data | testSend.swift:68:17:68:35 | aes_crypt(...) |
+| testSend.swift:69:23:69:35 | pad(...) | testSend.swift:42:18:42:21 | data | testSend.swift:42:51:42:54 | data | testSend.swift:69:13:69:36 | aes_crypt(...) |
+| testSend.swift:69:27:69:34 | password | testSend.swift:41:12:41:15 | data | testSend.swift:41:45:41:48 | data | testSend.swift:69:23:69:35 | pad(...) |
