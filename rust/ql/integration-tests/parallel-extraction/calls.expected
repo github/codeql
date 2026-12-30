@@ -1,0 +1,5 @@
+| src/caller.rs:4:5:4:9 | one(...) | parallel_extraction::helpers::one |
+| src/caller.rs:8:24:8:42 | ... + ... | <core::i32 as core::ops::arith::Add>::add |
+| src/caller.rs:8:24:8:42 | ...::two(...) | parallel_extraction::helpers::two |
+| src/caller.rs:8:24:8:42 | ...::two(...) | parallel_extraction::helpers::two |
+| src/helpers.rs:13:5:13:29 | ...::call_one(...) | parallel_extraction::caller::call_one |
