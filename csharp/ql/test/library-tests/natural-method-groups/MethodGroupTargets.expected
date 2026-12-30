@@ -1,0 +1,2 @@
+| MethodGroups.cs:9:9:9:38 | call to method Accept | Qualified |
+| MethodGroups.cs:10:9:10:21 | call to method Accept | Local |

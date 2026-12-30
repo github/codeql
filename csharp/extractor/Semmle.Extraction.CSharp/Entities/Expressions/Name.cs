@@ -9,9 +9,9 @@ namespace Semmle.Extraction.CSharp.Entities.Expressions
     {
         public static Expression Create(ExpressionNodeInfo info)
         {
-            var symbolInfo = info.Context.GetSymbolInfo(info.Node);
+            var symbolInfo = info.SymbolInfo;
 
-            var target = symbolInfo.Symbol;
+            var target = symbolInfo.Symbol ?? info.GetMethodGroupTarget();
 
             if (target is null &&
                 symbolInfo.CandidateReason == CandidateReason.OverloadResolutionFailure &&
