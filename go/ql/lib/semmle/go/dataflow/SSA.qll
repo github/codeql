@@ -10,11 +10,44 @@ import SsaImpl::Ssa as Ssa
 import Ssa
 
 /**
- * A variable that can be SSA converted, that is, a local variable, but not a variable
- * declared in file scope.
+ * A variable that can be SSA converted: either a local variable (excluding
+ * variables declared in file scope) or a synthetic temporary variable used to
+ * lower `defer` evaluations and unnamed `return` values.
  */
-class SsaSourceVariable extends LocalVariable {
-  SsaSourceVariable() { not this.getScope() instanceof FileScope }
+class SsaSourceVariable extends TSsaSourceVariable {
+  /** Gets the local variable underlying this SSA source variable, if any. */
+  LocalVariable asLocalVariable() { this = MkLocalVar(result) }
+
+  /** Gets the name of this variable, or a description if it is a synthetic temporary. */
+  string getName() {
+    result = this.asLocalVariable().getName()
+    or
+    exists(IR::TempVariable tv | this = MkTempVar(tv) and result = tv.toString())
+  }
+
+  /** Gets the type of this variable. */
+  Type getType() {
+    result = this.asLocalVariable().getType()
+    or
+    exists(IR::TempVariable tv | this = MkTempVar(tv) and result = tv.getType())
+  }
+
+  /** Gets a textual representation of this variable. */
+  string toString() {
+    result = this.asLocalVariable().toString()
+    or
+    exists(IR::TempVariable tv | this = MkTempVar(tv) and result = tv.toString())
+  }
+
+  /** Gets the source location of this variable. */
+  Location getLocation() {
+    result = this.asLocalVariable().getLocation()
+    or
+    exists(IR::TempVariable tv | this = MkTempVar(tv) and result = tv.getLocation())
+  }
+
+  /** Holds if this variable is captured by a nested function literal. */
+  predicate isCaptured() { this.asLocalVariable().isCaptured() }
 
   /**
    * Holds if there may be indirect references of this variable that are not covered by `getAReference()`.
@@ -23,20 +56,22 @@ class SsaSourceVariable extends LocalVariable {
    * name resolution information may be incomplete (for instance due to an extractor error).
    */
   predicate mayHaveIndirectReferences() {
-    // variables that have their address taken
-    exists(AddressExpr addr | addr.getOperand().stripParens() = this.getAReference())
-    or
-    exists(DataFlow::MethodReadNode mrn |
-      mrn.getReceiver() = this.getARead() and
-      mrn.getMethod().getReceiverType() instanceof PointerType
-    )
-    or
-    // variables where there is an unresolved reference with the same name in the same
-    // scope or a nested scope, suggesting that name resolution information may be incomplete
-    exists(FunctionScope scope, FuncDef inner |
-      scope = this.getScope().(LocalScope).getEnclosingFunctionScope() and
-      unresolvedReference(this.getName(), inner) and
-      inner.getScope().getOuterScope*() = scope
+    exists(LocalVariable lv | lv = this.asLocalVariable() |
+      // variables that have their address taken
+      exists(AddressExpr addr | addr.getOperand().stripParens() = lv.getAReference())
+      or
+      exists(DataFlow::MethodReadNode mrn |
+        mrn.getReceiver() = lv.getARead() and
+        mrn.getMethod().getReceiverType() instanceof PointerType
+      )
+      or
+      // variables where there is an unresolved reference with the same name in the same
+      // scope or a nested scope, suggesting that name resolution information may be incomplete
+      exists(FunctionScope scope, FuncDef inner |
+        scope = lv.getScope().(LocalScope).getEnclosingFunctionScope() and
+        unresolvedReference(lv.getName(), inner) and
+        inner.getScope().getOuterScope*() = scope
+      )
     )
   }
 }
@@ -112,6 +147,10 @@ deprecated class SsaVariable extends SsaDefinition {
     this instanceof SsaExplicitWrite and result = "def"
     or
     this instanceof SsaUncertainWrite and result = "capture"
+    or
+    this instanceof SsaImplicitWrite and
+    not this instanceof SsaUncertainWrite and
+    result = "implicit"
     or
     this instanceof SsaPhiDefinition and result = "phi"
   }

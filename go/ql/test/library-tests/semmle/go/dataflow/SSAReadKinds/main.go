@@ -32,3 +32,11 @@ func conditionalResult() (result int) { // $ explicit=0 $ implicit=1 $ flow=1 $ 
 	}
 	return
 }
+
+func sink(int) {}
+
+func deferredCallAndUnnamedResult(value int) int { // $ explicit=2 $ implicit=0 $ flow=2 $ access-path=2
+	fn := sink        // $ explicit=1 $ implicit=0 $ flow=1 $ access-path=1
+	defer fn(value)   // $ explicit=0 $ explicit=0 $ implicit=1 $ implicit=1 $ flow=1 $ flow=1 $ access-path=1 $ access-path=1 $ temp-var $ temp-var
+	return value + 1
+} // $ explicit=0 $ implicit=1 $ flow=1 $ access-path=1 $ temp-var

@@ -124,7 +124,7 @@ module GinCors {
     SsaWithFields v;
 
     GinConfig() {
-      this = v.getBaseDefinition().getSourceVariable() and
+      this = v.getBaseDefinition().getSourceVariable().asLocalVariable() and
       v.getType().hasQualifiedName(packagePath(), "Config")
     }
 

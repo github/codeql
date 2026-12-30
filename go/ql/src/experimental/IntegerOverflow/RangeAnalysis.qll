@@ -33,7 +33,7 @@ float getAnUpperBound(Expr expr) {
     //if this expression is an identifier
     exists(SsaDefinition v, Ident identifier |
       identifier = expr and
-      identifier.refersTo(v.getSourceVariable()) and
+      identifier.refersTo(v.getSourceVariable().asLocalVariable()) and
       getAUse(v) = identifier and
       (
         if
@@ -184,7 +184,7 @@ float getALowerBound(Expr expr) {
     //if this expression is an identifer
     exists(SsaDefinition v, Ident identifier |
       identifier = expr and
-      identifier.refersTo(v.getSourceVariable()) and
+      identifier.refersTo(v.getSourceVariable().asLocalVariable()) and
       getAUse(v) = identifier and
       (
         //if exists a condition expression before this identifier

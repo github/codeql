@@ -6,7 +6,9 @@
 | main.go:12:14:12:14 | x | main.go:10:7:10:7 | 0 |
 | main.go:12:17:12:17 | y | main.go:10:7:10:7 | 0 |
 | main.go:14:2:14:7 | SSA def(z) | main.go:14:7:14:7 | 1 |
+| main.go:14:2:14:7 | SSA def(z) | main.go:73:19:73:19 | 1 |
 | main.go:14:7:14:7 | 1 | main.go:14:7:14:7 | 1 |
+| main.go:14:7:14:7 | 1 | main.go:73:19:73:19 | 1 |
 | main.go:15:2:15:9 | call to bump | main.go:15:2:15:9 | call to bump |
 | main.go:16:2:16:21 | call to Println | main.go:16:2:16:21 | call to Println |
 | main.go:16:14:16:14 | x | main.go:10:7:10:7 | 0 |
@@ -15,6 +17,9 @@
 | main.go:18:8:18:24 | call to make | main.go:18:8:18:24 | call to make |
 | main.go:18:23:18:23 | 3 | main.go:18:23:18:23 | 3 |
 | main.go:19:5:19:5 | 2 | main.go:19:5:19:5 | 2 |
+| main.go:19:5:19:5 | 2 | main.go:84:8:84:8 | 2 |
+| main.go:19:5:19:5 | 2 | main.go:90:8:90:8 | 2 |
+| main.go:19:5:19:5 | 2 | main.go:101:9:101:9 | 2 |
 | main.go:19:10:19:24 | "Hello, world!" | main.go:19:10:19:24 | "Hello, world!" |
 | main.go:20:2:20:16 | call to Println | main.go:20:2:20:16 | call to Println |
 | main.go:23:23:26:1 | result-read:0 block statement | main.go:24:8:24:8 | 4 |
@@ -33,6 +38,57 @@
 | main.go:36:9:36:9 | 8 | main.go:36:9:36:9 | 8 |
 | main.go:38:2:38:9 | SSA def(res) | main.go:38:9:38:9 | 9 |
 | main.go:38:9:38:9 | 9 | main.go:38:9:38:9 | 9 |
+| main.go:41:25:45:1 | result-read:0 block statement | main.go:42:7:42:12 | call to test |
+| main.go:42:2:42:12 | SSA def(v) | main.go:42:7:42:12 | call to test |
+| main.go:42:7:42:12 | call to test | main.go:42:7:42:12 | call to test |
+| main.go:43:8:43:21 | defer-invoke call to Println | main.go:43:8:43:21 | call to Println |
+| main.go:43:20:43:20 | v | main.go:42:7:42:12 | call to test |
+| main.go:43:20:43:20 | v | main.go:42:7:42:12 | call to test |
+| main.go:44:9:44:9 | v | main.go:42:7:42:12 | call to test |
+| main.go:51:3:51:13 | SSA def(v) | main.go:51:8:51:13 | call to test |
+| main.go:51:8:51:13 | call to test | main.go:51:8:51:13 | call to test |
+| main.go:52:9:52:22 | defer-invoke call to Println | main.go:52:9:52:22 | call to Println |
+| main.go:52:21:52:21 | v | main.go:51:8:51:13 | call to test |
+| main.go:57:8:57:29 | defer-invoke function call | main.go:57:8:57:29 | function call |
+| main.go:57:17:57:25 | call to recover | main.go:57:17:57:25 | call to recover |
+| main.go:59:9:59:10 | 42 | main.go:59:9:59:10 | 42 |
+| main.go:62:64:66:1 | result-read:0 block statement | main.go:65:9:65:10 | 43 |
+| main.go:63:8:63:23 | defer-invoke call to noopGvnCleanup | main.go:63:8:63:23 | call to noopGvnCleanup |
+| main.go:63:8:63:23 | defer-invoke call to noopGvnCleanup | main.go:95:8:95:23 | call to noopGvnCleanup |
+| main.go:65:9:65:10 | 43 | main.go:65:9:65:10 | 43 |
+| main.go:73:9:73:20 | struct literal | main.go:73:9:73:20 | struct literal |
+| main.go:73:19:73:19 | 1 | main.go:14:7:14:7 | 1 |
+| main.go:73:19:73:19 | 1 | main.go:73:19:73:19 | 1 |
+| main.go:79:8:79:33 | defer-invoke call to useGvnBox | main.go:79:8:79:33 | call to useGvnBox |
+| main.go:79:18:79:32 | call to makeGvnValBox | main.go:79:18:79:32 | call to makeGvnValBox |
+| main.go:79:18:79:32 | call to makeGvnValBox | main.go:79:18:79:32 | call to makeGvnValBox |
+| main.go:83:8:83:33 | defer-invoke call to useGvnBox | main.go:83:8:83:33 | call to useGvnBox |
+| main.go:83:18:83:32 | call to makeGvnValBox | main.go:83:18:83:32 | call to makeGvnValBox |
+| main.go:84:8:84:8 | 2 | main.go:19:5:19:5 | 2 |
+| main.go:84:8:84:8 | 2 | main.go:84:8:84:8 | 2 |
+| main.go:84:8:84:8 | 2 | main.go:90:8:90:8 | 2 |
+| main.go:84:8:84:8 | 2 | main.go:101:9:101:9 | 2 |
+| main.go:87:58:92:1 | result-read:0 block statement | main.go:88:7:88:12 | call to test |
+| main.go:88:2:88:12 | SSA def(x) | main.go:88:7:88:12 | call to test |
+| main.go:88:7:88:12 | call to test | main.go:88:7:88:12 | call to test |
+| main.go:89:8:89:21 | defer-invoke call to Println | main.go:89:8:89:21 | call to Println |
+| main.go:89:20:89:20 | x | main.go:88:7:88:12 | call to test |
+| main.go:89:20:89:20 | x | main.go:88:7:88:12 | call to test |
+| main.go:90:8:90:8 | 2 | main.go:19:5:19:5 | 2 |
+| main.go:90:8:90:8 | 2 | main.go:84:8:84:8 | 2 |
+| main.go:90:8:90:8 | 2 | main.go:90:8:90:8 | 2 |
+| main.go:90:8:90:8 | 2 | main.go:101:9:101:9 | 2 |
+| main.go:91:9:91:9 | x | main.go:88:7:88:12 | call to test |
+| main.go:94:51:97:1 | result-read:0 block statement | main.go:96:9:96:23 | call to makeGvnValBox |
+| main.go:95:8:95:23 | defer-invoke call to noopGvnCleanup | main.go:63:8:63:23 | call to noopGvnCleanup |
+| main.go:95:8:95:23 | defer-invoke call to noopGvnCleanup | main.go:95:8:95:23 | call to noopGvnCleanup |
+| main.go:96:9:96:23 | call to makeGvnValBox | main.go:96:9:96:23 | call to makeGvnValBox |
+| main.go:100:8:102:4 | defer-invoke function call | main.go:100:8:102:4 | function call |
+| main.go:101:9:101:9 | 2 | main.go:19:5:19:5 | 2 |
+| main.go:101:9:101:9 | 2 | main.go:84:8:84:8 | 2 |
+| main.go:101:9:101:9 | 2 | main.go:90:8:90:8 | 2 |
+| main.go:101:9:101:9 | 2 | main.go:101:9:101:9 | 2 |
+| main.go:103:9:103:23 | call to makeGvnValBox | main.go:103:9:103:23 | call to makeGvnValBox |
 | regressions.go:5:11:5:31 | call to Sizeof | regressions.go:5:11:5:31 | call to Sizeof |
 | regressions.go:7:11:7:15 | false | regressions.go:7:11:7:15 | false |
 | regressions.go:9:11:9:12 | !... | regressions.go:11:11:11:14 | true |

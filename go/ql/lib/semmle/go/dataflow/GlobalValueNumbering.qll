@@ -40,6 +40,7 @@ module;
  */
 
 import go
+private import semmle.go.dataflow.SsaImpl as SsaImpl
 
 /**
  * Holds if the result is a control flow node that might change the
@@ -235,7 +236,10 @@ private newtype GvnBase =
   MkNumericConst(string val) { mkNumericConst(_, val) } or
   MkStringConst(string val) { mkStringConst(_, val) } or
   MkBoolConst(boolean val) { mkBoolConst(_, val) } or
-  MkIndirectSsa(SsaDefinition def) { not ssaInit(def, _) } or
+  MkIndirectSsa(SsaDefinition def) {
+    exists(def.getSourceVariable().asLocalVariable()) and
+    not ssaInit(def, _)
+  } or
   MkFunc(Function fn) { mkFunc(_, fn) } or
   // Variables with no SSA information. As a crude (but safe)
   // approximation, we use `mostRecentSideEffect` to compute a definition
@@ -433,9 +437,9 @@ private predicate mkPureCall(DataFlow::CallNode ce, Function f, GVN callee, GvnL
 private predicate incompleteSsa(ValueEntity v) {
   not v instanceof Field and
   (
-    not v instanceof SsaSourceVariable
+    not exists(SsaSourceVariable sv | sv.asLocalVariable() = v)
     or
-    v.(SsaSourceVariable).mayHaveIndirectReferences()
+    exists(SsaSourceVariable sv | sv.asLocalVariable() = v and sv.mayHaveIndirectReferences())
     or
     exists(Type tp | tp = v.(DeclaredVariable).getType().getUnderlyingType() |
       not tp instanceof BasicType
@@ -516,6 +520,35 @@ private predicate ssaInit(SsaExplicitWrite ssa, DataFlow::Node rhs) {
   ssa.getDefinition().getRhs() = rhs.asInstruction()
 }
 
+private DataFlow::Node deferOrResultSavedNode(DataFlow::Node nd) {
+  not analyzableConst(nd) and
+  (
+    exists(IR::DeferReadInstruction dr, IR::Instruction saved |
+      dr = nd.asInstruction() and
+      not dr.isSavedInLoop() and
+      saved = unique( | | dr.getSavedInstruction()) and
+      (
+        dr.getResultType().getUnderlyingType() instanceof BasicType or
+        dr.getResultType().getUnderlyingType() instanceof SignatureType or
+        mostRecentSideEffectUnique(dr) = mostRecentSideEffectUnique(saved)
+      ) and
+      result = DataFlow::instructionNode(saved)
+    )
+    or
+    exists(IR::ReadUnnamedResultInstruction rr, ControlFlow::Node rhs |
+      rr = nd.asInstruction() and
+      not SsaImpl::unnamedResultMayBeZeroedByRecover(rr) and
+      rhs = unique(ControlFlow::Node r | SsaImpl::tempDefUseStep(r, rr)) and
+      (
+        rr.getResultType().getUnderlyingType() instanceof BasicType or
+        rr.getResultType().getUnderlyingType() instanceof SignatureType or
+        mostRecentSideEffectUnique(rr) = mostRecentSideEffectUnique(rhs)
+      ) and
+      result.asInstruction() = rhs
+    )
+  )
+}
+
 /** Gets the global value number of data-flow node `nd`. */
 cached
 GVN globalValueNumber(DataFlow::Node nd) {
@@ -579,16 +612,22 @@ GVN globalValueNumber(DataFlow::Node nd) {
     result = MkDeref(p, dominator)
   )
   or
+  result = globalValueNumber(deferOrResultSavedNode(nd))
+  or
   not analyzableExpr(nd) and
   result = MkUnanalyzable(nd)
   or
-  exists(DataFlow::SsaNode ssa |
+  exists(DataFlow::SsaNode ssa, LocalVariable lv |
     nd = ssa.getAUse() and
-    not incompleteSsa(ssa.getSourceVariable()) and
+    lv = ssa.getSourceVariable().asLocalVariable() and
+    not incompleteSsa(lv) and
     result = globalValueNumber(ssa)
   )
   or
-  exists(SsaDefinition ssa | ssa = nd.(DataFlow::SsaNode).getDefinition() |
+  exists(SsaDefinition ssa |
+    ssa = nd.(DataFlow::SsaNode).getDefinition() and
+    exists(ssa.getSourceVariable().asLocalVariable())
+  |
     // Local variable with a defining value.
     exists(DataFlow::Node init |
       ssaInit(ssa, init) and
@@ -609,8 +648,9 @@ GVN globalValueNumber(DataFlow::Node nd) {
  */
 private predicate analyzableExpr(DataFlow::Node e) {
   analyzableConst(e) or
-  any(DataFlow::SsaNode ssa).getAUse() = e or
-  e instanceof DataFlow::SsaNode or
+  exists(deferOrResultSavedNode(e)) or
+  any(DataFlow::SsaNode ssa | exists(ssa.getSourceVariable().asLocalVariable())).getAUse() = e or
+  exists(e.(DataFlow::SsaNode).getSourceVariable().asLocalVariable()) or
   analyzableOtherVariable(e, _, _) or
   analyzableMethodAccess(e, _, _) or
   analyzableFieldRead(e, _, _, _) or

@@ -36,6 +36,7 @@ predicate sensitiveAssignment(
   DataFlow::Node source, DataFlow::Node sink, SensitiveExpr::Classification type
 ) {
   exists(string val | val = source.getStringValue() and val != "" |
+    not source.asInstruction() instanceof IR::DeferReadInstruction and
     DataFlow::localFlow(source, sink) and
     isSensitive(sink, type) and
     // allow obvious dummy/test values
@@ -45,6 +46,7 @@ predicate sensitiveAssignment(
 }
 
 predicate hardcodedPrivateKey(DataFlow::Node node, SensitiveExpr::Classification type) {
+  not node.asInstruction() instanceof IR::DeferReadInstruction and
   node.getStringValue()
       .regexpMatch("(?s)-+BEGIN\\b.*\\bPRIVATE KEY-+.+-+END\\b.*\\bPRIVATE KEY-+\n?") and
   type = SensitiveExpr::certificate()

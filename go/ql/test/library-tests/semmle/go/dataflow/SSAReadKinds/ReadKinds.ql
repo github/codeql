@@ -4,7 +4,8 @@ import utils.test.InlineExpectationsTest
 
 module ReadKindsTest implements TestSig {
   string getARelevantTag() {
-    result = ["explicit", "implicit", "flow", "access-path", "implicit-return", "implicit-phi"]
+    result =
+      ["explicit", "implicit", "flow", "access-path", "implicit-return", "implicit-phi", "temp-var"]
   }
 
   predicate hasActualResult(Location location, string element, string tag, string value) {
@@ -12,6 +13,10 @@ module ReadKindsTest implements TestSig {
       location = variable.getLocation() and
       element = variable.getName()
     |
+      not exists(variable.asLocalVariable()) and
+      tag = "temp-var" and
+      value = ""
+      or
       tag = "explicit" and
       value =
         count(Expr read |

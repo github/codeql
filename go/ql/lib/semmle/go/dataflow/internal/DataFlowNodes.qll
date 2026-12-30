@@ -2,6 +2,7 @@ overlay[local?]
 module;
 
 private import go
+private import semmle.go.controlflow.ControlFlowGraphImpl
 private import semmle.go.dataflow.FunctionInputsAndOutputs
 private import semmle.go.dataflow.FlowSummary
 private import semmle.go.dataflow.SsaImpl as SsaImpl
@@ -56,20 +57,24 @@ module Private {
     or
     result.(SsaSynthReadNode).getSsaNode() = n
     or
-    exists(IR::Instruction insn, SsaSourceVariable v |
-      n.(SsaFlow::ReadNode).readsAt(insn, v) and
-      insn.reads(v) and
+    exists(ControlFlow::Node insn |
+      n.(SsaFlow::ReadNode).readsAt(insn, _) and
       result.asInstruction() = insn
     )
     or
-    exists(IR::Instruction insn, SsaSourceVariable v |
-      n.(SsaFlow::PostUpdateReadNode).readsAt(insn, v) and
-      insn.reads(v) and
+    exists(ControlFlow::Node insn |
+      n.(SsaFlow::PostUpdateReadNode).readsAt(insn, _) and
       result.(PostUpdateNode).getPreUpdateNode().asInstruction() = insn
     )
     or
     result.asInstruction() =
       n.(SsaFlow::WriteDefSourceNode).getDefinition().(SsaExplicitWrite).getDefinition().getRhs()
+    or
+    exists(BasicBlock bb, int i, IR::TempVariable tv, ControlFlow::Node rhs |
+      n.(SsaFlow::WriteDefSourceNode).getDefinition().definesAt(SsaImpl::MkTempVar(tv), bb, i) and
+      SsaImpl::tempDefAt(bb, i, tv, rhs) and
+      result.asInstruction() = rhs
+    )
   }
 
   /** Gets the callable in which this node occurs. */
@@ -216,7 +221,7 @@ module Public {
     Type getTypeBound() { result = this.getType() }
 
     /** Gets the floating-point value this data-flow node contains, if any. */
-    float getFloatValue() { result = this.asExpr().getFloatValue() }
+    float getFloatValue() { result = this.asInstruction().getFloatValue() }
 
     /**
      * Gets the integer value this data-flow node contains, if any.
@@ -290,9 +295,19 @@ module Public {
 
     override string getNodeKind() { result = insn.getInsnKind() }
 
-    override string toString() { result = insn.toString() }
+    override string toString() {
+      result = insn.(IR::DeferReadInstruction).getSavedInstruction().toString()
+      or
+      not insn instanceof IR::DeferReadInstruction and
+      result = insn.toString()
+    }
 
-    override Location getLocation() { result = insn.getLocation() }
+    override Location getLocation() {
+      result = insn.(IR::DeferReadInstruction).getSavedInstruction().getLocation()
+      or
+      not insn instanceof IR::DeferReadInstruction and
+      result = insn.getLocation()
+    }
   }
 
   /**
@@ -578,7 +593,14 @@ module Public {
     string getCalleeName() { result = expr.getCalleeName() }
 
     /** Gets the data flow node specifying the function to be called. */
-    Node getCalleeNode() { result = DataFlow::exprNode(expr.getCalleeExpr()) }
+    Node getCalleeNode() {
+      exists(DeferStmt d | d.getCall() = expr |
+        result = DataFlow::instructionNode(IR::deferReadCalleeInstruction(d))
+      )
+      or
+      not exists(DeferStmt d | d.getCall() = expr and exists(IR::deferReadCalleeInstruction(d))) and
+      result = DataFlow::exprNode(expr.getUnwrappedCalleeExpr())
+    }
 
     /** Gets the underlying call. */
     CallExpr getCall() { result = this.getExpr() }
@@ -589,6 +611,11 @@ module Public {
      * considered separate.
      */
     Node getSyntacticArgument(int i) {
+      exists(DeferStmt d | d.getCall() = expr |
+        result = DataFlow::instructionNode(IR::deferReadArgInstruction(d, i))
+      )
+      or
+      not expr = any(DeferStmt d).getCall() and
       if expr.getArgument(0).getType() instanceof TupleType
       then result = DataFlow::extractTupleElement(DataFlow::exprNode(expr.getArgument(0)), i)
       else
@@ -694,7 +721,14 @@ module Public {
      * In this case we use local flow to try to find the receiver (`file` in
      * the  above example).
      */
-    Node getReceiver() { result = this.getACalleeSource().(MethodReadNode).getReceiver() }
+    Node getReceiver() {
+      exists(DeferStmt d | d.getCall() = expr |
+        result = DataFlow::instructionNode(IR::deferReadReceiverInstruction(d))
+      )
+      or
+      not exists(DeferStmt d | d.getCall() = expr and exists(IR::deferReadReceiverInstruction(d))) and
+      result = this.getACalleeSource().(MethodReadNode).getReceiver()
+    }
 
     /** Holds if this call has an ellipsis after its last argument. */
     predicate hasEllipsis() { expr.hasEllipsis() }
@@ -882,9 +916,13 @@ module Public {
       or
       // Receiver of a method call
       exists(CallExpr call, IR::MethodReadInstruction methodRead |
-        methodRead = IR::evalExprInstruction(call.getCalleeExpr().stripParens()) and
+        methodRead = IR::evalExprInstruction(call.getUnwrappedCalleeExpr()) and
         insn = methodRead.getReceiver()
       )
+      or
+      insn = IR::deferReadArgInstruction(_, _)
+      or
+      insn = IR::deferReadReceiverInstruction(_)
     ) and
     mutableType(insn.getResultType())
     or
@@ -973,24 +1011,27 @@ module Public {
   /**
    * A node whose value is returned as a result from a function.
    *
-   * If the function declares named result variables, this is a node representing
-   * the current value of one of those variables at function exit. Otherwise, this
-   * is a node corresponding to an expression in a return statement.
+   * If the function declares named result variables or contains `defer`
+   * statements, this is a synthetic instruction node reading the result at
+   * function exit after deferred calls have run. Otherwise, this is a node
+   * corresponding to an expression in a `return` statement.
    */
   class ResultNode extends InstructionNode {
     int i;
 
     ResultNode() {
       exists(FuncDef fd |
-        // If the function has named result variables, then the
-        // `IR::ReadResultInstruction` nodes at the end of the function are
-        // the correct result nodes. Otherwise, the returned expressions are
-        // the result nodes.
+        // If the function has named result variables or `defer` statements,
+        // the result-read instructions at function exit are the result nodes.
+        // Otherwise, the returned expressions are the result nodes.
         not exists(fd.getAResultVar()) and
+        not CfgImpl::funcHasDefer(fd) and
         exists(IR::ReturnInstruction ret | ret.getRoot() = fd | insn = ret.getResult(i))
         or
         insn.(IR::ReadResultInstruction).reads(fd.getResultVar(i))
       )
+      or
+      insn.(IR::ReadUnnamedResultInstruction).getIndex() = i
     }
 
     /** Gets the index of this result among all results of the function. */

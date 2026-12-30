@@ -141,7 +141,7 @@ module RsCors {
     SsaWithFields v;
 
     RsOptions() {
-      this = v.getBaseDefinition().getSourceVariable() and
+      this = v.getBaseDefinition().getSourceVariable().asLocalVariable() and
       v.getType().hasQualifiedName(packagePath(), "Options")
     }
 

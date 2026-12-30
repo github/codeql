@@ -53,7 +53,7 @@ module Regexp {
 
     override DataFlow::Node getAParse() { result = this.getCall() }
 
-    override string getPattern() { result = this.asExpr().getStringValue() }
+    override string getPattern() { result = this.getStringValue() }
 
     override DataFlow::Node getAUse() {
       strArg = -2 and

@@ -3,6 +3,8 @@
 | InsecureHostKeyCallbackExample.go:26:20:26:46 | call to InsecureIgnoreHostKey | InsecureHostKeyCallbackExample.go:26:20:26:46 | call to InsecureIgnoreHostKey | InsecureHostKeyCallbackExample.go:26:20:26:46 | call to InsecureIgnoreHostKey | Configuring SSH ClientConfig with insecure HostKeyCallback implementation from $@. | InsecureHostKeyCallbackExample.go:26:20:26:46 | call to InsecureIgnoreHostKey | this source |
 | InsecureHostKeyCallbackExample.go:39:20:39:27 | callback | InsecureHostKeyCallbackExample.go:32:3:34:3 | function literal | InsecureHostKeyCallbackExample.go:39:20:39:27 | callback | Configuring SSH ClientConfig with insecure HostKeyCallback implementation from $@. | InsecureHostKeyCallbackExample.go:32:3:34:3 | function literal | this source |
 | InsecureHostKeyCallbackExample.go:52:20:52:48 | type conversion | InsecureHostKeyCallbackExample.go:45:3:47:3 | function literal | InsecureHostKeyCallbackExample.go:52:20:52:48 | type conversion | Configuring SSH ClientConfig with insecure HostKeyCallback implementation from $@. | InsecureHostKeyCallbackExample.go:45:3:47:3 | function literal | this source |
+| InsecureHostKeyCallbackExample.go:103:20:107:5 | type conversion | InsecureHostKeyCallbackExample.go:104:4:107:4 | function literal | InsecureHostKeyCallbackExample.go:103:20:107:5 | type conversion | Configuring SSH ClientConfig with insecure HostKeyCallback implementation from $@. | InsecureHostKeyCallbackExample.go:104:4:107:4 | function literal | this source |
+| InsecureHostKeyCallbackExample.go:115:20:120:5 | type conversion | InsecureHostKeyCallbackExample.go:116:4:120:4 | function literal | InsecureHostKeyCallbackExample.go:115:20:120:5 | type conversion | Configuring SSH ClientConfig with insecure HostKeyCallback implementation from $@. | InsecureHostKeyCallbackExample.go:116:4:120:4 | function literal | this source |
 edges
 | InsecureHostKeyCallbackExample.go:16:4:18:4 | function literal | InsecureHostKeyCallbackExample.go:15:20:18:5 | type conversion | provenance |  |
 | InsecureHostKeyCallbackExample.go:31:14:34:4 | type conversion | InsecureHostKeyCallbackExample.go:39:20:39:27 | callback | provenance |  |
@@ -11,15 +13,19 @@ edges
 | InsecureHostKeyCallbackExample.go:58:39:58:46 | SSA param(callback) | InsecureHostKeyCallbackExample.go:62:20:62:27 | callback | provenance |  |
 | InsecureHostKeyCallbackExample.go:68:48:68:55 | SSA param(callback) | InsecureHostKeyCallbackExample.go:78:28:78:35 | callback | provenance |  |
 | InsecureHostKeyCallbackExample.go:94:3:94:43 | extract:0 ... := ... | InsecureHostKeyCallbackExample.go:95:28:95:35 | callback | provenance |  |
-| InsecureHostKeyCallbackExample.go:102:22:105:4 | type conversion | InsecureHostKeyCallbackExample.go:107:35:107:50 | insecureCallback | provenance |  |
-| InsecureHostKeyCallbackExample.go:103:3:105:3 | function literal | InsecureHostKeyCallbackExample.go:102:22:105:4 | type conversion | provenance |  |
-| InsecureHostKeyCallbackExample.go:107:35:107:50 | insecureCallback | InsecureHostKeyCallbackExample.go:58:39:58:46 | SSA param(callback) | provenance |  |
-| InsecureHostKeyCallbackExample.go:109:31:115:4 | type conversion | InsecureHostKeyCallbackExample.go:117:35:117:59 | potentiallySecureCallback | provenance |  |
-| InsecureHostKeyCallbackExample.go:109:31:115:4 | type conversion | InsecureHostKeyCallbackExample.go:120:44:120:68 | potentiallySecureCallback | provenance |  |
-| InsecureHostKeyCallbackExample.go:110:3:115:3 | function literal | InsecureHostKeyCallbackExample.go:109:31:115:4 | type conversion | provenance |  |
-| InsecureHostKeyCallbackExample.go:117:35:117:59 | potentiallySecureCallback | InsecureHostKeyCallbackExample.go:58:39:58:46 | SSA param(callback) | provenance |  |
-| InsecureHostKeyCallbackExample.go:118:35:118:61 | call to InsecureIgnoreHostKey | InsecureHostKeyCallbackExample.go:58:39:58:46 | SSA param(callback) | provenance |  |
-| InsecureHostKeyCallbackExample.go:120:44:120:68 | potentiallySecureCallback | InsecureHostKeyCallbackExample.go:68:48:68:55 | SSA param(callback) | provenance |  |
+| InsecureHostKeyCallbackExample.go:104:4:107:4 | function literal | InsecureHostKeyCallbackExample.go:103:20:107:5 | type conversion | provenance |  |
+| InsecureHostKeyCallbackExample.go:116:4:120:4 | function literal | InsecureHostKeyCallbackExample.go:115:20:120:5 | type conversion | provenance |  |
+| InsecureHostKeyCallbackExample.go:127:22:130:4 | type conversion | InsecureHostKeyCallbackExample.go:132:35:132:50 | insecureCallback | provenance |  |
+| InsecureHostKeyCallbackExample.go:128:3:130:3 | function literal | InsecureHostKeyCallbackExample.go:127:22:130:4 | type conversion | provenance |  |
+| InsecureHostKeyCallbackExample.go:132:35:132:50 | insecureCallback | InsecureHostKeyCallbackExample.go:58:39:58:46 | SSA param(callback) | provenance |  |
+| InsecureHostKeyCallbackExample.go:134:31:140:4 | type conversion | InsecureHostKeyCallbackExample.go:142:35:142:59 | potentiallySecureCallback | provenance |  |
+| InsecureHostKeyCallbackExample.go:134:31:140:4 | type conversion | InsecureHostKeyCallbackExample.go:145:44:145:68 | potentiallySecureCallback | provenance |  |
+| InsecureHostKeyCallbackExample.go:135:3:140:3 | function literal | InsecureHostKeyCallbackExample.go:134:31:140:4 | type conversion | provenance |  |
+| InsecureHostKeyCallbackExample.go:142:35:142:59 | potentiallySecureCallback | InsecureHostKeyCallbackExample.go:58:39:58:46 | SSA param(callback) | provenance |  |
+| InsecureHostKeyCallbackExample.go:143:35:143:61 | call to InsecureIgnoreHostKey | InsecureHostKeyCallbackExample.go:58:39:58:46 | SSA param(callback) | provenance |  |
+| InsecureHostKeyCallbackExample.go:145:44:145:68 | potentiallySecureCallback | InsecureHostKeyCallbackExample.go:68:48:68:55 | SSA param(callback) | provenance |  |
+| InsecureHostKeyCallbackExample.go:164:4:169:4 | function literal | InsecureHostKeyCallbackExample.go:163:20:169:5 | type conversion | provenance |  |
+| InsecureHostKeyCallbackExample.go:178:4:181:4 | function literal | InsecureHostKeyCallbackExample.go:177:20:181:5 | type conversion | provenance |  |
 nodes
 | InsecureHostKeyCallbackExample.go:15:20:18:5 | type conversion | semmle.label | type conversion |
 | InsecureHostKeyCallbackExample.go:16:4:18:4 | function literal | semmle.label | function literal |
@@ -37,12 +43,20 @@ nodes
 | InsecureHostKeyCallbackExample.go:92:28:92:54 | call to InsecureIgnoreHostKey | semmle.label | call to InsecureIgnoreHostKey |
 | InsecureHostKeyCallbackExample.go:94:3:94:43 | extract:0 ... := ... | semmle.label | extract:0 ... := ... |
 | InsecureHostKeyCallbackExample.go:95:28:95:35 | callback | semmle.label | callback |
-| InsecureHostKeyCallbackExample.go:102:22:105:4 | type conversion | semmle.label | type conversion |
-| InsecureHostKeyCallbackExample.go:103:3:105:3 | function literal | semmle.label | function literal |
-| InsecureHostKeyCallbackExample.go:107:35:107:50 | insecureCallback | semmle.label | insecureCallback |
-| InsecureHostKeyCallbackExample.go:109:31:115:4 | type conversion | semmle.label | type conversion |
-| InsecureHostKeyCallbackExample.go:110:3:115:3 | function literal | semmle.label | function literal |
-| InsecureHostKeyCallbackExample.go:117:35:117:59 | potentiallySecureCallback | semmle.label | potentiallySecureCallback |
-| InsecureHostKeyCallbackExample.go:118:35:118:61 | call to InsecureIgnoreHostKey | semmle.label | call to InsecureIgnoreHostKey |
-| InsecureHostKeyCallbackExample.go:120:44:120:68 | potentiallySecureCallback | semmle.label | potentiallySecureCallback |
+| InsecureHostKeyCallbackExample.go:103:20:107:5 | type conversion | semmle.label | type conversion |
+| InsecureHostKeyCallbackExample.go:104:4:107:4 | function literal | semmle.label | function literal |
+| InsecureHostKeyCallbackExample.go:115:20:120:5 | type conversion | semmle.label | type conversion |
+| InsecureHostKeyCallbackExample.go:116:4:120:4 | function literal | semmle.label | function literal |
+| InsecureHostKeyCallbackExample.go:127:22:130:4 | type conversion | semmle.label | type conversion |
+| InsecureHostKeyCallbackExample.go:128:3:130:3 | function literal | semmle.label | function literal |
+| InsecureHostKeyCallbackExample.go:132:35:132:50 | insecureCallback | semmle.label | insecureCallback |
+| InsecureHostKeyCallbackExample.go:134:31:140:4 | type conversion | semmle.label | type conversion |
+| InsecureHostKeyCallbackExample.go:135:3:140:3 | function literal | semmle.label | function literal |
+| InsecureHostKeyCallbackExample.go:142:35:142:59 | potentiallySecureCallback | semmle.label | potentiallySecureCallback |
+| InsecureHostKeyCallbackExample.go:143:35:143:61 | call to InsecureIgnoreHostKey | semmle.label | call to InsecureIgnoreHostKey |
+| InsecureHostKeyCallbackExample.go:145:44:145:68 | potentiallySecureCallback | semmle.label | potentiallySecureCallback |
+| InsecureHostKeyCallbackExample.go:163:20:169:5 | type conversion | semmle.label | type conversion |
+| InsecureHostKeyCallbackExample.go:164:4:169:4 | function literal | semmle.label | function literal |
+| InsecureHostKeyCallbackExample.go:177:20:181:5 | type conversion | semmle.label | type conversion |
+| InsecureHostKeyCallbackExample.go:178:4:181:4 | function literal | semmle.label | function literal |
 subpaths

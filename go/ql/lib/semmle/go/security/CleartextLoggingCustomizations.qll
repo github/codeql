@@ -55,7 +55,7 @@ module CleartextLogging {
       |
         this.asExpr().(Ident).getName() = name
         or
-        this.(DataFlow::SsaNode).getSourceVariable().getName() = name
+        this.(DataFlow::SsaNode).getSourceVariable().asLocalVariable().getName() = name
         or
         this.(DataFlow::FieldReadNode).getFieldName() = name
         or
@@ -145,7 +145,7 @@ module CleartextLogging {
       not this instanceof NonCleartextPassword and
       name.regexpMatch(maybePassword()) and
       (
-        this.(DataFlow::SsaNode).getSourceVariable().getName() = name and
+        this.(DataFlow::SsaNode).getSourceVariable().asLocalVariable().getName() = name and
         not this.(DataFlow::SsaNode).getDefinition() instanceof SsaPhiDefinition
         or
         exists(DataFlow::FieldReadNode fn |
