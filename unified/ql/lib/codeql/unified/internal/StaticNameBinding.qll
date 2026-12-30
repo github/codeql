@@ -548,7 +548,8 @@ class NamespaceNode extends NameBindingNode {
   }
 
   /** Gets a name-binding node that may refer to this namespace. */
-  NameBindingNode ref() { result = TrackNamespace::track(this) }
+  cached
+  NameBindingNode ref() { CachedStage::ref() and result = TrackNamespace::track(this) }
 
   /** Gets an own (non-inherited) member of this namespace of the given name. */
   NameBindingNode getOwnMember(string name, ShadowingKeyOpt shadowingKey) {
@@ -614,6 +615,27 @@ class NamespaceNode extends NameBindingNode {
   }
 
   /**
+   * Gets the namespace whose extensions include this one, or this namespace itself if it
+   * is extended.
+   */
+  private NamespaceNode getExtensionGroupRoot() {
+    this = result.getAnExtension()
+    or
+    exists(this.getAnExtension()) and
+    result = this
+  }
+
+  /**
+   * Gets a namespace whose own members belong to the same type as this namespace, that is,
+   * the extended namespace or one of its extensions.
+   */
+  private NamespaceNode getAnExtensionGroupMember() {
+    exists(NamespaceNode root | root = this.getExtensionGroupRoot() |
+      result = root or result = root.getAnExtension()
+    )
+  }
+
+  /**
    * Gets a potential member of this namespace of the given name.
    *
    * Unlike `getMember`, this predicate does not filter away invalid members.
@@ -623,11 +645,22 @@ class NamespaceNode extends NameBindingNode {
     result = this.getOwnMember(name) and
     shadowingKey = getShadowingKey(result)
     or
+    result = this.getAnExtensionGroupMember().getMemberFull(name, shadowingKey)
+    or
     not this.hasOwnMemberWithShadowingKey(name, shadowingKey.asSome()) and
     result = this.getAnInheritanceParent().getMemberFull(name, shadowingKey) and
     isInheritableMemberNode(result)
+  }
+
+  /**
+   * Holds if the type of this namespace declares a member `name` with the given shadowing key,
+   * either directly or in one of its extensions.
+   */
+  pragma[nomagic]
+  private predicate hasGroupMemberWithShadowingKey(string name, string shadowingKey) {
+    this.hasOwnMemberWithShadowingKey(name, shadowingKey)
     or
-    result = this.getAnExtension().getMemberFull(name, shadowingKey)
+    this.getAnExtensionGroupMember().hasOwnMemberWithShadowingKey(name, shadowingKey)
   }
 
   private NameBindingNode getMember(string name, ShadowingKeyOpt shadowingKey) {
@@ -637,11 +670,13 @@ class NamespaceNode extends NameBindingNode {
       result = this.getOwnMember(name) and
       shadowingKey = getShadowingKey(result)
       or
-      result = this.getAnExtension().getMember(name, shadowingKey)
+      result = this.getAnExtensionGroupMember().getMember(name, shadowingKey)
       or
+      // Members declared in the type or any of its extensions shadow inherited members,
+      // regardless of which declaration introduced the inheritance.
       exists(NamespaceNode parent |
         parent = this.getAnInheritanceParent() and
-        not this.hasOwnMemberWithShadowingKey(name, shadowingKey.asSome()) and
+        not this.hasGroupMemberWithShadowingKey(name, shadowingKey.asSome()) and
         result = parent.getMember(name, shadowingKey) and
         isInheritableMemberNode(result)
       )
