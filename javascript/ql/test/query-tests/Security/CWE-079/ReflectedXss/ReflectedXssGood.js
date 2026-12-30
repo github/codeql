@@ -85,3 +85,12 @@ app.get('/user/:id', function(req, res) {
   res.send(escapeHtml2(url));
 });
 
+app.get('/user/:id', function(req, res) {
+  let id = req.params.id;
+  if (!/^[a-z0-9]+$/i.test(id)) {
+    id = "default";
+  }
+  res.send(id);
+});
+
+

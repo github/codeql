@@ -103,3 +103,23 @@ function browser() {
         setTimeout(() => {}, e.data); // OK - source is client side
     }
 }
+
+var clampedServer = http.createServer(function(req, res) {
+  let delay = parseInt(url.parse(req.url, true).query.delay, 10);
+  if (!(delay < 1000)) {
+    delay = 1000;
+  }
+  setTimeout(f, delay); // OK - clamped to safe upper bound
+
+  let bounded = parseInt(url.parse(req.url, true).query.bounded, 10);
+  if (isNaN(bounded) || bounded < 0 || bounded > 1000) {
+    bounded = 100;
+  }
+  setTimeout(f, bounded); // OK - clamped to [0, 1000]
+
+  let badFallback = parseInt(url.parse(req.url, true).query.bad, 10);
+  if (!(badFallback < 1000)) {
+    badFallback = parseInt(url.parse(req.url, true).query.fallback, 10); // $ Source
+  }
+  setTimeout(f, badFallback); // $ Alert
+});

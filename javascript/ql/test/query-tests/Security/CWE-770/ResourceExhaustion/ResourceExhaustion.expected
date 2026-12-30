@@ -19,6 +19,7 @@
 | resource-exhaustion.js:84:18:84:18 | s | resource-exhaustion.js:5:21:5:27 | req.url | resource-exhaustion.js:84:18:84:18 | s | This creates a timer with a user-controlled duration from a $@. | resource-exhaustion.js:5:21:5:27 | req.url | user-provided value |
 | resource-exhaustion.js:88:16:88:16 | n | resource-exhaustion.js:5:21:5:27 | req.url | resource-exhaustion.js:88:16:88:16 | n | This creates a buffer with a user-controlled size from a $@. | resource-exhaustion.js:5:21:5:27 | req.url | user-provided value |
 | resource-exhaustion.js:92:18:92:18 | n | resource-exhaustion.js:5:21:5:27 | req.url | resource-exhaustion.js:92:18:92:18 | n | This creates a buffer with a user-controlled size from a $@. | resource-exhaustion.js:5:21:5:27 | req.url | user-provided value |
+| resource-exhaustion.js:124:17:124:27 | badFallback | resource-exhaustion.js:122:38:122:44 | req.url | resource-exhaustion.js:124:17:124:27 | badFallback | This creates a timer with a user-controlled duration from a $@. | resource-exhaustion.js:122:38:122:44 | req.url | user-provided value |
 edges
 | documentaion-examples/ResourceExhaustion_timeout.js:5:6:5:10 | delay | documentaion-examples/ResourceExhaustion_timeout.js:7:16:7:20 | delay | provenance |  |
 | documentaion-examples/ResourceExhaustion_timeout.js:5:14:5:59 | parseIn ... .delay) | documentaion-examples/ResourceExhaustion_timeout.js:5:6:5:10 | delay | provenance |  |
@@ -49,6 +50,11 @@ edges
 | resource-exhaustion.js:6:7:6:7 | n | resource-exhaustion.js:92:18:92:18 | n | provenance |  |
 | resource-exhaustion.js:6:11:6:21 | parseInt(s) | resource-exhaustion.js:6:7:6:7 | n | provenance |  |
 | resource-exhaustion.js:6:20:6:20 | s | resource-exhaustion.js:6:11:6:21 | parseInt(s) | provenance | Config |
+| resource-exhaustion.js:122:5:122:15 | badFallback | resource-exhaustion.js:124:17:124:27 | badFallback | provenance |  |
+| resource-exhaustion.js:122:19:122:71 | parseIn ... ck, 10) | resource-exhaustion.js:122:5:122:15 | badFallback | provenance |  |
+| resource-exhaustion.js:122:28:122:51 | url.par ... , true) | resource-exhaustion.js:122:28:122:66 | url.par ... allback | provenance |  |
+| resource-exhaustion.js:122:28:122:66 | url.par ... allback | resource-exhaustion.js:122:19:122:71 | parseIn ... ck, 10) | provenance | Config |
+| resource-exhaustion.js:122:38:122:44 | req.url | resource-exhaustion.js:122:28:122:51 | url.par ... , true) | provenance |  |
 nodes
 | documentaion-examples/ResourceExhaustion_timeout.js:5:6:5:10 | delay | semmle.label | delay |
 | documentaion-examples/ResourceExhaustion_timeout.js:5:14:5:59 | parseIn ... .delay) | semmle.label | parseIn ... .delay) |
@@ -81,4 +87,10 @@ nodes
 | resource-exhaustion.js:84:18:84:18 | s | semmle.label | s |
 | resource-exhaustion.js:88:16:88:16 | n | semmle.label | n |
 | resource-exhaustion.js:92:18:92:18 | n | semmle.label | n |
+| resource-exhaustion.js:122:5:122:15 | badFallback | semmle.label | badFallback |
+| resource-exhaustion.js:122:19:122:71 | parseIn ... ck, 10) | semmle.label | parseIn ... ck, 10) |
+| resource-exhaustion.js:122:28:122:51 | url.par ... , true) | semmle.label | url.par ... , true) |
+| resource-exhaustion.js:122:28:122:66 | url.par ... allback | semmle.label | url.par ... allback |
+| resource-exhaustion.js:122:38:122:44 | req.url | semmle.label | req.url |
+| resource-exhaustion.js:124:17:124:27 | badFallback | semmle.label | badFallback |
 subpaths

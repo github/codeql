@@ -5,6 +5,8 @@
 
 import javascript
 private import semmle.javascript.dataflow.InferredTypes
+private import semmle.javascript.dataflow.internal.DataFlowPrivate as DataFlowPrivate
+private import semmle.javascript.dataflow.internal.sharedlib.Ssa as Ssa2
 
 module DomBasedXss {
   private import Xss::Shared as Shared
@@ -343,38 +345,60 @@ module DomBasedXss {
    */
   deprecated predicate isOptionallySanitizedEdge = isOptionallySanitizedEdgeInternal/2;
 
-  bindingset[call]
-  pragma[inline_late]
-  private SsaVariable getSanitizedSsaVariable(HtmlSanitizerCall call) {
-    call.getAnArgument().asExpr().(VarAccess).getVariable() = result.getSourceVariable()
+  private predicate isOptionallySanitizedPhi(
+    SsaPhiNode phi, SsaExplicitDefinition a, SsaDefinition b, VarAccess sanitizedArg
+  ) {
+    exists(HtmlSanitizerCall sanitizer |
+      a = phi.getAnInput().getDefinition() and
+      b = phi.getAnInput().getDefinition() and
+      count(phi.getAnInput()) = 2 and
+      not a = b and
+      sanitizer = DataFlow::valueNode(a.getDef().getSource()) and
+      sanitizedArg = sanitizer.getAnArgument().asExpr() and
+      sanitizedArg.getVariable() = b.getSourceVariable()
+    )
   }
 
   private predicate isOptionallySanitizedEdgeInternal(DataFlow::Node pred, DataFlow::Node succ) {
-    exists(HtmlSanitizerCall sanitizer |
-      // sanitized = sanitize ? sanitizer(source) : source;
-      exists(ConditionalExpr branch, Variable var, VarAccess access |
-        branch = succ.asExpr() and access = var.getAnAccess()
-      |
-        branch.getABranch() = access and
-        pred.getEnclosingExpr() = access and
-        sanitizer = branch.getABranch().flow() and
-        sanitizer.getAnArgument().getEnclosingExpr() = var.getAnAccess()
-      )
-      or
-      // sanitized = source; if (sanitize) {sanitized = sanitizer(source)};
-      exists(SsaPhiNode phi, SsaExplicitDefinition a, SsaDefinition b |
-        a = phi.getAnInput().getDefinition() and
-        b = phi.getAnInput().getDefinition() and
-        count(phi.getAnInput()) = 2 and
-        not a = b and
-        sanitizer = DataFlow::valueNode(a.getDef().getSource()) and
-        getSanitizedSsaVariable(sanitizer) = b
-      |
-        pred = DataFlow::ssaDefinitionNode(b) and
-        succ = DataFlow::ssaDefinitionNode(phi)
-      )
+    // sanitized = sanitize ? sanitizer(source) : source;
+    exists(HtmlSanitizerCall sanitizer, ConditionalExpr branch, Variable var, VarAccess access |
+      branch = succ.asExpr() and access = var.getAnAccess()
+    |
+      branch.getABranch() = access and
+      pred.getEnclosingExpr() = access and
+      sanitizer = branch.getABranch().flow() and
+      sanitizer.getAnArgument().getEnclosingExpr() = var.getAnAccess()
+    )
+    or
+    // sanitized = source; if (sanitize) {sanitized = sanitizer(source)};
+    exists(SsaPhiNode phi, SsaDefinition b |
+      isOptionallySanitizedPhi(phi, _, b, _) and
+      pred = DataFlow::ssaDefinitionNode(b) and
+      succ = DataFlow::ssaDefinitionNode(phi)
     )
   }
+
+  private predicate optionalSanitizerGuardChecks(
+    Ssa2::SsaDataflowInput::Guard g, Ssa2::Definition def,
+    Ssa2::SsaDataflowInput::GuardValue outcome
+  ) {
+    exists(
+      SsaPhiNode phi, SsaExplicitDefinition a, SsaDefinition b, BasicBlock predBb,
+      ConditionGuardNode cond, VarAccess sanitizedArg
+    |
+      isOptionallySanitizedPhi(phi, a, b, sanitizedArg) and
+      b = phi.getInputFromBlock(predBb).getDefinition() and
+      sanitizedArg = Ssa2::getARead(def) and
+      cond.dominates(predBb) and
+      not cond.dominates(a.getBasicBlock()) and
+      // Avoid suppressing sinks inside the non-sanitizing branch (e.g., an `else` block).
+      not exists(ControlFlowNode r | r = Ssa2::getARead(def) and cond.dominates(r.getBasicBlock())) and
+      g = cond.getTest() and
+      outcome = cond.getOutcome()
+    )
+  }
+
+  private module OptionalSanitizerBarrier = Ssa2::SsaBarrierGuard<optionalSanitizerGuardChecks/3>;
 
   /**
    * Holds if `node` should be considered optionally sanitized as it occurs in a branch
@@ -385,6 +409,8 @@ module DomBasedXss {
    */
   predicate isOptionallySanitizedNode(DataFlow::Node node) {
     isOptionallySanitizedEdgeInternal(_, node)
+    or
+    node = DataFlowPrivate::getNodeFromSsa2(OptionalSanitizerBarrier::getABarrierNode())
   }
 
   /**

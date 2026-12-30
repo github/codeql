@@ -9,6 +9,7 @@ module;
 private import javascript
 private import semmle.javascript.dependencies.Dependencies
 private import internal.CallGraphs
+private import internal.DataFlowPrivate as DataFlowPrivate
 private import semmle.javascript.internal.CachedStages
 private import semmle.javascript.dataflow.internal.PreCallGraphStep
 
@@ -1765,8 +1766,10 @@ class RegExpCreationNode extends DataFlow::SourceNode {
 }
 
 /**
- * A guard node for a variable in a negative condition, such as `x` in `if(!x)`.
- * Can be added to a `isBarrier` in a data-flow configuration to block flow through such checks.
+ * A barrier node for a variable in a negative condition, such as `x` in `if(!x)`.
+ *
+ * Can be added to `isBarrier` in a data-flow configuration to block flow through such checks.
+ * Note that this includes internal SSA barrier nodes that do not correspond directly to an AST expression.
  */
 overlay[global]
 class VarAccessBarrier extends DataFlow::Node {
@@ -1777,5 +1780,7 @@ class VarAccessBarrier extends DataFlow::Node {
       guard.getTest() instanceof VarAccess and
       guard.getOutcome() = false
     )
+    or
+    DataFlowPrivate::varAccessBarrier(this)
   }
 }
