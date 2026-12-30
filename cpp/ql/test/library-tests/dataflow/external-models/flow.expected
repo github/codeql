@@ -314,7 +314,9 @@ models
 | 313 | Summary: google::protobuf; MessageLite; true; SerializeToOstream; ; ; Argument[-1]; Argument[*0]; taint; manual |
 | 314 | Summary: google::protobuf; MessageLite; true; SerializeToString; ; ; Argument[-1]; Argument[*0]; taint; manual |
 | 315 | Summary: google::protobuf; MessageLite; true; SerializeToZeroCopyStream; ; ; Argument[-1]; Argument[*0]; taint; manual |
-| 316 | Summary: std; vector; true; vector; (const vector &); ; Argument[*0].Element[@]; Argument[-1].Element[@]; value; manual |
+| 316 | Summary: std; optional; false; operator*; ; ; Argument[-1].Element[@]; ReturnValue[*@]; value; manual |
+| 317 | Summary: std; optional; false; value; ; ; ReturnValue[*@]; Argument[-1].Element[@]; value; manual |
+| 318 | Summary: std; vector; true; vector; (const vector &); ; Argument[*0].Element[@]; Argument[-1].Element[@]; value; manual |
 edges
 | asio_streams.cpp:109:34:109:44 | read_until output argument | asio_streams.cpp:113:7:113:17 | recv_buffer | provenance | Src:MaD:56  |
 | asio_streams.cpp:109:34:109:44 | read_until output argument | asio_streams.cpp:115:29:115:39 | recv_buffer | provenance | Src:MaD:56 Sink:MaD:4 |
@@ -368,7 +370,7 @@ edges
 | azure.cpp:229:44:229:52 | call to ReadToEnd [element] | azure.cpp:229:44:229:52 | call to ReadToEnd [element] | provenance |  |
 | azure.cpp:229:44:229:52 | call to ReadToEnd [element] | azure.cpp:230:10:230:12 | *vec [element] | provenance |  |
 | azure.cpp:229:44:229:52 | call to ReadToEnd [element] | azure.cpp:230:10:230:12 | call to vector | provenance | DataFlowFunction |
-| azure.cpp:230:10:230:12 | *vec [element] | azure.cpp:230:10:230:12 | call to vector [element] | provenance | MaD:316 |
+| azure.cpp:230:10:230:12 | *vec [element] | azure.cpp:230:10:230:12 | call to vector [element] | provenance | MaD:318 |
 | azure.cpp:230:10:230:12 | call to vector [element] | azure.cpp:230:10:230:12 | call to vector | provenance |  |
 | azure.cpp:236:52:236:61 | call to GetHeaders | azure.cpp:237:14:237:29 | call to operator[] | provenance | Src:MaD:52 DataFlowFunction |
 | azure.cpp:236:52:236:61 | call to GetHeaders | azure.cpp:237:14:237:29 | call to operator[] | provenance | Src:MaD:52 TaintFunction |
@@ -978,6 +980,10 @@ edges
 | bslx.cpp:334:41:334:51 | *call to data | bslx.cpp:334:34:334:39 | call to ByteInStream | provenance | MaD:173 |
 | bslx.cpp:338:2:338:7 | *stream | bslx.cpp:338:19:338:21 | getString output argument | provenance | MaD:204 |
 | bslx.cpp:338:19:338:21 | getString output argument | bslx.cpp:340:7:340:17 | * ... | provenance | TaintFunction |
+| optional.cpp:7:3:7:30 | ... = ... | optional.cpp:7:7:7:11 | value output argument [****element] | provenance | MaD:317 |
+| optional.cpp:7:7:7:11 | value output argument [****element] | optional.cpp:8:13:8:17 | *value [****element] | provenance |  |
+| optional.cpp:7:23:7:28 | call to source | optional.cpp:7:3:7:30 | ... = ... | provenance |  |
+| optional.cpp:8:13:8:17 | *value [****element] | optional.cpp:8:8:8:17 | * ... | provenance | MaD:316 |
 | protobuf.cpp:105:27:105:51 | call to source | protobuf.cpp:105:27:105:51 | call to source | provenance |  |
 | protobuf.cpp:105:27:105:51 | call to source | protobuf.cpp:106:22:106:25 | data | provenance |  |
 | protobuf.cpp:106:2:106:4 | ParseFromString output argument | protobuf.cpp:107:7:107:9 | msg | provenance |  |
@@ -2382,6 +2388,11 @@ nodes
 | bslx.cpp:338:2:338:7 | *stream | semmle.label | *stream |
 | bslx.cpp:338:19:338:21 | getString output argument | semmle.label | getString output argument |
 | bslx.cpp:340:7:340:17 | * ... | semmle.label | * ... |
+| optional.cpp:7:3:7:30 | ... = ... | semmle.label | ... = ... |
+| optional.cpp:7:7:7:11 | value output argument [****element] | semmle.label | value output argument [****element] |
+| optional.cpp:7:23:7:28 | call to source | semmle.label | call to source |
+| optional.cpp:8:8:8:17 | * ... | semmle.label | * ... |
+| optional.cpp:8:13:8:17 | *value [****element] | semmle.label | *value [****element] |
 | protobuf.cpp:105:27:105:51 | call to source | semmle.label | call to source |
 | protobuf.cpp:105:27:105:51 | call to source | semmle.label | call to source |
 | protobuf.cpp:106:2:106:4 | ParseFromString output argument | semmle.label | ParseFromString output argument |
