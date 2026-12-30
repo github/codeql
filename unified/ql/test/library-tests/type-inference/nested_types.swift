@@ -22,7 +22,7 @@ class Outer<TOuter> {
         }
 
         convenience init(innerValue: TInner) {  // name=Outer.Inner.init_conv
-            fatalError("Convenience initializer not implemented")
+            fatalError("Convenience initializer not implemented")  // $ target=fatalError
         }
 
         func getInner() -> TInner {

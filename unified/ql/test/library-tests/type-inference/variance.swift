@@ -5,7 +5,7 @@ class A<Ta> {}
 class B<Tb>: A<Tb> {}
 
 func foo<T1, T2>(f: (B<T1>) -> A<T2>) -> (T1, T2) {
-  fatalError()  // placeholder implementation
+  fatalError()  // $ target=fatalError
 }
 
 let lam = { (a: A<Int>) -> B<String> in B<String>() }  // $ target=A.init

@@ -41,7 +41,7 @@ class C6<T1, T2> {
     private init(s: String) {}  // name=C6.init_private
 
     convenience init(x: T1) {  // name=C6.init_conv
-        fatalError("Convenience initializer not implemented")
+        fatalError("Convenience initializer not implemented")  // $ target=fatalError
     }
 }
 

@@ -23,5 +23,6 @@ import MakeTest<StaticDeclAccess>
 query predicate unqualifiedMemberAccess(
   UnqualifiedMemberAccess uma, NameBinding target, ClassLikeDeclaration accessingClass
 ) {
+  uma.getFile().fromSource() and
   unqualifiedMemberAccess(uma, _, any(MemberTargetNode n | n.isIdentifier(target)), accessingClass)
 }

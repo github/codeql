@@ -76,7 +76,7 @@ func testClosures() {
   let strings = applyTransform(  // $ type=strings:String
     10,
     {
-      x in String(x)  // $ type=x:Int target=String.init
+      x in String(x)  // $ type=x:Int target=String.init $ SPURIOUS: target=ExpressibleByExtendedGraphemeClusterLiteral.init target=ExpressibleByStringInterpolation.init target=ExpressibleByStringLiteral.init // protocol initializers not yet ruled out by argument labels
     })  // $ target=applyTransform
 }
 
@@ -157,7 +157,7 @@ class Derived<T1, T2>: Base<T2, T1> {
   }
 
   convenience init(_ v1: T1) {
-    fatalError()
+    fatalError()  // $ target=fatalError
   }
 }
 
@@ -167,7 +167,7 @@ class DerivedDerived<D>: Derived<[D], Bool> {
   }
 
   convenience init() {
-    fatalError()
+    fatalError()  // $ target=fatalError
   }
 }
 
