@@ -1,0 +1,51 @@
+x-event: &shared-event
+  inputs:
+    branch:
+      type: string
+
+on:
+  workflow_call: *shared-event
+  workflow_dispatch: *shared-event
+
+x-val: &shared-val ${{ inputs.branch }}
+
+x-kv: &shared-kv
+  foo: ${{ inputs.branch }}
+
+x-steps: &shared-steps
+  - run: echo "step-a"
+  - run: echo "step-b"
+
+x-base-1: &base-1
+  runs-on: ubuntu-22.04
+  if: "base1"
+
+x-base-2: &base-2
+  runs-on: ubuntu-20.04
+  if: "base2"
+  environment: from-base-2
+
+x-job-tpl: &job-tpl
+  runs-on: ubuntu-latest
+  steps: *shared-steps
+
+jobs:
+  from-tpl-1: *job-tpl
+  from-tpl-2: *job-tpl
+
+  merged-job:
+    <<: [*base-1, *base-2]
+    if: "override"
+    env:
+      A: *shared-val
+      B: *shared-val
+    strategy:
+      matrix:
+        include:
+          - name: fake-steps-in-matrix
+            steps:
+              - run: echo "not a real step"
+    steps:
+      - uses: actions/checkout@v4
+        env: *shared-kv
+        with: *shared-kv

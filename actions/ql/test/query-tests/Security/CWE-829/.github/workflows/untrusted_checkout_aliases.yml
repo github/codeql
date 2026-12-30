@@ -1,0 +1,42 @@
+on:
+  pull_request_target:
+
+x-checkout: &checkout
+  uses: actions/checkout@v4
+  with:
+    ref: ${{ github.event.pull_request.head.sha }}
+
+x-guarded-checkout: &guarded-checkout
+  if: github.event.pull_request.head.repo.full_name == github.repository
+  uses: actions/checkout@v4
+  with:
+    ref: ${{ github.event.pull_request.head.sha }}
+
+x-noop: &noop
+  run: echo "noop"
+
+x-install: &install
+  run: npm install
+
+jobs:
+  # Alert: unguarded aliased checkout followed by npm install.
+  aliased-checkout-and-sink:
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *noop
+      - *install
+
+  # No alert: aliased checkout is protected by `if:`.
+  guarded-aliased-checkout:
+    runs-on: ubuntu-latest
+    steps:
+      - *guarded-checkout
+      - *install
+
+  # Alert: merge key overrides `if:` guard to `"true"`.
+  merged-override-if:
+    runs-on: ubuntu-latest
+    steps:
+      - { <<: *guarded-checkout, if: "true" }
+      - run: npm install
