@@ -128,11 +128,17 @@ rust_library(
         "@rules_rust//rust/platform:arm-unknown-linux-gnueabi": [
             "@vendor_rs__libc-0.2.191//:libc",  # arm-unknown-linux-gnueabi
         ],
+        "@rules_rust//rust/platform:i686-apple-darwin": [
+            "@vendor_rs__libc-0.2.191//:libc",  # i686-apple-darwin
+        ],
         "@rules_rust//rust/platform:i686-unknown-linux-gnu": [
             "@vendor_rs__libc-0.2.191//:libc",  # i686-unknown-linux-gnu
         ],
         "@rules_rust//rust/platform:loongarch64-unknown-linux-gnu": [
             "@vendor_rs__libc-0.2.191//:libc",  # loongarch64-unknown-linux-gnu
+        ],
+        "@rules_rust//rust/platform:mips-unknown-linux-gnu": [
+            "@vendor_rs__libc-0.2.191//:libc",  # mips-unknown-linux-gnu
         ],
         "@rules_rust//rust/platform:powerpc-unknown-linux-gnu": [
             "@vendor_rs__libc-0.2.191//:libc",  # powerpc-unknown-linux-gnu
@@ -142,6 +148,12 @@ rust_library(
         ],
         "@rules_rust//rust/platform:s390x-unknown-linux-gnu": [
             "@vendor_rs__libc-0.2.191//:libc",  # s390x-unknown-linux-gnu
+        ],
+        "@rules_rust//rust/platform:sparc64-unknown-netbsd": [
+            "@vendor_rs__libc-0.2.191//:libc",  # sparc64-unknown-netbsd
+        ],
+        "@rules_rust//rust/platform:sparc64-unknown-openbsd": [
+            "@vendor_rs__libc-0.2.191//:libc",  # sparc64-unknown-openbsd
         ],
         "@rules_rust//rust/platform:x86_64-apple-darwin": [
             "@vendor_rs__libc-0.2.191//:libc",  # x86_64-apple-darwin

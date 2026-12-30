@@ -34,83 +34,97 @@ filegroup(
 alias(
     name = "anyhow-1.0.95",
     actual = "@vendor_py__anyhow-1.0.95//:anyhow",
+    deprecation = "root aliases are deprecated, use `@vendor_py//anyhow-1.0.95` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "anyhow",
     actual = "@vendor_py__anyhow-1.0.95//:anyhow",
+    deprecation = "root aliases are deprecated, use `@vendor_py//anyhow` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "cc-1.2.14",
     actual = "@vendor_py__cc-1.2.14//:cc",
+    deprecation = "root aliases are deprecated, use `@vendor_py//cc-1.2.14` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "cc",
     actual = "@vendor_py__cc-1.2.14//:cc",
+    deprecation = "root aliases are deprecated, use `@vendor_py//cc` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "clap-4.5.30",
     actual = "@vendor_py__clap-4.5.30//:clap",
+    deprecation = "root aliases are deprecated, use `@vendor_py//clap-4.5.30` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "clap",
     actual = "@vendor_py__clap-4.5.30//:clap",
+    deprecation = "root aliases are deprecated, use `@vendor_py//clap` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "regex-1.11.1",
     actual = "@vendor_py__regex-1.11.1//:regex",
+    deprecation = "root aliases are deprecated, use `@vendor_py//regex-1.11.1` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "regex",
     actual = "@vendor_py__regex-1.11.1//:regex",
+    deprecation = "root aliases are deprecated, use `@vendor_py//regex` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "serde_json-1.0.138",
     actual = "@vendor_py__serde_json-1.0.138//:serde_json",
+    deprecation = "root aliases are deprecated, use `@vendor_py//serde_json-1.0.138` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "serde_json",
     actual = "@vendor_py__serde_json-1.0.138//:serde_json",
+    deprecation = "root aliases are deprecated, use `@vendor_py//serde_json` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "tree-sitter-0.24.7",
     actual = "@vendor_py__tree-sitter-0.24.7//:tree_sitter",
+    deprecation = "root aliases are deprecated, use `@vendor_py//tree-sitter-0.24.7` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "tree-sitter",
     actual = "@vendor_py__tree-sitter-0.24.7//:tree_sitter",
+    deprecation = "root aliases are deprecated, use `@vendor_py//tree-sitter` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "tree-sitter-graph-0.12.0",
     actual = "@vendor_py__tree-sitter-graph-0.12.0//:tree_sitter_graph",
+    deprecation = "root aliases are deprecated, use `@vendor_py//tree-sitter-graph-0.12.0` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "tree-sitter-graph",
     actual = "@vendor_py__tree-sitter-graph-0.12.0//:tree_sitter_graph",
+    deprecation = "root aliases are deprecated, use `@vendor_py//tree-sitter-graph` instead.",
     tags = ["manual"],
 )
