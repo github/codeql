@@ -4,7 +4,8 @@
 
 import python
 
-class ExternalDefect extends @externalDefect {
+/** DEPRECATED: Uses the deprecated `externalDefects` relation. */
+deprecated class ExternalDefect extends @externalDefect {
   string getQueryPath() {
     exists(string path |
       externalDefects(this, path, _, _, _) and
@@ -24,7 +25,8 @@ class ExternalDefect extends @externalDefect {
   }
 }
 
-class ExternalMetric extends @externalMetric {
+/** DEPRECATED: Uses the deprecated `externalMetrics` relation. */
+deprecated class ExternalMetric extends @externalMetric {
   string getQueryPath() { externalMetrics(this, result, _, _) }
 
   float getValue() { externalMetrics(this, _, _, result) }

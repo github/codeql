@@ -167,7 +167,7 @@ impl TrapFile {
         let location_label = self.emit_location_label(file_label, start, end);
         self.writer.add_tuple(
             "locatable_locations",
-            vec![entity_label.into(), location_label.into()],
+            [entity_label.into(), location_label.into()],
         );
     }
 
@@ -188,7 +188,7 @@ impl TrapFile {
         );
         self.writer.add_tuple(
             "locatable_locations",
-            vec![entity_label.into(), location_label.into()],
+            [entity_label.into(), location_label.into()],
         );
     }
     pub fn emit_diagnostic(
@@ -202,7 +202,7 @@ impl TrapFile {
         let label = self.writer.fresh_id();
         self.writer.add_tuple(
             "diagnostics",
-            vec![
+            [
                 trap::Arg::Label(label),
                 trap::Arg::Int(severity as usize),
                 trap::Arg::String(error_tag),

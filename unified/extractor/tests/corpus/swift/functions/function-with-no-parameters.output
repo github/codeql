@@ -60,4 +60,7 @@ top_level source="⟨body⟩"
                   callee: identifier "print" source="print"
                   argument:
                     argument source="⟨value⟩"
-                      value: string_literal "\"hello\"" source="\"hello\""
+                      value:
+                        string_literal source="⟨raw_text⟩"
+                          raw_text: String "\"hello\"" source="\"hello\""
+                          value: String "hello" source=""

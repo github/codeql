@@ -1,0 +1,33 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["Microsoft.Extensions.Logging.Internal", "FormattedLogValues", false, "FormattedLogValues", "(System.String,System.Object[])", "", "Argument[0]", "Argument[this].SyntheticField[Microsoft.Extensions.Logging.Internal.FormattedLogValues._inner].SyntheticField[Microsoft.Extensions.Logging.FormattedLogValues._originalMessage]", "value", "dfc-generated"],
+        ["Microsoft.Extensions.Logging.Internal", "FormattedLogValues", false, "ToString", "()", "", "Argument[this].SyntheticField[Microsoft.Extensions.Logging.Internal.FormattedLogValues._inner].SyntheticField[Microsoft.Extensions.Logging.FormattedLogValues._originalMessage]", "ReturnValue", "value", "dfc-generated"],
+        ["Microsoft.Extensions.Logging.Internal", "FormattedLogValues", false, "get_Item", "(System.Int32)", "", "Argument[this].SyntheticField[Microsoft.Extensions.Logging.Internal.FormattedLogValues._inner].SyntheticField[Microsoft.Extensions.Logging.FormattedLogValues._originalMessage]", "ReturnValue.Property[System.Collections.Generic.KeyValuePair`2.Value]", "value", "dfc-generated"],
+        ["Microsoft.Extensions.Logging.Internal", "LogValuesFormatter", false, "Format", "(System.Object[])", "", "Argument[0].Element", "ReturnValue", "taint", "dfc-generated"],
+        ["Microsoft.Extensions.Logging.Internal", "LogValuesFormatter", false, "GetValue", "(System.Object[],System.Int32)", "", "Argument[0].Element", "ReturnValue.Property[System.Collections.Generic.KeyValuePair`2.Value]", "value", "dfc-generated"],
+        ["Microsoft.Extensions.Logging.Internal", "LogValuesFormatter", false, "GetValue", "(System.Object[],System.Int32)", "", "Argument[this].SyntheticField[Microsoft.Extensions.Logging.Internal.LogValuesFormatter._inner].SyntheticField[Microsoft.Extensions.Logging.LogValuesFormatter.OriginalFormat]", "ReturnValue.Property[System.Collections.Generic.KeyValuePair`2.Value]", "value", "dfc-generated"],
+        ["Microsoft.Extensions.Logging.Internal", "LogValuesFormatter", false, "GetValues", "(System.Object[])", "", "Argument[0].Element", "ReturnValue.Element.Property[System.Collections.Generic.KeyValuePair`2.Value]", "value", "dfc-generated"],
+        ["Microsoft.Extensions.Logging.Internal", "LogValuesFormatter", false, "GetValues", "(System.Object[])", "", "Argument[this].SyntheticField[Microsoft.Extensions.Logging.Internal.LogValuesFormatter._inner].SyntheticField[Microsoft.Extensions.Logging.LogValuesFormatter.OriginalFormat]", "ReturnValue.Element.Property[System.Collections.Generic.KeyValuePair`2.Value]", "value", "dfc-generated"],
+        ["Microsoft.Extensions.Logging.Internal", "LogValuesFormatter", false, "LogValuesFormatter", "(System.String)", "", "Argument[0]", "Argument[this].SyntheticField[Microsoft.Extensions.Logging.Internal.LogValuesFormatter._inner].SyntheticField[Microsoft.Extensions.Logging.LogValuesFormatter.OriginalFormat]", "value", "dfc-generated"],
+        ["Microsoft.Extensions.Logging.Internal", "LogValuesFormatter", false, "get_OriginalFormat", "()", "", "Argument[this].SyntheticField[Microsoft.Extensions.Logging.Internal.LogValuesFormatter._inner].SyntheticField[Microsoft.Extensions.Logging.LogValuesFormatter.OriginalFormat]", "ReturnValue", "value", "dfc-generated"],
+        ["Microsoft.Extensions.Logging.Internal", "LogValuesFormatter", false, "get_ValueNames", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["Microsoft.Extensions.Logging.Internal", "FormattedLogValues", "get_Count", "()", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

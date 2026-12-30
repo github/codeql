@@ -44,7 +44,7 @@ private predicate validatedAccess(VarAccess va) {
     |
       exists(BasicBlock succ |
         succ.getFirstNode() = node.getANormalSuccessor() and
-        dominatingEdge(node.getBasicBlock(), succ) and
+        ControlFlow::dominatingEdge(node.getBasicBlock(), succ) and
         succ.dominates(va.getBasicBlock())
       )
       or

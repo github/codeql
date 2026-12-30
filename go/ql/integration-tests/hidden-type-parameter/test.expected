@@ -1,0 +1,1 @@
+| src/main.go:6:6:6:22 | generic function instantiation expression | example.com/dep.T.M | src/main.go:6:19:6:21 | int | U | interface { } |

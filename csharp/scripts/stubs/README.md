@@ -31,4 +31,4 @@ The generator currently requires the .NET 11 SDK. Before refreshing all stubs, u
 
 Replace only the subdirectories of `csharp/ql/test/resources/stubs` with those from `[DIR]/output/stubs`. Files directly in the stubs root are hand-written and must be preserved. Keep only one version of each generated library, and update the test `options` files to reference the new versions.
 
-The generated stubs require some manual changes before they are compilable. In particular, generated `ProjectReference` entries can use a dependency's minimum version rather than the version actually restored. Update these references to the generated package versions, then run the affected tests.
+The generated `.csproj` files reference the dependency versions that were actually restored. They also reference frameworks whose stubs contain types from a package when a framework supersedes the package's assemblies, as `Microsoft.AspNetCore.App` does for `Microsoft.Extensions.*`. Other manual changes might still be needed before the generated stubs are compilable; run the affected tests after updating them.

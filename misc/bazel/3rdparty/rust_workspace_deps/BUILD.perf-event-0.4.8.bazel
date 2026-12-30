@@ -113,7 +113,7 @@ rust_library(
     }),
     version = "0.4.8",
     deps = [
-        "@vendor_rs__libc-0.2.189//:libc",
+        "@vendor_rs__libc-0.2.191//:libc",
         "@vendor_rs__perf-event-open-sys-4.0.0//:perf_event_open_sys",
     ],
 )

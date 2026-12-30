@@ -35,6 +35,7 @@ rust_library(
         ],
     ),
     crate_features = [
+        "const_new",
         "default",
         "std",
     ],

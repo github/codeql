@@ -185,4 +185,18 @@ class ConditionalBypassTest {
 	public static void doReallyImportantSecurityWork() {
 		// login, authenticate, everything
 	}
+
+	public static void compoundCondition(HttpServletRequest request, boolean permitted) {
+		if (request.getParameter("admin").equals("true") && permitted) { // $ Source[java/user-controlled-bypass] Sink[java/user-controlled-bypass]
+			login("user", "password"); // $ Alert[java/user-controlled-bypass]
+		}
+		if (request.getParameter("admin").equals("true") || permitted) { // $ Source[java/user-controlled-bypass] Sink[java/user-controlled-bypass]
+			doIt();
+		} else {
+			login("user", "password"); // $ Alert[java/user-controlled-bypass]
+		}
+		if (!request.getParameter("admin").equals("true")) { // $ Source[java/user-controlled-bypass] Sink[java/user-controlled-bypass]
+			login("user", "password"); // $ Alert[java/user-controlled-bypass]
+		}
+	}
 }

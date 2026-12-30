@@ -24,3 +24,11 @@ func f<T>(_ value: T) {
     typealias Local = T
     let copy: Local = value  // $ type=copy:T
 }
+
+struct ExtensionAlias<let Count: Int, Element> {}
+extension ExtensionAlias {
+    public typealias Element = Element
+}
+extension ExtensionAlias {
+    public init(repeating value: Element) { fatalError() } // $ type=value:Element
+}

@@ -7,7 +7,7 @@ def codeql_go_binary(*, name, visibility = None, **kwargs):
     go_binary(
         name = internal(),
         visibility = ["//visibility:private"],
-        **kwargs
+        **kwargs,
     )
     macos_targets = ("darwin_arm64", "darwin_amd64")
     for target in macos_targets:

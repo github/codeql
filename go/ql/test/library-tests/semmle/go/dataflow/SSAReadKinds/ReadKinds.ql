@@ -21,7 +21,7 @@ module ReadKindsTest implements TestSig {
       tag = "implicit" and
       value =
         count(BasicBlock bb, int i |
-          SsaInternals::Ssa::ssaDefReachesImplicitRead(any(SsaDefinition def |
+          SsaInternals::SsaImpl2::ssaDefReachesImplicitRead(any(SsaDefinition def |
               def.getSourceVariable() = variable
             ), bb, i)
         ).toString()

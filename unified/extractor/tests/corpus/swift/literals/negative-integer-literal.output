@@ -20,5 +20,8 @@ top_level source="⟨body⟩"
     block source="⟨stmt⟩"
       stmt:
         unary_expr source="⟨operator⟩⟨operand⟩"
-          operand: int_literal "7" source="7"
+          operand:
+            int_literal source="⟨raw_text⟩"
+              raw_text: String "7" source="7"
+              value: String "7" source=""
           operator: prefix_operator "-" source="-"

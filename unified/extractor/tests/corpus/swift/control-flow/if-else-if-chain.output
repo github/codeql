@@ -117,7 +117,10 @@ top_level source="⟨body⟩"
             binary_expr source="⟨left⟩ ⟨operator⟩ ⟨right⟩"
               left: identifier "x" source="x"
               operator: infix_operator ">" source=">"
-              right: int_literal "0" source="0"
+              right:
+                int_literal source="⟨raw_text⟩"
+                  raw_text: String "0" source="0"
+                  value: String "0" source=""
           then:
             block source="{\n  ⟨stmt⟩\n}"
               stmt:
@@ -125,14 +128,20 @@ top_level source="⟨body⟩"
                   callee: identifier "print" source="print"
                   argument:
                     argument source="⟨value⟩"
-                      value: int_literal "1" source="1"
+                      value:
+                        int_literal source="⟨raw_text⟩"
+                          raw_text: String "1" source="1"
+                          value: String "1" source=""
           else:
             if_expr source="if ⟨condition⟩ ⟨then⟩ else ⟨else⟩"
               condition:
                 binary_expr source="⟨left⟩ ⟨operator⟩ ⟨right⟩"
                   left: identifier "x" source="x"
                   operator: infix_operator "<" source="<"
-                  right: int_literal "0" source="0"
+                  right:
+                    int_literal source="⟨raw_text⟩"
+                      raw_text: String "0" source="0"
+                      value: String "0" source=""
               then:
                 block source="{\n  ⟨stmt⟩\n}"
                   stmt:
@@ -140,7 +149,10 @@ top_level source="⟨body⟩"
                       callee: identifier "print" source="print"
                       argument:
                         argument source="⟨value⟩"
-                          value: int_literal "2" source="2"
+                          value:
+                            int_literal source="⟨raw_text⟩"
+                              raw_text: String "2" source="2"
+                              value: String "2" source=""
               else:
                 block source="{\n  ⟨stmt⟩\n}"
                   stmt:
@@ -148,4 +160,7 @@ top_level source="⟨body⟩"
                       callee: identifier "print" source="print"
                       argument:
                         argument source="⟨value⟩"
-                          value: int_literal "3" source="3"
+                          value:
+                            int_literal source="⟨raw_text⟩"
+                              raw_text: String "3" source="3"
+                              value: String "3" source=""

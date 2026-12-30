@@ -98,7 +98,10 @@ top_level source="⟨body⟩"
                 variable_declaration source="⟨modifier⟩ ⟨pattern⟩ = ⟨value⟩"
                   modifier: modifier "let" source="let"
                   pattern: identifier "x" source="x"
-                  value: int_literal "1" source="1"
+                  value:
+                    int_literal source="⟨raw_text⟩"
+                      raw_text: String "1" source="1"
+                      value: String "1" source=""
           else:
             if_expr source="#elseif ⟨condition⟩\n⟨then⟩\n⟨else⟩"
               modifier: modifier "conditional_compilation" source=""
@@ -109,11 +112,17 @@ top_level source="⟨body⟩"
                     variable_declaration source="⟨modifier⟩ ⟨pattern⟩ = ⟨value⟩"
                       modifier: modifier "let" source="let"
                       pattern: identifier "x" source="x"
-                      value: int_literal "2" source="2"
+                      value:
+                        int_literal source="⟨raw_text⟩"
+                          raw_text: String "2" source="2"
+                          value: String "2" source=""
               else:
                 block source="#else\n⟨stmt⟩"
                   stmt:
                     variable_declaration source="⟨modifier⟩ ⟨pattern⟩ = ⟨value⟩"
                       modifier: modifier "let" source="let"
                       pattern: identifier "x" source="x"
-                      value: int_literal "3" source="3"
+                      value:
+                        int_literal source="⟨raw_text⟩"
+                          raw_text: String "3" source="3"
+                          value: String "3" source=""

@@ -114,10 +114,16 @@ top_level source="var p: Int {\n  ⟨body⟩\n}"
                         block source="⟨stmt⟩"
                           stmt:
                             return_expr source="return ⟨value⟩"
-                              value: int_literal "1" source="1"
+                              value:
+                                int_literal source="⟨raw_text⟩"
+                                  raw_text: String "1" source="1"
+                                  value: String "1" source=""
                     switch_case source="default:\n      ⟨body⟩"
                       body:
                         block source="⟨stmt⟩"
                           stmt:
                             return_expr source="return ⟨value⟩"
-                              value: int_literal "2" source="2"
+                              value:
+                                int_literal source="⟨raw_text⟩"
+                                  raw_text: String "2" source="2"
+                                  value: String "2" source=""

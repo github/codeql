@@ -7,7 +7,8 @@
         "extensible": "summaryModel"
       },
       "data": [
-        ["Microsoft.Extensions.Configuration.CommandLine", "CommandLineConfigurationProvider", false, "CommandLineConfigurationProvider", "(System.Collections.Generic.IEnumerable<System.String>,System.Collections.Generic.IDictionary<System.String,System.String>)", "", "Argument[0]", "Argument[this].Property[Microsoft.Extensions.Configuration.CommandLine.CommandLineConfigurationProvider.Args]", "value", "dfc-generated"]
+        ["Microsoft.Extensions.Configuration.CommandLine", "CommandLineConfigurationProvider", false, "CommandLineConfigurationProvider", "(System.Collections.Generic.IEnumerable<System.String>,System.Collections.Generic.IDictionary<System.String,System.String>)", "", "Argument[0]", "Argument[this].Property[Microsoft.Extensions.Configuration.CommandLine.CommandLineConfigurationProvider.Args]", "value", "dfc-generated"],
+        ["Microsoft.Extensions.Configuration.CommandLine", "CommandLineConfigurationSource", false, "Build", "(Microsoft.Extensions.Configuration.IConfigurationBuilder)", "", "Argument[this].Property[Microsoft.Extensions.Configuration.CommandLine.CommandLineConfigurationSource.Args]", "ReturnValue.Property[Microsoft.Extensions.Configuration.CommandLine.CommandLineConfigurationProvider.Args]", "value", "dfc-generated"]
       ]
     },
     {

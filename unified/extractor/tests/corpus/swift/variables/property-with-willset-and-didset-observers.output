@@ -111,7 +111,10 @@ top_level source="⟨body⟩"
               modifier: modifier "var" source="var"
               pattern: identifier "x" source="x"
               type: identifier "Int" source="Int"
-              value: int_literal "0" source="0"
+              value:
+                int_literal source="⟨raw_text⟩"
+                  raw_text: String "0" source="0"
+                  value: String "0" source=""
             accessor_declaration source="⟨accessor_kind⟩⟨parameter⟩ ⟨body⟩"
               modifier:
                 modifier "var" source="var" (external)

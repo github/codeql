@@ -12,12 +12,14 @@
         ["System.Runtime.Serialization", "DataContractSerializer", false, "DataContractSerializer", "(System.Type,System.Xml.XmlDictionaryString,System.Xml.XmlDictionaryString,System.Collections.Generic.IEnumerable<System.Type>)", "", "Argument[1]", "Argument[this]", "taint", "df-generated"],
         ["System.Runtime.Serialization", "DataContractSerializer", false, "DataContractSerializer", "(System.Type,System.Xml.XmlDictionaryString,System.Xml.XmlDictionaryString,System.Collections.Generic.IEnumerable<System.Type>)", "", "Argument[2]", "Argument[this]", "taint", "df-generated"],
         ["System.Runtime.Serialization", "DataContractSerializer", false, "get_DataContractResolver", "()", "", "Argument[this].SyntheticField[System.Runtime.Serialization.DataContractSerializer._dataContractResolver]", "ReturnValue", "value", "dfc-generated"],
+        ["System.Runtime.Serialization", "DataContractSerializer", false, "get_KnownTypes", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
         ["System.Runtime.Serialization", "DataContractSerializerExtensions", false, "GetSerializationSurrogateProvider", "(System.Runtime.Serialization.DataContractSerializer)", "", "Argument[0].SyntheticField[System.Runtime.Serialization.DataContractSerializer._serializationSurrogateProvider]", "ReturnValue", "value", "dfc-generated"],
         ["System.Runtime.Serialization", "DataContractSerializerExtensions", false, "SetSerializationSurrogateProvider", "(System.Runtime.Serialization.DataContractSerializer,System.Runtime.Serialization.ISerializationSurrogateProvider)", "", "Argument[1]", "Argument[0].SyntheticField[System.Runtime.Serialization.DataContractSerializer._serializationSurrogateProvider]", "value", "dfc-generated"],
         ["System.Runtime.Serialization", "DateTimeFormat", false, "DateTimeFormat", "(System.String,System.IFormatProvider)", "", "Argument[0]", "Argument[this].SyntheticField[System.Runtime.Serialization.DateTimeFormat._formatString]", "value", "dfc-generated"],
         ["System.Runtime.Serialization", "DateTimeFormat", false, "DateTimeFormat", "(System.String,System.IFormatProvider)", "", "Argument[1]", "Argument[this].SyntheticField[System.Runtime.Serialization.DateTimeFormat._formatProvider]", "value", "dfc-generated"],
         ["System.Runtime.Serialization", "DateTimeFormat", false, "get_FormatProvider", "()", "", "Argument[this].SyntheticField[System.Runtime.Serialization.DateTimeFormat._formatProvider]", "ReturnValue", "value", "dfc-generated"],
         ["System.Runtime.Serialization", "DateTimeFormat", false, "get_FormatString", "()", "", "Argument[this].SyntheticField[System.Runtime.Serialization.DateTimeFormat._formatString]", "ReturnValue", "value", "dfc-generated"],
+        ["System.Runtime.Serialization", "ExportOptions", false, "get_KnownTypes", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
         ["System.Runtime.Serialization", "Formatter", true, "Schedule", "(System.Object)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
         ["System.Runtime.Serialization", "FormatterServices", false, "GetSurrogateForCyclicalReference", "(System.Runtime.Serialization.ISerializationSurrogate)", "", "Argument[0]", "ReturnValue", "taint", "df-generated"],
         ["System.Runtime.Serialization", "FormatterServices", false, "PopulateObjectMembers", "(System.Object,System.Reflection.MemberInfo[],System.Object[])", "", "Argument[0]", "ReturnValue", "value", "dfc-generated"],
@@ -27,6 +29,9 @@
         ["System.Runtime.Serialization", "IObjectReference", true, "GetRealObject", "(System.Runtime.Serialization.StreamingContext)", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
         ["System.Runtime.Serialization", "ISerializable", true, "GetObjectData", "(System.Runtime.Serialization.SerializationInfo,System.Runtime.Serialization.StreamingContext)", "", "Argument[this]", "Argument[0]", "taint", "dfc-generated"],
         ["System.Runtime.Serialization", "ISurrogateSelector", true, "GetSurrogate", "(System.Type,System.Runtime.Serialization.StreamingContext,System.Runtime.Serialization.ISurrogateSelector)", "", "Argument[this]", "Argument[2]", "value", "dfc-generated"],
+        ["System.Runtime.Serialization", "ImportOptions", false, "get_Namespaces", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
+        ["System.Runtime.Serialization", "ImportOptions", false, "get_ReferencedCollectionTypes", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
+        ["System.Runtime.Serialization", "ImportOptions", false, "get_ReferencedTypes", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
         ["System.Runtime.Serialization", "KnownTypeAttribute", false, "KnownTypeAttribute", "(System.String)", "", "Argument[0]", "Argument[this].Property[System.Runtime.Serialization.KnownTypeAttribute.MethodName]", "value", "dfc-generated"],
         ["System.Runtime.Serialization", "ObjectIDGenerator", true, "GetId", "(System.Object,System.Boolean)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
         ["System.Runtime.Serialization", "ObjectManager", false, "ObjectManager", "(System.Runtime.Serialization.ISurrogateSelector,System.Runtime.Serialization.StreamingContext)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
@@ -71,7 +76,8 @@
         ["System.Runtime.Serialization", "XsdDataContractImporter", false, "CanImport", "(System.Xml.Schema.XmlSchemaSet,System.Xml.Schema.XmlSchemaElement)", "", "Argument[1]", "Argument[this]", "taint", "df-generated"],
         ["System.Runtime.Serialization", "XsdDataContractImporter", false, "Import", "(System.Xml.Schema.XmlSchemaSet,System.Xml.Schema.XmlSchemaElement)", "", "Argument[1]", "Argument[this]", "taint", "df-generated"],
         ["System.Runtime.Serialization", "XsdDataContractImporter", false, "Import", "(System.Xml.Schema.XmlSchemaSet,System.Xml.XmlQualifiedName)", "", "Argument[1]", "Argument[this]", "taint", "df-generated"],
-        ["System.Runtime.Serialization", "XsdDataContractImporter", false, "XsdDataContractImporter", "(System.CodeDom.CodeCompileUnit)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"]
+        ["System.Runtime.Serialization", "XsdDataContractImporter", false, "XsdDataContractImporter", "(System.CodeDom.CodeCompileUnit)", "", "Argument[0]", "Argument[this].SyntheticField[System.Runtime.Serialization.XsdDataContractImporter._codeCompileUnit]", "value", "dfc-generated"],
+        ["System.Runtime.Serialization", "XsdDataContractImporter", false, "get_CodeCompileUnit", "()", "", "Argument[this].SyntheticField[System.Runtime.Serialization.XsdDataContractImporter._codeCompileUnit]", "ReturnValue", "value", "dfc-generated"]
       ]
     },
     {
@@ -112,7 +118,6 @@
         ["System.Runtime.Serialization", "DataContractSerializer", "WriteStartObject", "(System.Xml.XmlDictionaryWriter,System.Object)", "summary", "df-generated"],
         ["System.Runtime.Serialization", "DataContractSerializer", "WriteStartObject", "(System.Xml.XmlWriter,System.Object)", "summary", "df-generated"],
         ["System.Runtime.Serialization", "DataContractSerializer", "get_IgnoreExtensionDataObject", "()", "summary", "df-generated"],
-        ["System.Runtime.Serialization", "DataContractSerializer", "get_KnownTypes", "()", "summary", "df-generated"],
         ["System.Runtime.Serialization", "DataContractSerializer", "get_MaxItemsInObjectGraph", "()", "summary", "df-generated"],
         ["System.Runtime.Serialization", "DataContractSerializer", "get_PreserveObjectReferences", "()", "summary", "df-generated"],
         ["System.Runtime.Serialization", "DataContractSerializer", "get_SerializeReadOnlyTypes", "()", "summary", "df-generated"],
@@ -120,7 +125,6 @@
         ["System.Runtime.Serialization", "DateTimeFormat", "DateTimeFormat", "(System.String)", "summary", "df-generated"],
         ["System.Runtime.Serialization", "DeserializationToken", "Dispose", "()", "summary", "df-generated"],
         ["System.Runtime.Serialization", "EnumMemberAttribute", "get_IsValueSetExplicitly", "()", "summary", "df-generated"],
-        ["System.Runtime.Serialization", "ExportOptions", "get_KnownTypes", "()", "summary", "df-generated"],
         ["System.Runtime.Serialization", "Formatter", "Deserialize", "(System.IO.Stream)", "summary", "df-generated"],
         ["System.Runtime.Serialization", "Formatter", "GetNext", "(System.Int64)", "summary", "df-generated"],
         ["System.Runtime.Serialization", "Formatter", "Serialize", "(System.IO.Stream,System.Object)", "summary", "df-generated"],
@@ -194,9 +198,6 @@
         ["System.Runtime.Serialization", "ISerializationSurrogateProvider", "GetSurrogateType", "(System.Type)", "summary", "df-generated"],
         ["System.Runtime.Serialization", "ISurrogateSelector", "ChainSelector", "(System.Runtime.Serialization.ISurrogateSelector)", "summary", "df-generated"],
         ["System.Runtime.Serialization", "ISurrogateSelector", "GetNextSelector", "()", "summary", "df-generated"],
-        ["System.Runtime.Serialization", "ImportOptions", "get_Namespaces", "()", "summary", "df-generated"],
-        ["System.Runtime.Serialization", "ImportOptions", "get_ReferencedCollectionTypes", "()", "summary", "df-generated"],
-        ["System.Runtime.Serialization", "ImportOptions", "get_ReferencedTypes", "()", "summary", "df-generated"],
         ["System.Runtime.Serialization", "InvalidDataContractException", "InvalidDataContractException", "(System.Runtime.Serialization.SerializationInfo,System.Runtime.Serialization.StreamingContext)", "summary", "df-generated"],
         ["System.Runtime.Serialization", "InvalidDataContractException", "InvalidDataContractException", "(System.String)", "summary", "df-generated"],
         ["System.Runtime.Serialization", "InvalidDataContractException", "InvalidDataContractException", "(System.String,System.Exception)", "summary", "df-generated"],
@@ -319,8 +320,7 @@
         ["System.Runtime.Serialization", "XsdDataContractImporter", "GetCodeTypeReference", "(System.Xml.XmlQualifiedName,System.Xml.Schema.XmlSchemaElement)", "summary", "df-generated"],
         ["System.Runtime.Serialization", "XsdDataContractImporter", "GetKnownTypeReferences", "(System.Xml.XmlQualifiedName)", "summary", "df-generated"],
         ["System.Runtime.Serialization", "XsdDataContractImporter", "Import", "(System.Xml.Schema.XmlSchemaSet)", "summary", "df-generated"],
-        ["System.Runtime.Serialization", "XsdDataContractImporter", "Import", "(System.Xml.Schema.XmlSchemaSet,System.Collections.Generic.ICollection<System.Xml.XmlQualifiedName>)", "summary", "df-generated"],
-        ["System.Runtime.Serialization", "XsdDataContractImporter", "get_CodeCompileUnit", "()", "summary", "df-generated"]
+        ["System.Runtime.Serialization", "XsdDataContractImporter", "Import", "(System.Xml.Schema.XmlSchemaSet,System.Collections.Generic.ICollection<System.Xml.XmlQualifiedName>)", "summary", "df-generated"]
       ]
     }
   ]

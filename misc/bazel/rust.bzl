@@ -26,7 +26,7 @@ def codeql_rust_binary(
         kwargs["allocator_libraries"] = Label("//misc/bazel/jemalloc:allocator_libraries")
     rust_binary(
         name = rust_label_name,
-        **kwargs
+        **kwargs,
     )
     if symbols_test:
         glibc_symbols_check(name = name + "symbols-test", binary = name)

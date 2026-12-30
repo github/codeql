@@ -1,0 +1,16 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["Microsoft.Extensions.Logging.Abstractions.Internal", "NullScope", "Dispose", "()", "summary", "df-generated"],
+        ["Microsoft.Extensions.Logging.Abstractions.Internal", "NullScope", "get_Instance", "()", "summary", "df-generated"],
+        ["Microsoft.Extensions.Logging.Abstractions.Internal", "TypeNameHelper", "GetTypeDisplayName", "(System.Type)", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

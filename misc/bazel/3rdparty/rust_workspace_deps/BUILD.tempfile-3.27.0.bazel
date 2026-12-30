@@ -138,7 +138,7 @@ rust_library(
         ],
         "@rules_rust//rust/platform:aarch64-pc-windows-msvc": [
             "@vendor_rs__getrandom-0.4.3//:getrandom",  # aarch64-pc-windows-msvc
-            "@vendor_rs__windows-sys-0.60.2//:windows_sys",  # cfg(windows)
+            "@vendor_rs__windows-sys-0.61.2//:windows_sys",  # cfg(windows)
         ],
         "@rules_rust//rust/platform:aarch64-unknown-fuchsia": [
             "@vendor_rs__getrandom-0.4.3//:getrandom",  # aarch64-unknown-fuchsia
@@ -182,7 +182,7 @@ rust_library(
         ],
         "@rules_rust//rust/platform:i686-pc-windows-msvc": [
             "@vendor_rs__getrandom-0.4.3//:getrandom",  # i686-pc-windows-msvc
-            "@vendor_rs__windows-sys-0.60.2//:windows_sys",  # cfg(windows)
+            "@vendor_rs__windows-sys-0.61.2//:windows_sys",  # cfg(windows)
         ],
         "@rules_rust//rust/platform:i686-unknown-freebsd": [
             "@vendor_rs__getrandom-0.4.3//:getrandom",  # i686-unknown-freebsd
@@ -262,7 +262,7 @@ rust_library(
         ],
         "@rules_rust//rust/platform:x86_64-pc-windows-msvc": [
             "@vendor_rs__getrandom-0.4.3//:getrandom",  # x86_64-pc-windows-msvc
-            "@vendor_rs__windows-sys-0.60.2//:windows_sys",  # cfg(windows)
+            "@vendor_rs__windows-sys-0.61.2//:windows_sys",  # cfg(windows)
         ],
         "@rules_rust//rust/platform:x86_64-unknown-freebsd": [
             "@vendor_rs__getrandom-0.4.3//:getrandom",  # x86_64-unknown-freebsd

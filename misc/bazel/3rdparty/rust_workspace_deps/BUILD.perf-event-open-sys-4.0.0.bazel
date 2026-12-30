@@ -109,6 +109,6 @@ rust_library(
     }),
     version = "4.0.0",
     deps = [
-        "@vendor_rs__libc-0.2.189//:libc",
+        "@vendor_rs__libc-0.2.191//:libc",
     ],
 )

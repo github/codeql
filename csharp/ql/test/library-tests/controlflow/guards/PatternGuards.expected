@@ -1,0 +1,15 @@
+| PatternTest.cs:8:18:8:28 | "recursive" | PatternTest.cs:7:22:7:27 | access to type String | match |
+| PatternTest.cs:8:18:8:28 | "recursive" | PatternTest.cs:7:22:7:52 | { ... } | match |
+| PatternTest.cs:8:18:8:28 | "recursive" | PatternTest.cs:7:29:7:52 | { ... } | match |
+| PatternTest.cs:8:18:8:28 | "recursive" | PatternTest.cs:7:39:7:41 | > ... | match |
+| PatternTest.cs:8:18:8:28 | "recursive" | PatternTest.cs:7:39:7:50 | ... and ... | match |
+| PatternTest.cs:8:18:8:28 | "recursive" | PatternTest.cs:7:47:7:50 | < ... | match |
+| PatternTest.cs:11:18:11:30 | "conjunction" | PatternTest.cs:10:22:10:24 | access to type Int32 | match |
+| PatternTest.cs:11:18:11:30 | "conjunction" | PatternTest.cs:10:22:10:42 | ... and ... | match |
+| PatternTest.cs:11:18:11:30 | "conjunction" | PatternTest.cs:10:31:10:41 | ... or ... | match |
+| PatternTest.cs:14:18:14:38 | "negated conjunction" | PatternTest.cs:13:22:13:38 | not ... | match |
+| PatternTest.cs:14:18:14:38 | "negated conjunction" | PatternTest.cs:13:27:13:37 | ... and ... | no match |
+| PatternTest.cs:17:18:17:38 | "negated disjunction" | PatternTest.cs:16:22:16:40 | not ... | match |
+| PatternTest.cs:17:18:17:38 | "negated disjunction" | PatternTest.cs:16:27:16:30 | > ... | no match |
+| PatternTest.cs:17:18:17:38 | "negated disjunction" | PatternTest.cs:16:27:16:39 | ... or ... | no match |
+| PatternTest.cs:17:18:17:38 | "negated disjunction" | PatternTest.cs:16:35:16:39 | < ... | no match |

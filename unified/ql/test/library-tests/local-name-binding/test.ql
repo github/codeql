@@ -68,7 +68,9 @@ import MakeTest<VariableAccessTest>
 
 private LocalName getVariableAt(string name, string filepath, int line) {
   VariableAccessTest::declAt(result, filepath, line) and
-  result.getName() = name
+  result.getName() = name and
+  // Implicit locals for an alias's own name in its RHS share the alias's line.
+  not exists(getRhsAlias(result))
 }
 
 query predicate ambiguousVariable(LocalName v, string name, string filepath, int line) {

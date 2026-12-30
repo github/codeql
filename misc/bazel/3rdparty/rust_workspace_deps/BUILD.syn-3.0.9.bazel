@@ -123,6 +123,6 @@ rust_library(
     deps = [
         "@vendor_rs__proc-macro2-1.0.107//:proc_macro2",
         "@vendor_rs__quote-1.0.47//:quote",
-        "@vendor_rs__unicode-ident-1.0.24//:unicode_ident",
+        "@vendor_rs__unicode-ident-1.0.27//:unicode_ident",
     ],
 )

@@ -1,0 +1,31 @@
+| Patterns.cs:13:21:13:33 | "either type" | non-null |
+| Patterns.cs:15:21:15:34 | "neither type" | may be null |
+| Patterns.cs:18:21:18:36 | "null or string" | may be null |
+| Patterns.cs:20:21:20:45 | "neither null nor string" | non-null |
+| Patterns.cs:23:21:23:36 | "string or null" | may be null |
+| Patterns.cs:26:21:26:45 | "nested null alternative" | may be null |
+| Patterns.cs:29:21:29:37 | "type or discard" | may be null |
+| Patterns.cs:32:21:32:41 | "type or var discard" | may be null |
+| Patterns.cs:35:21:35:33 | "var pattern" | may be null |
+| Patterns.cs:38:21:38:49 | "negated type or var discard" | may be null |
+| Patterns.cs:41:21:41:45 | "nested negation and var" | may be null |
+| Patterns.cs:44:21:44:41 | "nested conjunctions" | non-null |
+| Patterns.cs:47:21:47:37 | "nested negation" | non-null |
+| Patterns.cs:50:21:50:41 | "negated disjunction" | may be null |
+| Patterns.cs:52:21:52:47 | "negated disjunction false" | non-null |
+| Patterns.cs:55:21:55:47 | "null constant alternative" | may be null |
+| Patterns.cs:58:21:58:35 | "null constant" | may be null |
+| Patterns.cs:61:21:61:47 | "string null text constant" | non-null |
+| Patterns.cs:64:21:64:49 | "string null text or integer" | non-null |
+| Patterns.cs:67:21:67:46 | "default null alternative" | may be null |
+| Patterns.cs:70:21:70:34 | "default null" | may be null |
+| Patterns.cs:73:21:73:42 | "nested null constant" | may be null |
+| Patterns.cs:76:21:76:41 | "nested default null" | may be null |
+| Patterns.cs:79:21:79:45 | "constant in conjunction" | non-null |
+| Patterns.cs:84:25:84:37 | "switch case" | non-null |
+| Patterns.cs:87:25:87:37 | "switch null" | may be null |
+| Patterns.cs:93:44:93:62 | "switch expression" | non-null |
+| Patterns.cs:94:35:94:58 | "switch expression null" | may be null |
+| Patterns.cs:102:27:102:47 | "nullable relational" | non-null |
+| Patterns.cs:110:25:110:44 | "switch var discard" | may be null |
+| Patterns.cs:116:45:116:69 | "switch null alternative" | may be null |

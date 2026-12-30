@@ -12,6 +12,14 @@ query predicate hasBranchEdge(
   )
 }
 
+query predicate nullGuardMethodCall(Guard g, GuardValue branch, MethodCall call) {
+  exists(BasicBlock bb |
+    g.valueControls(bb, branch) and
+    bb.getANode() = call.getControlFlowNode() and
+    branch.isNullness(_)
+  )
+}
+
 from Guard g, BasicBlock bb, GuardValue branch, Expr e1, Expr e2, GuardValue eqval
 where
   g.valueControls(bb, branch) and

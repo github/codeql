@@ -21,6 +21,9 @@ query predicate illFormedTypeMention(TypeMention tm) {
       not exists(ptm.getType())
       or
       ptm.(NonAliasPathTypeMention).getResolved() instanceof TypeAlias
+      or
+      // The never type is not modeled yet, so aliases to it cannot be resolved.
+      ptm.(AliasPathTypeMention).getResolved().(TypeAlias).getTypeRepr() instanceof NeverTypeRepr
     ) and
   // Only include inconsistencies in the source, as we otherwise get
   // inconsistencies from library code in every project.

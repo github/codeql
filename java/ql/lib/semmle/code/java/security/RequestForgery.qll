@@ -68,17 +68,58 @@ abstract class RequestForgerySanitizer extends DataFlow::Node { }
 private class PrimitiveSanitizer extends RequestForgerySanitizer instanceof SimpleTypeSanitizer { }
 
 /**
+ * Holds if `s` is empty or ends with a URL scheme/path separator (`:`, `/`, or `\`),
+ * meaning that appending `"/"` to `s` would not terminate a hostname.
+ */
+bindingset[s]
+private predicate isEmptyOrEndsWithUrlSeparator(string s) {
+  s = "" or
+  s.charAt(s.length() - 1) in [":", "/", "\\"]
+}
+
+private predicate isSlashConstant(Expr e) { e.(CompileTimeConstantExpr).getStringValue() = "/" }
+
+private module SlashPreceding = StringPrefixesInternal::Make<isSlashConstant/1>;
+
+/**
+ * Holds if `e` is a `"/"` constant preceded by an expression or format-string prefix that may
+ * contain a hostname or non-empty path segment (i.e., not a compile-time constant that is empty or
+ * ends with `:`, `/`, or `\`).
+ */
+private predicate followsPotentialHostname(Expr e) {
+  // Require at least one preceding leaf expression (unwrapping non-constant `+` trees such as
+  // `scheme + ":/"` to `":/"`) that does not evaluate to an empty or separator-ending constant.
+  exists(Expr prev | prev = SlashPreceding::getImmediatelyPrecedingExpr(e) |
+    not exists(string val |
+      val = prev.(CompileTimeConstantExpr).getStringOrCharValue() and
+      isEmptyOrEndsWithUrlSeparator(val)
+    )
+  )
+  or
+  exists(string prefix | prefix = SlashPreceding::getPrecedingFormatPrefix(e) |
+    // Format specifiers like `%s` or `{}` do not end in `:`, `/`, or `\`, so preceding format
+    // arguments are conservatively treated like non-constant expressions.
+    not isEmptyOrEndsWithUrlSeparator(prefix)
+  )
+}
+
+/**
  * A string constant that contains a prefix which looks like when it is prepended to untrusted
  * input, it will restrict the host or entity addressed.
  *
- * For example, anything containing `?` or `#`, or a slash that doesn't appear to be a protocol
- * specifier (e.g. `http://` is not sanitizing), or specifically the string "/".
+ * For example, anything containing `?` or `#`, a slash that doesn't appear to be a protocol
+ * specifier (e.g. `http://` is not sanitizing), or the string `"/"` when preceded by something
+ * that may supply a hostname or path segment (e.g. `host + "/" + input`, but not `"/" + input`).
  */
 class HostnameSanitizingPrefix extends InterestingPrefix {
   int offset;
 
   HostnameSanitizingPrefix() {
-    exists(this.getStringValue().regexpFind("([?#]|[^?#:/\\\\][/\\\\])|^/$", 0, offset))
+    exists(this.getStringValue().regexpFind("([?#]|[^?#:/\\\\][/\\\\])", 0, offset))
+    or
+    this.getStringValue() = "/" and
+    offset = 0 and
+    followsPotentialHostname(this)
   }
 
   override int getOffset() { result = offset }

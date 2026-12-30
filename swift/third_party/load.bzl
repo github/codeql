@@ -25,7 +25,7 @@ def _load_resource_dir(plat):
         http_file(
             name = name,
             downloaded_file_path = file.lower(),
-            **override
+            **override,
         )
     else:
         lfs_files(
@@ -42,13 +42,13 @@ def _load_prebuilt(plat):
         http_archive(
             name = name,
             build_file = build,
-            **override
+            **override,
         )
 
         # this is for `//swift/third_party/resources:update-prebuilt-*` support
         http_file(
             name = name + "-download-only",
-            **override
+            **override,
         )
     else:
         lfs_archive(

@@ -1,3 +1,7 @@
+import runs_on
+
+
+@(runs_on.linux or runs_on.windows)
 def test(codeql, csharp):
     codeql.database.init("test-db", source_root=".")
     # the tracer configuration should not inject the extra command-line arguments for these commands

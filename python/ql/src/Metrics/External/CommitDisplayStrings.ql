@@ -4,6 +4,7 @@
  * @id py/commit-display-strings
  * @metricType commit
  */
+deprecated module;
 
 import python
 import external.VCS

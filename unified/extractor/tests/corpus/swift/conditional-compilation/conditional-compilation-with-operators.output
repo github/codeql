@@ -100,7 +100,10 @@ top_level source="⟨body⟩"
                     argument source="⟨value⟩"
                       value:
                         unary_expr source="⟨operator⟩⟨operand⟩"
-                          operand: float_literal "6.0" source="6.0"
+                          operand:
+                            float_literal source="⟨raw_text⟩"
+                              raw_text: String "6.0" source="6.0"
+                              value: String "6" source=""
                           operator: prefix_operator "<" source="<"
           then:
             block source="⟨stmt⟩"
@@ -108,4 +111,7 @@ top_level source="⟨body⟩"
                 variable_declaration source="⟨modifier⟩ ⟨pattern⟩ = ⟨value⟩"
                   modifier: modifier "let" source="let"
                   pattern: identifier "x" source="x"
-                  value: int_literal "1" source="1"
+                  value:
+                    int_literal source="⟨raw_text⟩"
+                      raw_text: String "1" source="1"
+                      value: String "1" source=""

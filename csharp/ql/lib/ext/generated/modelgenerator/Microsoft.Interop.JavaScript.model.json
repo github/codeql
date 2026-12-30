@@ -7,8 +7,28 @@
         "extensible": "neutralModel"
       },
       "data": [
+        ["Microsoft.Interop.JavaScript", "JSExportDiagnosticsAnalyzer", "CalculateDiagnostics", "(Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax,Microsoft.CodeAnalysis.IMethodSymbol,Microsoft.CodeAnalysis.AttributeData,Microsoft.Interop.StubEnvironment,System.Threading.CancellationToken)", "summary", "df-generated"],
+        ["Microsoft.Interop.JavaScript", "JSExportDiagnosticsAnalyzer", "get_AttributeMetadataName", "()", "summary", "df-generated"],
+        ["Microsoft.Interop.JavaScript", "JSExportDiagnosticsAnalyzer", "get_ContainingTypeMissingModifiersDescriptor", "()", "summary", "df-generated"],
+        ["Microsoft.Interop.JavaScript", "JSExportDiagnosticsAnalyzer", "get_InvalidSignatureDescriptor", "()", "summary", "df-generated"],
+        ["Microsoft.Interop.JavaScript", "JSExportDiagnosticsAnalyzer", "get_RequiresAllowUnsafeBlocksDescriptor", "()", "summary", "df-generated"],
+        ["Microsoft.Interop.JavaScript", "JSExportDiagnosticsAnalyzer", "get_RequiresImplementation", "()", "summary", "df-generated"],
         ["Microsoft.Interop.JavaScript", "JSExportGenerator", "Initialize", "(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext)", "summary", "df-generated"],
-        ["Microsoft.Interop.JavaScript", "JSImportGenerator", "Initialize", "(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext)", "summary", "df-generated"]
+        ["Microsoft.Interop.JavaScript", "JSImportDiagnosticsAnalyzer", "CalculateDiagnostics", "(Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax,Microsoft.CodeAnalysis.IMethodSymbol,Microsoft.CodeAnalysis.AttributeData,Microsoft.Interop.StubEnvironment,System.Threading.CancellationToken)", "summary", "df-generated"],
+        ["Microsoft.Interop.JavaScript", "JSImportDiagnosticsAnalyzer", "get_AttributeMetadataName", "()", "summary", "df-generated"],
+        ["Microsoft.Interop.JavaScript", "JSImportDiagnosticsAnalyzer", "get_ContainingTypeMissingModifiersDescriptor", "()", "summary", "df-generated"],
+        ["Microsoft.Interop.JavaScript", "JSImportDiagnosticsAnalyzer", "get_InvalidSignatureDescriptor", "()", "summary", "df-generated"],
+        ["Microsoft.Interop.JavaScript", "JSImportDiagnosticsAnalyzer", "get_RequiresAllowUnsafeBlocksDescriptor", "()", "summary", "df-generated"],
+        ["Microsoft.Interop.JavaScript", "JSImportDiagnosticsAnalyzer", "get_RequiresImplementation", "()", "summary", "df-generated"],
+        ["Microsoft.Interop.JavaScript", "JSImportGenerator", "Initialize", "(Microsoft.CodeAnalysis.IncrementalGeneratorInitializationContext)", "summary", "df-generated"],
+        ["Microsoft.Interop.JavaScript", "JSInteropDiagnosticsAnalyzer", "CalculateDiagnostics", "(Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax,Microsoft.CodeAnalysis.IMethodSymbol,Microsoft.CodeAnalysis.AttributeData,Microsoft.Interop.StubEnvironment,System.Threading.CancellationToken)", "summary", "df-generated"],
+        ["Microsoft.Interop.JavaScript", "JSInteropDiagnosticsAnalyzer", "Initialize", "(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext)", "summary", "df-generated"],
+        ["Microsoft.Interop.JavaScript", "JSInteropDiagnosticsAnalyzer", "get_AttributeMetadataName", "()", "summary", "df-generated"],
+        ["Microsoft.Interop.JavaScript", "JSInteropDiagnosticsAnalyzer", "get_ContainingTypeMissingModifiersDescriptor", "()", "summary", "df-generated"],
+        ["Microsoft.Interop.JavaScript", "JSInteropDiagnosticsAnalyzer", "get_InvalidSignatureDescriptor", "()", "summary", "df-generated"],
+        ["Microsoft.Interop.JavaScript", "JSInteropDiagnosticsAnalyzer", "get_RequiresAllowUnsafeBlocksDescriptor", "()", "summary", "df-generated"],
+        ["Microsoft.Interop.JavaScript", "JSInteropDiagnosticsAnalyzer", "get_RequiresImplementation", "()", "summary", "df-generated"],
+        ["Microsoft.Interop.JavaScript", "JSInteropDiagnosticsAnalyzer", "get_SupportedDiagnostics", "()", "summary", "df-generated"]
       ]
     }
   ]

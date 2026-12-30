@@ -1,0 +1,29 @@
+name: "Test LFS helper"
+
+on:
+  pull_request:
+    paths:
+      - "misc/bazel/internal/git_lfs_probe.py"
+      - "misc/bazel/internal/test_git_lfs_probe.py"
+      - "misc/bazel/internal/BUILD.bazel"
+      - "MODULE.bazel"
+      - ".bazelrc"
+      - ".bazelversion"
+      - ".github/workflows/lfs-test.yml"
+    branches:
+      - main
+      - "rc/*"
+      - "codeql-cli-*"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          bazel test //misc/bazel/internal:test_git_lfs_probe --test_output=errors

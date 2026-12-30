@@ -1,0 +1,41 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["Microsoft.Extensions.Diagnostics.Tracing", "TracingBuilderConfigurationExtensions", false, "AddConfiguration", "(Microsoft.Extensions.Diagnostics.Tracing.ITracingBuilder,Microsoft.Extensions.Configuration.IConfiguration)", "", "Argument[0]", "ReturnValue", "value", "dfc-generated"],
+        ["Microsoft.Extensions.Diagnostics.Tracing", "TracingBuilderExtensions", false, "AddListener", "(Microsoft.Extensions.Diagnostics.Tracing.ITracingBuilder,System.String,System.Action<Microsoft.Extensions.Diagnostics.Tracing.ActivityListenerBuilder>)", "", "Argument[0]", "ReturnValue", "value", "dfc-generated"],
+        ["Microsoft.Extensions.Diagnostics.Tracing", "TracingBuilderExtensions", false, "AddListener", "(Microsoft.Extensions.Diagnostics.Tracing.ITracingBuilder,System.String,System.Action<System.IServiceProvider,Microsoft.Extensions.Diagnostics.Tracing.ActivityListenerBuilder>)", "", "Argument[0]", "ReturnValue", "value", "dfc-generated"],
+        ["Microsoft.Extensions.Diagnostics.Tracing", "TracingBuilderExtensions", false, "ClearListeners", "(Microsoft.Extensions.Diagnostics.Tracing.ITracingBuilder)", "", "Argument[0]", "ReturnValue", "value", "dfc-generated"],
+        ["Microsoft.Extensions.Diagnostics.Tracing", "TracingBuilderExtensions", false, "DisableTracing", "(Microsoft.Extensions.Diagnostics.Tracing.ITracingBuilder,System.String,System.String,System.String,Microsoft.Extensions.Diagnostics.Tracing.ActivitySourceScopes)", "", "Argument[0]", "ReturnValue", "value", "dfc-generated"],
+        ["Microsoft.Extensions.Diagnostics.Tracing", "TracingBuilderExtensions", false, "DisableTracing", "(Microsoft.Extensions.Diagnostics.Tracing.TracingOptions,System.String,System.String,System.String,Microsoft.Extensions.Diagnostics.Tracing.ActivitySourceScopes)", "", "Argument[0]", "ReturnValue", "value", "dfc-generated"],
+        ["Microsoft.Extensions.Diagnostics.Tracing", "TracingBuilderExtensions", false, "EnableTracing", "(Microsoft.Extensions.Diagnostics.Tracing.ITracingBuilder,System.String,System.String,System.String,Microsoft.Extensions.Diagnostics.Tracing.ActivitySourceScopes)", "", "Argument[0]", "ReturnValue", "value", "dfc-generated"],
+        ["Microsoft.Extensions.Diagnostics.Tracing", "TracingBuilderExtensions", false, "EnableTracing", "(Microsoft.Extensions.Diagnostics.Tracing.TracingOptions,System.String,System.String,System.String,Microsoft.Extensions.Diagnostics.Tracing.ActivitySourceScopes)", "", "Argument[0]", "ReturnValue", "value", "dfc-generated"],
+        ["Microsoft.Extensions.Diagnostics.Tracing", "TracingRule", false, "TracingRule", "(System.String,System.String,System.String,Microsoft.Extensions.Diagnostics.Tracing.ActivitySourceScopes,System.Boolean)", "", "Argument[0]", "Argument[this].Property[Microsoft.Extensions.Diagnostics.Tracing.TracingRule.SourceName]", "value", "dfc-generated"],
+        ["Microsoft.Extensions.Diagnostics.Tracing", "TracingRule", false, "TracingRule", "(System.String,System.String,System.String,Microsoft.Extensions.Diagnostics.Tracing.ActivitySourceScopes,System.Boolean)", "", "Argument[1]", "Argument[this].Property[Microsoft.Extensions.Diagnostics.Tracing.TracingRule.OperationName]", "value", "dfc-generated"],
+        ["Microsoft.Extensions.Diagnostics.Tracing", "TracingRule", false, "TracingRule", "(System.String,System.String,System.String,Microsoft.Extensions.Diagnostics.Tracing.ActivitySourceScopes,System.Boolean)", "", "Argument[2]", "Argument[this].Property[Microsoft.Extensions.Diagnostics.Tracing.TracingRule.ListenerName]", "value", "dfc-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["Microsoft.Extensions.Diagnostics.Tracing", "ActivityListenerBuilder", "get_Name", "()", "summary", "df-generated"],
+        ["Microsoft.Extensions.Diagnostics.Tracing", "ActivityListenerConfigurationFactory", "GetConfiguration", "(System.String)", "summary", "df-generated"],
+        ["Microsoft.Extensions.Diagnostics.Tracing", "ITracingBuilder", "get_Services", "()", "summary", "df-generated"],
+        ["Microsoft.Extensions.Diagnostics.Tracing", "TracingOptions", "get_Rules", "()", "summary", "df-generated"],
+        ["Microsoft.Extensions.Diagnostics.Tracing", "TracingRule", "get_Enable", "()", "summary", "df-generated"],
+        ["Microsoft.Extensions.Diagnostics.Tracing", "TracingRule", "get_ListenerName", "()", "summary", "df-generated"],
+        ["Microsoft.Extensions.Diagnostics.Tracing", "TracingRule", "get_OperationName", "()", "summary", "df-generated"],
+        ["Microsoft.Extensions.Diagnostics.Tracing", "TracingRule", "get_Scopes", "()", "summary", "df-generated"],
+        ["Microsoft.Extensions.Diagnostics.Tracing", "TracingRule", "get_SourceName", "()", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

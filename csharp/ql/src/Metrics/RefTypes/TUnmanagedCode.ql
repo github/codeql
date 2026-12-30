@@ -10,9 +10,8 @@
  */
 
 import csharp
+import semmle.code.csharp.frameworks.system.runtime.InteropServices
 
-from Class c, Method m
-where
-  m.hasModifier("extern") and
-  m.getDeclaringType() = c
+from Class c, UnmanagedMethod m
+where m.getDeclaringType() = c
 select c, 1

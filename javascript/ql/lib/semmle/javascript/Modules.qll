@@ -166,17 +166,6 @@ abstract class Import extends AstNode {
   File getImportedFile() { result = ImportPathResolver::resolveExpr(this.getImportedPathExpr()) }
 
   /**
-   * DEPRECATED. Use `getImportedModule()` instead.
-   */
-  overlay[global]
-  deprecated Module resolveFromTypeScriptSymbol() {
-    exists(CanonicalName symbol |
-      ast_node_symbol(this, symbol) and
-      ast_node_symbol(result, symbol)
-    )
-  }
-
-  /**
    * Gets the module this import refers to.
    *
    * The result is either an externs module, or an actual source module;

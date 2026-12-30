@@ -39,4 +39,7 @@ top_level source="⟨body⟩"
               member_name_node: identifier "append" source="append"
           argument:
             argument source="⟨value⟩"
-              value: int_literal "1" source="1"
+              value:
+                int_literal source="⟨raw_text⟩"
+                  raw_text: String "1" source="1"
+                  value: String "1" source=""

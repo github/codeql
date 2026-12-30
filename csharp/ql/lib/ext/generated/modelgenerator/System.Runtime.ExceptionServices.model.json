@@ -7,12 +7,12 @@
         "extensible": "summaryModel"
       },
       "data": [
-        ["System.Runtime.ExceptionServices", "ExceptionDispatchInfo", false, "Capture", "(System.Exception)", "", "Argument[0]", "ReturnValue.SyntheticField[System.Runtime.ExceptionServices.ExceptionDispatchInfo._exception]", "value", "dfc-generated"],
+        ["System.Runtime.ExceptionServices", "ExceptionDispatchInfo", false, "Capture", "(System.Exception)", "", "Argument[0]", "ReturnValue", "taint", "df-generated"],
         ["System.Runtime.ExceptionServices", "ExceptionDispatchInfo", false, "SetCurrentStackTrace", "(System.Exception)", "", "Argument[0]", "ReturnValue", "value", "dfc-generated"],
         ["System.Runtime.ExceptionServices", "ExceptionDispatchInfo", false, "SetRemoteStackTrace", "(System.Exception,System.String)", "", "Argument[0]", "ReturnValue", "value", "dfc-generated"],
         ["System.Runtime.ExceptionServices", "ExceptionDispatchInfo", false, "SetRemoteStackTrace", "(System.Exception,System.String)", "", "Argument[1]", "Argument[0].SyntheticField[System.Exception._remoteStackTraceString]", "taint", "dfc-generated"],
         ["System.Runtime.ExceptionServices", "ExceptionDispatchInfo", false, "SetRemoteStackTrace", "(System.Exception,System.String)", "", "Argument[1]", "ReturnValue.SyntheticField[System.Exception._remoteStackTraceString]", "taint", "dfc-generated"],
-        ["System.Runtime.ExceptionServices", "ExceptionDispatchInfo", false, "get_SourceException", "()", "", "Argument[this].SyntheticField[System.Runtime.ExceptionServices.ExceptionDispatchInfo._exception]", "ReturnValue", "value", "dfc-generated"]
+        ["System.Runtime.ExceptionServices", "ExceptionDispatchInfo", false, "get_SourceException", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"]
       ]
     },
     {
@@ -23,6 +23,7 @@
       "data": [
         ["System.Runtime.ExceptionServices", "ExceptionDispatchInfo", "Throw", "()", "summary", "df-generated"],
         ["System.Runtime.ExceptionServices", "ExceptionDispatchInfo", "Throw", "(System.Exception)", "summary", "df-generated"],
+        ["System.Runtime.ExceptionServices", "ExceptionHandling", "GetCurrentException", "()", "summary", "df-generated"],
         ["System.Runtime.ExceptionServices", "ExceptionHandling", "RaiseAppDomainUnhandledExceptionEvent", "(System.Object)", "summary", "df-generated"],
         ["System.Runtime.ExceptionServices", "ExceptionHandling", "SetUnhandledExceptionHandler", "(System.Func<System.Exception,System.Boolean>)", "summary", "df-generated"],
         ["System.Runtime.ExceptionServices", "FirstChanceExceptionEventArgs", "FirstChanceExceptionEventArgs", "(System.Exception)", "summary", "df-generated"],

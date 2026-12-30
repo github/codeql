@@ -208,7 +208,7 @@ private module ThisFlow {
         )
         or
         not c.hasBody() and
-        exists(EntryBasicBlock entry, ControlFlowNode succ |
+        exists(ControlFlow::EntryBasicBlock entry, ControlFlowNode succ |
           succ = p.getEnclosingCallableImpl().getAControlFlowNode() and
           succ = entry.getFirstNode().getASuccessor() and
           bb = succ.getBasicBlock()

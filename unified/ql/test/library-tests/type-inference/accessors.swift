@@ -119,7 +119,7 @@ extension GenericAccessors {
 func testGenericAccessors() {
   let container = GenericAccessors(value: "value")  // $ target=GenericAccessors.init
   let value = container.value  // $ type=value:String accessor=GenericAccessors.value
-  let extensionValue = container.extensionValue  // $ accessor=GenericAccessors.extensionValue $ MISSING: type=extensionValue:String
+  let extensionValue = container.extensionValue  // $ type=extensionValue:String accessor=GenericAccessors.extensionValue
   let inherited = InheritedAccessors(value: 42)  // $ target=GenericAccessors.init
   let inheritedValue = inherited.value  // $ type=inheritedValue:Int accessor=GenericAccessors.value
   let inheritedObserver = inherited.observed  // $ type=inheritedObserver:Int field=GenericAccessors.observed accessor=InheritedAccessors.observed

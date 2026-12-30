@@ -45,6 +45,7 @@ private import rust
 private import codeql.rust.elements.internal.generated.ParentChild
 private import codeql.rust.elements.internal.AstNodeImpl::Impl as AstNodeImpl
 private import codeql.rust.elements.internal.CallExprImpl::Impl as CallExprImpl
+private import codeql.rust.elements.internal.ElementImpl::Impl as ElementImpl
 private import codeql.rust.internal.CachedStages
 private import codeql.rust.frameworks.stdlib.Builtins as Builtins
 private import codeql.util.Option
@@ -1422,13 +1423,95 @@ private Meta getPathAttrMeta(Module m) {
   result.getMetaPath().getText() = "path"
 }
 
+/** An `include!` invocation. */
+private class IncludeMacroCall extends MacroCall {
+  IncludeMacroCall() { this.getPath().getSegment().getIdentifier().getText() = "include" }
+}
+
+/** An `include!` invocation where we can resolve the included file statically. */
+private class StaticIncludeMacroCall extends IncludeMacroCall {
+  private string path;
+
+  StaticIncludeMacroCall() {
+    exists(string text | text = this.getTokenTree().getText() |
+      path = text.regexpCapture("(?s)[(\\[{]\\s*\"([^\"\\\\]+)\"\\s*,?\\s*[)\\]}]", 1)
+      or
+      // raw string literal
+      exists(string hashes |
+        hashes = text.regexpCapture("(?s)[(\\[{]\\s*r(#{0,255})\".*", 1) and
+        path =
+          text.regexpCapture("(?s)[(\\[{]\\s*r" + hashes + "\"(.*?)\"" + hashes +
+              "\\s*,?\\s*[)\\]}]", 1)
+      )
+    )
+  }
+
+  string getPath() { result = path.replaceAll("\\", "/") }
+
+  /** Gets the file being included. */
+  File getIncludedFile() {
+    exists(Folder folder |
+      includePathImport(folder, this, path) and
+      result = Folder::Append<shouldAppendInclude/2>::append(folder, path)
+    )
+  }
+}
+
+/**
+ * Gets the enclosing `include!` macro call for the given AST node `n`, if any.
+ *
+ * `n` is restricted to `mod`s and macro invocations.
+ */
+private StaticIncludeMacroCall getEnclosingInclude(AstNode n) {
+  exists(AstNode invocation |
+    invocation = ElementImpl::MacroExpansion::getImmediatelyEnclosingMacroInvocation(n) and
+    (
+      n instanceof Module
+      or
+      n = ElementImpl::MacroExpansion::getImmediatelyEnclosingMacroInvocation(_)
+    )
+  |
+    result = invocation
+    or
+    not invocation instanceof IncludeMacroCall and
+    result = getEnclosingInclude(invocation)
+  )
+}
+
+private predicate includePathImport(Folder folder, StaticIncludeMacroCall call, string path) {
+  path = call.getPath() and
+  if path.startsWith("/")
+  then folder.getAbsolutePath() = "/"
+  else (
+    not exists(getEnclosingInclude(call)) and
+    folder = call.getFile().getParentContainer()
+    or
+    // nested include
+    exists(StaticIncludeMacroCall outer |
+      outer = getEnclosingInclude(call) and
+      folder = outer.getIncludedFile().getParentContainer()
+    )
+  )
+}
+
+private predicate shouldAppendInclude(Folder folder, string path) {
+  includePathImport(folder, _, path)
+}
+
+/** Gets the source file whose directory supplies relative paths for `m`. */
+private File getModuleSourceFile(Module m) {
+  not exists(getEnclosingInclude(m)) and result = m.getFile()
+  or
+  result = getEnclosingInclude(m).getIncludedFile()
+}
+
 /**
  * Holds if `m` is a `mod name;` module declaration, where the corresponding
  * module file needs to be looked up in `lookup` or one of its descandants.
  */
 private predicate modImport0(Module m, string name, Folder lookup) {
   exists(File f, Folder parent, string fileName |
-    f = m.getFile() and
+    f = getModuleSourceFile(m) and
     not m.hasItemList() and
     not exists(getPathAttrMeta(m)) and
     name = m.getName().getText() and
@@ -1438,12 +1521,15 @@ private predicate modImport0(Module m, string name, Folder lookup) {
     // sibling import
     lookup = parent and
     (
-      m.getFile() = any(CrateItemNode c).getSourceFile().getFile()
+      exists(getEnclosingInclude(m))
       or
-      m.getFile().getBaseName() = "mod.rs"
+      f = any(CrateItemNode c).getSourceFile().getFile()
+      or
+      f.getBaseName() = "mod.rs"
     )
     or
     // child import
+    not exists(getEnclosingInclude(m)) and
     lookup = parent.getFolder(fileName)
   )
 }
@@ -1453,6 +1539,11 @@ private predicate modImport0(Module m, string name, Folder lookup) {
  * nested module, and `pred -> succ` is a module edge leading to `m`.
  */
 private predicate modImportNested(ModuleItemNode m, ModuleItemNode pred, ModuleItemNode succ) {
+  (
+    not exists(getEnclosingInclude(m))
+    or
+    getEnclosingInclude(pred) = getEnclosingInclude(m)
+  ) and
   pred.getAnItemInScope() = succ and
   (
     modImport0(m, _, _) and
@@ -1481,7 +1572,7 @@ private predicate modImportNestedLookup(Module m, ModuleItemNode ancestor, Folde
 
 private predicate pathAttrImport(Folder f, Module m, string relativePath) {
   exists(KeyValueMeta meta |
-    f = m.getFile().getParentContainer() and
+    f = getModuleSourceFile(m).getParentContainer() and
     meta = getPathAttrMeta(m) and
     relativePath = meta.getExpr().(LiteralExpr).getTextValue().regexpCapture("\"(.+)\"", 1)
   )

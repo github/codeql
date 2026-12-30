@@ -667,10 +667,19 @@ module Unified {
     final override string getAPrimaryQlClass() { result = "Fixity" }
   }
 
-  /** A class representing `float_literal` tokens. */
-  class FloatLiteral extends @unified_token_float_literal, F::Expr, F::Token {
+  /** A class representing `float_literal` nodes. */
+  class FloatLiteral extends @unified_float_literal, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "FloatLiteral" }
+
+    /** Gets the string value of the field `raw_text`. */
+    final string getRawText() { unified_float_literal_def(this, result) }
+
+    /** Gets the string value of the field `value`. */
+    final string getValue() { unified_float_literal_value(this, result) }
+
+    /** Gets a field or child node of this node. */
+    final override F::AstNode getAFieldOrChild() { none() }
   }
 
   /** A class representing `for_each_stmt` nodes. */
@@ -950,10 +959,19 @@ module Unified {
     }
   }
 
-  /** A class representing `int_literal` tokens. */
-  class IntLiteral extends @unified_token_int_literal, F::Expr, F::Token {
+  /** A class representing `int_literal` nodes. */
+  class IntLiteral extends @unified_int_literal, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "IntLiteral" }
+
+    /** Gets the string value of the field `raw_text`. */
+    final string getRawText() { unified_int_literal_def(this, result) }
+
+    /** Gets the string value of the field `value`. */
+    final string getValue() { unified_int_literal_value(this, result) }
+
+    /** Gets a field or child node of this node. */
+    final override F::AstNode getAFieldOrChild() { none() }
   }
 
   /** A class representing `key_value_pair` nodes. */
@@ -1273,10 +1291,19 @@ module Unified {
     }
   }
 
-  /** A class representing `string_literal` tokens. */
-  class StringLiteral extends @unified_token_string_literal, F::Expr, F::Token {
+  /** A class representing `string_literal` nodes. */
+  class StringLiteral extends @unified_string_literal, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "StringLiteral" }
+
+    /** Gets the string value of the field `raw_text`. */
+    final string getRawText() { unified_string_literal_def(this, result, _) }
+
+    /** Gets the string value of the field `value`. */
+    final string getValue() { unified_string_literal_def(this, _, result) }
+
+    /** Gets a field or child node of this node. */
+    final override F::AstNode getAFieldOrChild() { none() }
   }
 
   /** A class representing `super_expr` tokens. */

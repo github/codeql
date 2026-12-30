@@ -17,7 +17,7 @@ import java
 
 from DoStmt do, ContinueStmt continue
 where
-  do.getCondition().(BooleanLiteral).getBooleanValue() = false and
+  do.getCondition().(CompileTimeConstantExpr).getBooleanValue() = false and
   continue.getTarget() = do
 select continue, "This 'continue' never re-runs the loop - the $@ is always false.",
   do.getCondition(), "loop condition"

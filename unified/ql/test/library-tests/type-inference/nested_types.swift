@@ -209,7 +209,7 @@ extension Outer.Inner {
 }
 
 var innerMost = Outer.Inner.InnerMost(x: "", y: 42)  // $ target=Outer.Inner.InnerMost.init
-var x7 = innerMost.getInner()  // $ target=Outer.Inner.InnerMost.getInner $ MISSING: type=x7:Int (https://github.com/github/codeql-team/issues/4968)
+var x7 = innerMost.getInner()  // $ type=x7:Int target=Outer.Inner.InnerMost.getInner
 var y7 = innerMost.getOuter()  // $ target=Outer.Inner.InnerMost.getOuter $ MISSING: type=y7:String (https://github.com/github/codeql-team/issues/4968)
 
 class SubOuter<TSubOuter>: Outer<[TSubOuter]> {

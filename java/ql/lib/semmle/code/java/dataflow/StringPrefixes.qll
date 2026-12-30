@@ -51,9 +51,97 @@ abstract class InterestingPrefix extends CompileTimeConstantExpr {
 }
 
 private Expr getAnInterestingPrefix(InterestingPrefix root) {
-  result = root
-  or
+  result = root or
   result.(AddExpr).getAnOperand() = getAnInterestingPrefix(root)
+}
+
+/** INTERNAL: Do not use. */
+module StringPrefixesInternal {
+  signature predicate candidateSig(Expr e);
+
+  /**
+   * Provides predicates for finding expressions or format-string prefixes that immediately precede
+   * a candidate expression `e`.
+   */
+  module Make<candidateSig/1 isCandidate> {
+    /**
+     * Gets `e` itself, or an `AddExpr` that has `e` as its leftmost operand
+     * (for example, `"/" + x` when `e` is `"/"`).
+     */
+    private Expr getExprStartingWith(Expr e) {
+      isCandidate(e) and result = e
+      or
+      result.(AddExpr).getLeftOperand() = getExprStartingWith(e)
+    }
+
+    private Expr getRawPrecedingExpr(Expr e) {
+      // Expression immediately preceding `e` in a tree of string additions:
+      result = any(AddExpr add | add.getRightOperand() = getExprStartingWith(e)).getLeftOperand()
+      or
+      result = any(AssignAddExpr add | add.getRhs() = getExprStartingWith(e)).getDest()
+      or
+      // Expression immediately preceding `e` in a sequence of StringBuilder operations:
+      exists(StringBuilderConstructorOrAppend prior, StringBuilderAppend appendCall |
+        appendCall.getArgument(0) = getExprStartingWith(e) and
+        (
+          prior = appendCall.getQualifier()
+          or
+          exists(StringBuilderVarExt v |
+            prior = v.getAConstructorOrAppend() and
+            v.getNextAppendIncludingAssignmentChains(prior) = appendCall
+          )
+        ) and
+        (prior instanceof StringBuilderAppend or prior.getArgument(0).getType() instanceof RefType) and
+        result = prior.getArgument(0)
+      )
+    }
+
+    /**
+     * Holds if `add` is a string concatenation whose full `String` value is not known at compile
+     * time (including concatenations with `char` or numeric constants, where `getStringValue()` is
+     * not populated), so we inspect its right operand instead.
+     */
+    private predicate isNonConstantStringConcat(AddExpr add) {
+      add.getType() instanceof TypeString and
+      not exists(add.(CompileTimeConstantExpr).getStringValue())
+    }
+
+    private Expr getPrecedingConcatSuffix(Expr e) {
+      result = getRawPrecedingExpr(e)
+      or
+      exists(AddExpr prev |
+        prev = getPrecedingConcatSuffix(e) and
+        isNonConstantStringConcat(prev) and
+        result = prev.getRightOperand()
+      )
+    }
+
+    /**
+     * Gets an expression that may immediately precede `e` in a string concatenation (`+`, `+=`)
+     * or `StringBuilder`/`StringBuffer` sequence.
+     *
+     * Non-constant string concatenations are unwrapped to their rightmost operand (for example,
+     * `(scheme + ":/") + ("/" + x)` yields `":/"` rather than `scheme + ":/"`).
+     */
+    Expr getImmediatelyPrecedingExpr(Expr e) {
+      result = getPrecedingConcatSuffix(e) and
+      not isNonConstantStringConcat(result)
+    }
+
+    /**
+     * Gets the non-empty prefix of a format string before the first placeholder for `e`
+     * (or an enclosing string concatenation starting with `e`).
+     */
+    string getPrecedingFormatPrefix(Expr e) {
+      exists(FormattingCall formatCall, FormatString formatString, int argIdx, int offset |
+        formatCall.getArgumentToBeFormatted(argIdx) = getExprStartingWith(e) and
+        formatString = unique(FormatString fs | fs = formatCall.getAFormatString()) and
+        offset = min(formatString.getAnArgUsageOffset(argIdx)) and
+        offset > 0 and
+        result = formatString.prefix(offset)
+      )
+    }
+  }
 }
 
 private class StringBuilderAppend extends MethodCall {
@@ -113,9 +201,7 @@ private class StringBuilderVarExt extends StringBuilderVar {
    * Like `StringBuilderVar.getNextAppend`, except including appends and constructors directly
    * assigned to this `StringBuilderVar`.
    */
-  private StringBuilderAppend getNextAppendIncludingAssignmentChains(
-    StringBuilderConstructorOrAppend prev
-  ) {
+  StringBuilderAppend getNextAppendIncludingAssignmentChains(StringBuilderConstructorOrAppend prev) {
     result = this.getNextAssignmentChainedAppend(prev)
     or
     prev = this.getAnAssignedValue() and

@@ -117,7 +117,10 @@ top_level source="⟨body⟩"
                 modifier "var" source="var"
                 modifier "private" source="private"
               pattern: identifier "_v" source="_v"
-              value: int_literal "0" source="0"
+              value:
+                int_literal source="⟨raw_text⟩"
+                  raw_text: String "0" source="0"
+                  value: String "0" source=""
             accessor_declaration source="⟨accessor_kind⟩ ⟨body⟩"
               modifier: modifier "var" source="var" (external)
               name_node: identifier "v" source="v" (external)

@@ -7,8 +7,8 @@
         "extensible": "summaryModel"
       },
       "data": [
-        ["Microsoft.Interop.Analyzers", "ConvertToSourceGeneratedInteropFixer+ConvertToSourceGeneratedInteropFix", false, "ConvertToSourceGeneratedInteropFix", "(System.Func<Microsoft.CodeAnalysis.Editing.DocumentEditor,System.Threading.CancellationToken,System.Threading.Tasks.Task>,System.Collections.Immutable.ImmutableDictionary<System.String,Microsoft.Interop.Analyzers.ConvertToSourceGeneratedInteropFixer+Option>)", "", "Argument[0]", "Argument[this].Property[Microsoft.Interop.Analyzers.ConvertToSourceGeneratedInteropFixer+ConvertToSourceGeneratedInteropFix.ApplyFix]", "value", "dfc-generated"],
-        ["Microsoft.Interop.Analyzers", "ConvertToSourceGeneratedInteropFixer+ConvertToSourceGeneratedInteropFix", false, "ConvertToSourceGeneratedInteropFix", "(System.Func<Microsoft.CodeAnalysis.Editing.DocumentEditor,System.Threading.CancellationToken,System.Threading.Tasks.Task>,System.Collections.Immutable.ImmutableDictionary<System.String,Microsoft.Interop.Analyzers.ConvertToSourceGeneratedInteropFixer+Option>)", "", "Argument[1]", "Argument[this].Property[Microsoft.Interop.Analyzers.ConvertToSourceGeneratedInteropFixer+ConvertToSourceGeneratedInteropFix.SelectedOptions]", "value", "dfc-generated"],
+        ["Microsoft.Interop.Analyzers", "ConvertToSourceGeneratedInteropFixer+ConvertToSourceGeneratedInteropFix", false, "ConvertToSourceGeneratedInteropFix", "(System.Func<Microsoft.CodeAnalysis.Editing.SolutionEditor,Microsoft.CodeAnalysis.DocumentId,System.Threading.CancellationToken,System.Threading.Tasks.Task>,System.Collections.Immutable.ImmutableDictionary<System.String,Microsoft.Interop.Analyzers.ConvertToSourceGeneratedInteropFixer+Option>)", "", "Argument[0]", "Argument[this].Property[Microsoft.Interop.Analyzers.ConvertToSourceGeneratedInteropFixer+ConvertToSourceGeneratedInteropFix.ApplyFix]", "value", "dfc-generated"],
+        ["Microsoft.Interop.Analyzers", "ConvertToSourceGeneratedInteropFixer+ConvertToSourceGeneratedInteropFix", false, "ConvertToSourceGeneratedInteropFix", "(System.Func<Microsoft.CodeAnalysis.Editing.SolutionEditor,Microsoft.CodeAnalysis.DocumentId,System.Threading.CancellationToken,System.Threading.Tasks.Task>,System.Collections.Immutable.ImmutableDictionary<System.String,Microsoft.Interop.Analyzers.ConvertToSourceGeneratedInteropFixer+Option>)", "", "Argument[1]", "Argument[this].Property[Microsoft.Interop.Analyzers.ConvertToSourceGeneratedInteropFixer+ConvertToSourceGeneratedInteropFix.SelectedOptions]", "value", "dfc-generated"],
         ["Microsoft.Interop.Analyzers", "ConvertToSourceGeneratedInteropFixer+Option+String", false, "String", "(System.String)", "", "Argument[0]", "Argument[this].Property[Microsoft.Interop.Analyzers.ConvertToSourceGeneratedInteropFixer+Option+String.Value]", "value", "dfc-generated"],
         ["Microsoft.Interop.Analyzers", "ConvertToSourceGeneratedInteropFixer+Option+String", false, "ToString", "()", "", "Argument[this].Property[Microsoft.Interop.Analyzers.ConvertToSourceGeneratedInteropFixer+Option+String.Value]", "ReturnValue", "taint", "dfc-generated"],
         ["Microsoft.Interop.Analyzers", "ConvertToSourceGeneratedInteropFixer+Option", false, "CreateEquivalenceKeyFromOptions", "(System.String,System.Collections.Immutable.ImmutableDictionary<System.String,Microsoft.Interop.Analyzers.ConvertToSourceGeneratedInteropFixer+Option>)", "", "Argument[0]", "ReturnValue", "taint", "dfc-generated"],
@@ -44,8 +44,13 @@
         ["Microsoft.Interop.Analyzers", "AddMarshalAsToElementFixer", "GetFixAllProvider", "()", "summary", "df-generated"],
         ["Microsoft.Interop.Analyzers", "AddMarshalAsToElementFixer", "RegisterCodeFixesAsync", "(Microsoft.CodeAnalysis.CodeFixes.CodeFixContext)", "summary", "df-generated"],
         ["Microsoft.Interop.Analyzers", "AddMarshalAsToElementFixer", "get_FixableDiagnosticIds", "()", "summary", "df-generated"],
+        ["Microsoft.Interop.Analyzers", "ComClassGeneratorDiagnosticsAnalyzer", "GetDiagnosticsForAnnotatedClass", "(Microsoft.CodeAnalysis.INamedTypeSymbol,System.Boolean,Microsoft.CodeAnalysis.INamedTypeSymbol)", "summary", "df-generated"],
+        ["Microsoft.Interop.Analyzers", "ComClassGeneratorDiagnosticsAnalyzer", "Initialize", "(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext)", "summary", "df-generated"],
+        ["Microsoft.Interop.Analyzers", "ComClassGeneratorDiagnosticsAnalyzer", "get_SupportedDiagnostics", "()", "summary", "df-generated"],
         ["Microsoft.Interop.Analyzers", "ComHostingDoesNotSupportGeneratedComInterfaceAnalyzer", "Initialize", "(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext)", "summary", "df-generated"],
         ["Microsoft.Interop.Analyzers", "ComHostingDoesNotSupportGeneratedComInterfaceAnalyzer", "get_SupportedDiagnostics", "()", "summary", "df-generated"],
+        ["Microsoft.Interop.Analyzers", "ComInterfaceGeneratorDiagnosticsAnalyzer", "Initialize", "(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext)", "summary", "df-generated"],
+        ["Microsoft.Interop.Analyzers", "ComInterfaceGeneratorDiagnosticsAnalyzer", "get_SupportedDiagnostics", "()", "summary", "df-generated"],
         ["Microsoft.Interop.Analyzers", "ConvertComImportToGeneratedComInterfaceAnalyzer", "Initialize", "(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext)", "summary", "df-generated"],
         ["Microsoft.Interop.Analyzers", "ConvertComImportToGeneratedComInterfaceAnalyzer", "get_SupportedDiagnostics", "()", "summary", "df-generated"],
         ["Microsoft.Interop.Analyzers", "ConvertComImportToGeneratedComInterfaceFixer", "CreateFixForSelectedOptions", "(Microsoft.CodeAnalysis.SyntaxNode,System.Collections.Immutable.ImmutableDictionary<System.String,Microsoft.Interop.Analyzers.ConvertToSourceGeneratedInteropFixer+Option>)", "summary", "df-generated"],
@@ -90,14 +95,20 @@
         ["Microsoft.Interop.Analyzers", "CustomMarshallerAttributeFixer", "get_FixableDiagnosticIds", "()", "summary", "df-generated"],
         ["Microsoft.Interop.Analyzers", "DiagnosticReporter", "CreateForLocation", "(Microsoft.CodeAnalysis.Location,System.Action<Microsoft.CodeAnalysis.Diagnostic>)", "summary", "df-generated"],
         ["Microsoft.Interop.Analyzers", "DiagnosticReporter", "DiagnosticReporter", "(System.Action<Microsoft.CodeAnalysis.DiagnosticDescriptor,System.Collections.Immutable.ImmutableDictionary<System.String,System.String>,System.Object[]>)", "summary", "df-generated"],
+        ["Microsoft.Interop.Analyzers", "DownlevelLibraryImportDiagnosticsAnalyzer", "Initialize", "(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext)", "summary", "df-generated"],
+        ["Microsoft.Interop.Analyzers", "DownlevelLibraryImportDiagnosticsAnalyzer", "get_SupportedDiagnostics", "()", "summary", "df-generated"],
         ["Microsoft.Interop.Analyzers", "GeneratedComInterfaceAttributeAnalyzer", "Initialize", "(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext)", "summary", "df-generated"],
         ["Microsoft.Interop.Analyzers", "GeneratedComInterfaceAttributeAnalyzer", "get_SupportedDiagnostics", "()", "summary", "df-generated"],
+        ["Microsoft.Interop.Analyzers", "LibraryImportDiagnosticsAnalyzer", "Initialize", "(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext)", "summary", "df-generated"],
+        ["Microsoft.Interop.Analyzers", "LibraryImportDiagnosticsAnalyzer", "get_SupportedDiagnostics", "()", "summary", "df-generated"],
         ["Microsoft.Interop.Analyzers", "NativeMarshallingAttributeAnalyzer", "Initialize", "(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext)", "summary", "df-generated"],
         ["Microsoft.Interop.Analyzers", "NativeMarshallingAttributeAnalyzer", "get_SupportedDiagnostics", "()", "summary", "df-generated"],
         ["Microsoft.Interop.Analyzers", "RuntimeComApiUsageWithSourceGeneratedComAnalyzer", "Initialize", "(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext)", "summary", "df-generated"],
         ["Microsoft.Interop.Analyzers", "RuntimeComApiUsageWithSourceGeneratedComAnalyzer", "get_SupportedDiagnostics", "()", "summary", "df-generated"],
         ["Microsoft.Interop.Analyzers", "ShapeBreakingDiagnosticSuppressor", "ReportSuppressions", "(Microsoft.CodeAnalysis.Diagnostics.SuppressionAnalysisContext)", "summary", "df-generated"],
-        ["Microsoft.Interop.Analyzers", "ShapeBreakingDiagnosticSuppressor", "get_SupportedSuppressions", "()", "summary", "df-generated"]
+        ["Microsoft.Interop.Analyzers", "ShapeBreakingDiagnosticSuppressor", "get_SupportedSuppressions", "()", "summary", "df-generated"],
+        ["Microsoft.Interop.Analyzers", "VtableIndexStubDiagnosticsAnalyzer", "Initialize", "(Microsoft.CodeAnalysis.Diagnostics.AnalysisContext)", "summary", "df-generated"],
+        ["Microsoft.Interop.Analyzers", "VtableIndexStubDiagnosticsAnalyzer", "get_SupportedDiagnostics", "()", "summary", "df-generated"]
       ]
     }
   ]

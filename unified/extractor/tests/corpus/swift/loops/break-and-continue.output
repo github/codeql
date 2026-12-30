@@ -113,7 +113,10 @@ top_level source="⟨body⟩"
                     binary_expr source="⟨left⟩ ⟨operator⟩ ⟨right⟩"
                       left: identifier "x" source="x"
                       operator: infix_operator "<" source="<"
-                      right: int_literal "0" source="0"
+                      right:
+                        int_literal source="⟨raw_text⟩"
+                          raw_text: String "0" source="0"
+                          value: String "0" source=""
                   then:
                     block source="{ ⟨stmt⟩ }"
                       stmt: continue_expr "continue" source="continue"
@@ -122,7 +125,10 @@ top_level source="⟨body⟩"
                     binary_expr source="⟨left⟩ ⟨operator⟩ ⟨right⟩"
                       left: identifier "x" source="x"
                       operator: infix_operator ">" source=">"
-                      right: int_literal "100" source="100"
+                      right:
+                        int_literal source="⟨raw_text⟩"
+                          raw_text: String "100" source="100"
+                          value: String "100" source=""
                   then:
                     block source="{ ⟨stmt⟩ }"
                       stmt: break_expr "break" source="break"

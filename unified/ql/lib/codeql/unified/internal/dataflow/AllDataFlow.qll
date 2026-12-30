@@ -12,7 +12,7 @@ import DataFlowNode
 import DataFlowPlugin
 import FlowSummary
 import LocalSsa
-import ParameterPositions
+import codeql.unified.internal.ParameterPositions
 import Step
 import TaintTrackingInstantiation
 import VariableRefKind

@@ -174,22 +174,34 @@ top_level source="⟨body⟩"
                   value: identifier "x" source="x"
                   case:
                     switch_case source="case ⟨pattern⟩: ⟨body⟩"
-                      pattern: int_literal "0" source="0"
+                      pattern:
+                        int_literal source="⟨raw_text⟩"
+                          raw_text: String "0" source="0"
+                          value: String "0" source=""
                       body:
                         block source="⟨stmt⟩"
                           stmt: break_expr "break" source="break"
                     switch_case source="case ⟨pattern⟩: ⟨body⟩"
-                      pattern: int_literal "1" source="1"
+                      pattern:
+                        int_literal source="⟨raw_text⟩"
+                          raw_text: String "1" source="1"
+                          value: String "1" source=""
                       body:
                         block source="⟨stmt⟩"
                           stmt: break_expr "break" source="break"
                     switch_case source="case ⟨pattern⟩: ⟨body⟩"
-                      pattern: int_literal "2" source="2"
+                      pattern:
+                        int_literal source="⟨raw_text⟩"
+                          raw_text: String "2" source="2"
+                          value: String "2" source=""
                       body:
                         block source="⟨stmt⟩"
                           stmt: break_expr "break" source="break"
                     switch_case source="case ⟨pattern⟩: ⟨body⟩"
-                      pattern: int_literal "3" source="3"
+                      pattern:
+                        int_literal source="⟨raw_text⟩"
+                          raw_text: String "3" source="3"
+                          value: String "3" source=""
                       body:
                         block source="⟨stmt⟩"
                           stmt: break_expr "break" source="break"

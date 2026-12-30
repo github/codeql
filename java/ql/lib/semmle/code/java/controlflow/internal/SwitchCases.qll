@@ -29,3 +29,35 @@ PatternCase getNextPatternCase(PatternCase pc) {
 int lastCaseIndex(SwitchBlock switch) {
   result = max(int i | any(SwitchCase c).isNthCaseOf(switch, i))
 }
+
+/**
+ * Holds if the `i`th child of `parent` performs a type test at `typeTest`, and when
+ * successful binds the value at `lvd`.
+ *
+ * In this case want the CFG to first visit the type test, and only if it succeeds do
+ * we proceed to bind the value at `lvd`.
+ */
+predicate isBindingTypeTest(Element parent, Expr typeTest, int i, LocalVariableDeclExpr lvd) {
+  lvd instanceof PatternExpr and
+  lvd.isNthChildOf(parent, i) and
+  typeTest = lvd.getTypeAccess()
+}
+
+Expr getSwitchCasePattern(SwitchCase sc, int index) {
+  isBindingTypeTest(sc, result, index, _)
+  or
+  not isBindingTypeTest(sc, _, _, result) and
+  result = sc.(PatternCase).getPattern(index)
+  or
+  result = sc.(ConstCase).getValue(index)
+}
+
+Expr getInstanceOfExprPattern(InstanceOfExpr ioe) {
+  isBindingTypeTest(ioe, result, _, _)
+  or
+  not isBindingTypeTest(ioe, _, _, _) and
+  result = ioe.getPattern()
+  or
+  not ioe.isPattern() and
+  result = ioe.getTypeName()
+}

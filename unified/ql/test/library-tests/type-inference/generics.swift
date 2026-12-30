@@ -60,7 +60,7 @@ func testEnum() {
   let r = Result.success(42)  // $ type=r@Result<T>:Int target=Result.success
   let v = r.getValue()  // $ target=Result.getValue
 
-  let r2: Result<Int> = .success(42)  // $ type=r2@Result<T>:Int $ MISSING: target=Result.success
+  let r2: Result<Int> = .success(42)  // $ type=r2@Result<T>:Int target=Result.success
   let v2 = r2.getValue()  // $ target=Result.getValue
 }
 
@@ -256,7 +256,7 @@ func callBaz<T: MyProtocol2>(_ c: T) -> T.MyType {
 func testProtocolExtension() {
   let c = MyClass(42)  // $ type=c@MyClass<T>:Int target=MyClass.init
   let s = c.foo()  // $ target=MyProtocol2.foo $ MISSING: type=s@MyClass<T>:Int
-  let v = c.baz()  // $ target=MyClass.baz $ MISSING: type=v:Int
+  let v = c.baz()  // $ type=v:Int target=MyClass.baz
   let v2 = callBaz(c)  // $ target=callBaz $ MISSING: type=v2:Int
 }
 

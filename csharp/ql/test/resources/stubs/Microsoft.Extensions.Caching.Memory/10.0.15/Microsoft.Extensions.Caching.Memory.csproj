@@ -12,6 +12,7 @@
     <ProjectReference Include="../../Microsoft.Extensions.Logging.Abstractions/10.0.15/Microsoft.Extensions.Logging.Abstractions.csproj" />
     <ProjectReference Include="../../Microsoft.Extensions.Options/10.0.15/Microsoft.Extensions.Options.csproj" />
     <ProjectReference Include="../../Microsoft.Extensions.Primitives/10.0.15/Microsoft.Extensions.Primitives.csproj" />
+    <ProjectReference Include="../../_frameworks/Microsoft.AspNetCore.App/Microsoft.AspNetCore.App.csproj" />
     <ProjectReference Include="../../_frameworks/Microsoft.NETCore.App/Microsoft.NETCore.App.csproj" />
   </ItemGroup>
 </Project>

@@ -13,12 +13,12 @@ module Private {
   private import Sign
   import Impl
 
+  class GuardValue = G::GuardValue;
+
   class ConstantIntegerExpr = RU::ConstantIntegerExpr;
 
   class Guard extends G::Guards_v2::Guard {
-    predicate isEquality(Expr e1, Expr e2, boolean eqval) {
-      super.isEquality(e1, e2, any(G::GuardValue gv | gv.asBooleanValue() = eqval))
-    }
+    predicate isEquality(Expr e1, Expr e2, GuardValue eqval) { super.isEquality(e1, e2, eqval) }
   }
 
   class SsaVariable = Ssa::SsaDefinition;
@@ -173,16 +173,14 @@ module Private {
   predicate ssaRead = RU::ssaRead/2;
 
   /**
-   * Holds if `guard` controls the position `controlled` with the value `testIsTrue`.
+   * Holds if `guard` controls the position `controlled` with the value `v`.
    */
-  predicate guardControlsSsaRead(Guard guard, SsaReadPosition controlled, boolean testIsTrue) {
-    guard.controls(controlled.(SsaReadPositionBlock).getBlock(), testIsTrue)
+  predicate guardControlsSsaRead(Guard guard, SsaReadPosition controlled, GuardValue v) {
+    guard.valueControls(controlled.(SsaReadPositionBlock).getBlock(), v)
     or
     exists(SsaReadPositionPhiInputEdge controlledEdge | controlledEdge = controlled |
-      guard.controls(controlledEdge.getOrigBlock(), testIsTrue) or
-      guard
-          .controlsBranchEdge(controlledEdge.getOrigBlock(), controlledEdge.getPhiBlock(),
-            testIsTrue)
+      guard.valueControls(controlledEdge.getOrigBlock(), v) or
+      guard.valueControlsBranchEdge(controlledEdge.getOrigBlock(), controlledEdge.getPhiBlock(), v)
     )
   }
 }

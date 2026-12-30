@@ -203,10 +203,10 @@ class UnreachableBasicBlock extends BasicBlock {
     // unreachable. Note: conditions including a single boolean literal e.g. if (false) are not
     // modeled as a ConditionBlock - this case is covered by the blocks-without-a-predecessor
     // check below.
-    exists(ConditionBlock conditionBlock, boolean constant |
-      constant = conditionBlock.getCondition().(ConstantExpr).getBooleanValue()
+    exists(ConditionBlock conditionBlock, ConstantExpr condition, boolean constant |
+      constant = condition.getBooleanValue()
     |
-      conditionBlock.controls(this, constant.booleanNot())
+      conditionBlock.controls(condition, this, constant.booleanNot())
     )
     or
     // This block is not reachable in the CFG, and is not the entrypoint in a callable, an

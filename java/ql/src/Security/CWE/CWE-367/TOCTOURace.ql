@@ -109,7 +109,7 @@ where
   not call1 = call2 and
   // The use is controlled by one of the branches of the condition, i.e. whether it
   // is reached actually depends on that condition.
-  call1.getBasicBlock().(ConditionBlock).controls(call2.getBasicBlock(), _) and
+  call1.getBasicBlock().(ConditionBlock).controls(call1.getParent*(), call2.getBasicBlock(), _) and
   // Two calls to synchronized methods on the same variable.
   synchCallOn(call1, r) and
   synchCallOn(call2, r) and

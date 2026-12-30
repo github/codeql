@@ -34,4 +34,56 @@ class Test {
         break;
     }
   }
+
+  record R(String value) {}
+
+  void matched(Object value) {}
+  void unmatched(Object value) {}
+  void caseNull(Object value) {}
+  void caseString(Object value) {}
+  void caseRecord(Object value) {}
+
+  void patternChecks(Object value) {
+    if (value instanceof String s) {
+      matched(value);
+    } else {
+      unmatched(value);
+    }
+    switch (value) {
+      case null -> caseNull(value);
+      case String s -> caseString(value);
+      case R(String s) -> caseRecord(value);
+      default -> unmatched(value);
+    }
+    if (value instanceof R(String s)) {
+      matchedRecord(value);
+    } else {
+      unmatched(value);
+    }
+  }
+
+  void matchedRecord(Object value) {}
+
+  void patternChecksWithoutNullCase(Object value) {
+    if (value instanceof R(String s)) {
+      matchedRecord(value);
+    } else {
+      unmatched(value);
+    }
+    switch (value) {
+      case String s -> caseString(value);
+      case R(String s) -> caseRecord(value);
+      default -> unmatched(value);
+    }
+  }
+
+  record S(Object value) {}
+
+  void refutableRecordPattern(Object value) {
+    if (value instanceof S(String s)) {
+      matchedRecord(value);
+    } else {
+      unmatched(value);
+    }
+  }
 }

@@ -1,0 +1,29 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["Microsoft.DotNet.HotReload.Utils.Generator.Script.Json", "Change", false, "Change", "(System.String,System.String)", "", "Argument[0]", "Argument[this].Property[Microsoft.DotNet.HotReload.Utils.Generator.Script.Json.Change.Document]", "value", "dfc-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator.Script.Json", "Change", false, "Change", "(System.String,System.String)", "", "Argument[1]", "Argument[this].Property[Microsoft.DotNet.HotReload.Utils.Generator.Script.Json.Change.Update]", "value", "dfc-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator.Script.Json", "Parser", false, "Parser", "(System.String)", "", "Argument[0]", "Argument[this].Field[Microsoft.DotNet.HotReload.Utils.Generator.Script.Json.Parser.Path]", "value", "dfc-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator.Script.Json", "Script", false, "Script", "(System.String,Microsoft.DotNet.HotReload.Utils.Generator.Script.Json.Change[])", "", "Argument[0]", "Argument[this].Property[Microsoft.DotNet.HotReload.Utils.Generator.Script.Json.Script.Capabilities]", "value", "dfc-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator.Script.Json", "Script", false, "Script", "(System.String,Microsoft.DotNet.HotReload.Utils.Generator.Script.Json.Change[])", "", "Argument[1]", "Argument[this].Property[Microsoft.DotNet.HotReload.Utils.Generator.Script.Json.Script.Changes]", "value", "dfc-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["Microsoft.DotNet.HotReload.Utils.Generator.Script.Json", "Parser", "ReadAsync", "(System.IO.Stream,System.Threading.CancellationToken)", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator.Script.Json", "Parser", "ReadRawAsync", "(System.IO.Stream,System.Threading.CancellationToken)", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator.Script.Json", "ScriptCapabilitiesConverter", "get_HandleNull", "()", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

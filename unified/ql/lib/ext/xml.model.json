@@ -1,0 +1,24 @@
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/unified-all",
+        "extensible": "legacySinkModel"
+      },
+      "data": [
+        // namespace, type, subtypes, name, signature, ext, input, kind, provenance
+        // Foundation XMLDocument
+        ["", "XMLDocument", true, "init(contentsOf:options:)", "", "", "Argument[contentsOf:]", "xxe-xmldocument-xml", "manual"],
+        ["", "XMLDocument", true, "init(data:options:)", "", "", "Argument[data:]", "xxe-xmldocument-xml", "manual"],
+        ["", "XMLDocument", true, "init(xmlString:options:)", "", "", "Argument[xmlString:]", "xxe-xmldocument-xml", "manual"],
+        ["", "XMLDocument", true, "init(contentsOf:options:)", "", "", "Argument[options:]", "xxe-xmldocument-options", "manual"],
+        ["", "XMLDocument", true, "init(data:options:)", "", "", "Argument[options:]", "xxe-xmldocument-options", "manual"],
+        ["", "XMLDocument", true, "init(xmlString:options:)", "", "", "Argument[options:]", "xxe-xmldocument-options", "manual"],
+        // Foundation XMLParser
+        ["", "XMLParser", true, "init(contentsOf:)", "", "", "Argument[contentsOf:]", "xxe-xmlparser-xml", "manual"],
+        ["", "XMLParser", true, "init(data:)", "", "", "Argument[data:]", "xxe-xmlparser-xml", "manual"],
+        ["", "XMLParser", true, "init(stream:)", "", "", "Argument[stream:]", "xxe-xmlparser-xml", "manual"]
+      ]
+    }
+  ]
+}

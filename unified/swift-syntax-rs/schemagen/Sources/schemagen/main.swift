@@ -17,26 +17,30 @@ let varyingTokens = Token.allCases.compactMap { token -> String? in
 // elided by the adapter, so a collection child maps to its element kinds.
 func typeRefs(_ child: Child) -> [String] {
     switch child.kind {
-    case .node(let kind):
-        return [kind.rawValue]
-    case .nodeChoices(let choices, _):
-        return choices.flatMap { typeRefs($0) }
-    case .collection(let kind, _, _, _, _):
+    case .node(let kind), .collection(let kind, _, _, _, _):
         if let collection = SYNTAX_NODES.first(where: { $0.kind == kind })?.collectionNode {
-            let elements = collection.elementChoices.map { $0.rawValue }
+            let elements = collection.elementChoices.map { $0 == .token ? "_token" : $0.rawValue }
             return elements.isEmpty ? [kind.rawValue] : elements
         }
         return [kind.rawValue]
+    case .nodeChoices(let choices, _):
+        return choices.flatMap { typeRefs($0) }
     case .token:
         return ["_token"]
     }
 }
 
 func isMultiple(_ child: Child) -> Bool {
-    if case .collection = child.kind {
+    switch child.kind {
+    case .collection:
         return true
+    case .node(let kind):
+        return SYNTAX_NODES.first(where: { $0.kind == kind })?.collectionNode != nil
+    case .nodeChoices(let choices, _):
+        return choices.contains { isMultiple($0) }
+    case .token:
+        return false
     }
-    return false
 }
 
 var supertypes: [String: [String]] = [:]
@@ -82,7 +86,8 @@ for (kind, children) in named.sorted(by: { $0.0 < $1.0 }) {
         } else if child.isOptional {
             key += "?"
         }
-        let refs = typeRefs(child)
+        var seen = Set<String>()
+        let refs = typeRefs(child).filter { seen.insert($0).inserted }
         let value = refs.count == 1 ? refs[0] : "[" + refs.joined(separator: ", ") + "]"
         output += "    \(key): \(value)\n"
     }

@@ -68,10 +68,10 @@ rust_library(
             "indexmap",  # arm-unknown-linux-gnueabi
             "preserve_order",  # arm-unknown-linux-gnueabi
         ],
-        "@rules_rust//rust/platform:i686-pc-windows-msvc": [
-            "alloc",  # i686-pc-windows-msvc
-            "indexmap",  # i686-pc-windows-msvc
-            "preserve_order",  # i686-pc-windows-msvc
+        "@rules_rust//rust/platform:i686-apple-darwin": [
+            "alloc",  # i686-apple-darwin
+            "indexmap",  # i686-apple-darwin
+            "preserve_order",  # i686-apple-darwin
         ],
         "@rules_rust//rust/platform:i686-unknown-linux-gnu": [
             "alloc",  # i686-unknown-linux-gnu
@@ -82,6 +82,11 @@ rust_library(
             "alloc",  # loongarch64-unknown-linux-gnu
             "indexmap",  # loongarch64-unknown-linux-gnu
             "preserve_order",  # loongarch64-unknown-linux-gnu
+        ],
+        "@rules_rust//rust/platform:mips-unknown-linux-gnu": [
+            "alloc",  # mips-unknown-linux-gnu
+            "indexmap",  # mips-unknown-linux-gnu
+            "preserve_order",  # mips-unknown-linux-gnu
         ],
         "@rules_rust//rust/platform:powerpc-unknown-linux-gnu": [
             "alloc",  # powerpc-unknown-linux-gnu
@@ -97,6 +102,16 @@ rust_library(
             "alloc",  # s390x-unknown-linux-gnu
             "indexmap",  # s390x-unknown-linux-gnu
             "preserve_order",  # s390x-unknown-linux-gnu
+        ],
+        "@rules_rust//rust/platform:sparc64-unknown-netbsd": [
+            "alloc",  # sparc64-unknown-netbsd
+            "indexmap",  # sparc64-unknown-netbsd
+            "preserve_order",  # sparc64-unknown-netbsd
+        ],
+        "@rules_rust//rust/platform:sparc64-unknown-openbsd": [
+            "alloc",  # sparc64-unknown-openbsd
+            "indexmap",  # sparc64-unknown-openbsd
+            "preserve_order",  # sparc64-unknown-openbsd
         ],
         "@rules_rust//rust/platform:x86_64-apple-darwin": [
             "alloc",  # x86_64-apple-darwin
@@ -226,9 +241,9 @@ rust_library(
             "@vendor_rs__foldhash-0.2.0//:foldhash",  # arm-unknown-linux-gnueabi
             "@vendor_rs__indexmap-2.14.2//:indexmap",  # arm-unknown-linux-gnueabi
         ],
-        "@rules_rust//rust/platform:i686-pc-windows-msvc": [
-            "@vendor_rs__foldhash-0.2.0//:foldhash",  # i686-pc-windows-msvc
-            "@vendor_rs__indexmap-2.14.2//:indexmap",  # i686-pc-windows-msvc
+        "@rules_rust//rust/platform:i686-apple-darwin": [
+            "@vendor_rs__foldhash-0.2.0//:foldhash",  # i686-apple-darwin
+            "@vendor_rs__indexmap-2.14.2//:indexmap",  # i686-apple-darwin
         ],
         "@rules_rust//rust/platform:i686-unknown-linux-gnu": [
             "@vendor_rs__foldhash-0.2.0//:foldhash",  # i686-unknown-linux-gnu
@@ -237,6 +252,10 @@ rust_library(
         "@rules_rust//rust/platform:loongarch64-unknown-linux-gnu": [
             "@vendor_rs__foldhash-0.2.0//:foldhash",  # loongarch64-unknown-linux-gnu
             "@vendor_rs__indexmap-2.14.2//:indexmap",  # loongarch64-unknown-linux-gnu
+        ],
+        "@rules_rust//rust/platform:mips-unknown-linux-gnu": [
+            "@vendor_rs__foldhash-0.2.0//:foldhash",  # mips-unknown-linux-gnu
+            "@vendor_rs__indexmap-2.14.2//:indexmap",  # mips-unknown-linux-gnu
         ],
         "@rules_rust//rust/platform:powerpc-unknown-linux-gnu": [
             "@vendor_rs__foldhash-0.2.0//:foldhash",  # powerpc-unknown-linux-gnu
@@ -249,6 +268,14 @@ rust_library(
         "@rules_rust//rust/platform:s390x-unknown-linux-gnu": [
             "@vendor_rs__foldhash-0.2.0//:foldhash",  # s390x-unknown-linux-gnu
             "@vendor_rs__indexmap-2.14.2//:indexmap",  # s390x-unknown-linux-gnu
+        ],
+        "@rules_rust//rust/platform:sparc64-unknown-netbsd": [
+            "@vendor_rs__foldhash-0.2.0//:foldhash",  # sparc64-unknown-netbsd
+            "@vendor_rs__indexmap-2.14.2//:indexmap",  # sparc64-unknown-netbsd
+        ],
+        "@rules_rust//rust/platform:sparc64-unknown-openbsd": [
+            "@vendor_rs__foldhash-0.2.0//:foldhash",  # sparc64-unknown-openbsd
+            "@vendor_rs__indexmap-2.14.2//:indexmap",  # sparc64-unknown-openbsd
         ],
         "@rules_rust//rust/platform:x86_64-apple-darwin": [
             "@vendor_rs__foldhash-0.2.0//:foldhash",  # x86_64-apple-darwin
@@ -326,10 +353,10 @@ cargo_build_script(
             "indexmap",  # arm-unknown-linux-gnueabi
             "preserve_order",  # arm-unknown-linux-gnueabi
         ],
-        "@rules_rust//rust/platform:i686-pc-windows-msvc": [
-            "alloc",  # i686-pc-windows-msvc
-            "indexmap",  # i686-pc-windows-msvc
-            "preserve_order",  # i686-pc-windows-msvc
+        "@rules_rust//rust/platform:i686-apple-darwin": [
+            "alloc",  # i686-apple-darwin
+            "indexmap",  # i686-apple-darwin
+            "preserve_order",  # i686-apple-darwin
         ],
         "@rules_rust//rust/platform:i686-unknown-linux-gnu": [
             "alloc",  # i686-unknown-linux-gnu
@@ -340,6 +367,11 @@ cargo_build_script(
             "alloc",  # loongarch64-unknown-linux-gnu
             "indexmap",  # loongarch64-unknown-linux-gnu
             "preserve_order",  # loongarch64-unknown-linux-gnu
+        ],
+        "@rules_rust//rust/platform:mips-unknown-linux-gnu": [
+            "alloc",  # mips-unknown-linux-gnu
+            "indexmap",  # mips-unknown-linux-gnu
+            "preserve_order",  # mips-unknown-linux-gnu
         ],
         "@rules_rust//rust/platform:powerpc-unknown-linux-gnu": [
             "alloc",  # powerpc-unknown-linux-gnu
@@ -355,6 +387,16 @@ cargo_build_script(
             "alloc",  # s390x-unknown-linux-gnu
             "indexmap",  # s390x-unknown-linux-gnu
             "preserve_order",  # s390x-unknown-linux-gnu
+        ],
+        "@rules_rust//rust/platform:sparc64-unknown-netbsd": [
+            "alloc",  # sparc64-unknown-netbsd
+            "indexmap",  # sparc64-unknown-netbsd
+            "preserve_order",  # sparc64-unknown-netbsd
+        ],
+        "@rules_rust//rust/platform:sparc64-unknown-openbsd": [
+            "alloc",  # sparc64-unknown-openbsd
+            "indexmap",  # sparc64-unknown-openbsd
+            "preserve_order",  # sparc64-unknown-openbsd
         ],
         "@rules_rust//rust/platform:x86_64-apple-darwin": [
             "alloc",  # x86_64-apple-darwin

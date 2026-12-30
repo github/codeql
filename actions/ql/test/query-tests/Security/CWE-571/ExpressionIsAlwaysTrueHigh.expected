@@ -1,3 +1,6 @@
+| .github/workflows/event_actor_check.yml:13:13:13:65 | ${{ git ... t[bot]' | Expression always evaluates to true |
+| .github/workflows/event_actor_check.yml:22:13:22:73 | ${{ git ... d-user' | Expression always evaluates to true |
+| .github/workflows/event_actor_check.yml:25:13:25:72 | ${{ git ... d-user' | Expression always evaluates to true |
 | .github/workflows/test1.yml:15:13:19:13 | \| | Expression always evaluates to true |
 | .github/workflows/test1.yml:34:13:34:39 | ${{ 1 = ... == 2 }} | Expression always evaluates to true |
 | .github/workflows/test1.yml:45:13:48:24 | >  | Expression always evaluates to true |

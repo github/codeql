@@ -6,7 +6,7 @@ private import codeql.unified.internal.mad.LegacyMaD as LegacyMaD
 private import codeql.dataflow.internal.AccessPathSyntax as AccessPathSyntax
 
 module FlowSummaryInput implements InputSig<Location, DataFlowInput> {
-  class SummarizedCallableBase extends LegacyMaD::Selector {
+  class SummarizedCallableBase extends LegacyMaD::MemberSelector {
     SummarizedCallableBase() { LegacyMaD::normalizedSummaryModel(this, _, _, _, _) }
 
     Location getLocation() { none() }
@@ -32,9 +32,9 @@ module FlowSummaryInput implements InputSig<Location, DataFlowInput> {
 
   DataFlowInput::ReturnKind getStandardReturnValueKind() { result.isStandardReturnValue() }
 
-  string encodeParameterPosition(ParameterPosition pos) { result = pos.asModelOperand() }
+  string encodeParameterPosition(ParameterPosition pos) { result = pos.getModelOperand() }
 
-  string encodeArgumentPosition(ArgumentPosition pos) { result = pos.asModelOperand() }
+  string encodeArgumentPosition(ArgumentPosition pos) { result = pos.getModelOperand() }
 
   string encodeContent(ContentSet c, string arg) {
     result = "ArrayElement" and

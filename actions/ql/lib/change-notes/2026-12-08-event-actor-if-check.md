@@ -1,0 +1,4 @@
+---
+category: minorAnalysis
+---
+* Conditions in `if:` clauses that check `github.event.sender.login` against a `[bot]` account (such as `dependabot[bot]`) are no longer treated as protective actor checks, and `[bot]` matching for `github.actor`, `github.triggering_actor`, and `github.event.sender.login` is now case-insensitive. Checks on `github.event.pull_request.user.login` continue to be recognized for bot accounts. In addition, conditions referencing spoofable Git commit author names (`github.event.head_commit.author.name` and `github.event.commits.*.author.name`) are no longer classified as actor checks. Together, these changes may uncover additional alerts (or move alerts from medium to critical severity) where bot actor checks previously suppressed or downgraded results, and may shift always-true `if:` alerts on those patterns from `actions/if-expression-always-true/critical` to `actions/if-expression-always-true/high`.

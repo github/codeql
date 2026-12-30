@@ -11,7 +11,7 @@ void free(void *ptr);
 
 //// Test code /////
 
-void bad0(void) {
+static void bad0(void) {
 
     float *fptr = malloc(3); // $ Alert[cpp/allocation-too-small] // Too small
     double *dptr = malloc(5); // $ Alert[cpp/allocation-too-small] // Too small
@@ -19,7 +19,7 @@ void bad0(void) {
     free(dptr);
 }
 
-void good0(void) {
+static void good0(void) {
 
     float *fptr = malloc(4); // GOOD -- Correct size
     double *dptr = malloc(8); // GOOD -- Correct size
@@ -27,7 +27,7 @@ void good0(void) {
     free(dptr);
 }
 
-void bad1(void) {
+static void bad1(void) {
 
     float *fptr = malloc(sizeof(short)); // $ Alert[cpp/allocation-too-small] // Too small
     double *dptr = malloc(sizeof(float)); // $ Alert[cpp/allocation-too-small] // Too small
@@ -35,7 +35,7 @@ void bad1(void) {
     free(dptr);
 }
 
-void good1(void) {
+static void good1(void) {
 
     float *fptr = malloc(sizeof(float)); // GOOD -- Correct size
     double *dptr = malloc(sizeof(double)); // GOOD -- Correct size
@@ -64,7 +64,7 @@ void test_union() {
 void *MyMalloc1(size_t size) { return malloc(size); }
 void *MyMalloc2(size_t size);
 
-void customAllocatorTests()
+static void customAllocatorTests()
 {
     float *fptr1 = MyMalloc1(3); // $ MISSING: Alert[cpp/allocation-too-small] // Too small
     float *fptr2 = MyMalloc2(3); // $ MISSING: Alert[cpp/allocation-too-small] // Too small

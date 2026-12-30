@@ -7,11 +7,11 @@
 
 resolver = "2"
 members = [
-    "shared/extractor-common",
-    "shared/tree-sitter-extractor",
-    "shared/yeast",
-    "shared/yeast-macros",
-    "shared/yeast-schema",
+    "crates/extractor-common",
+    "crates/tree-sitter-extractor",
+    "crates/yeast",
+    "crates/yeast-macros",
+    "crates/yeast-schema",
     "python/extractor/yeast-python",
     "ruby/extractor",
     "unified/extractor",

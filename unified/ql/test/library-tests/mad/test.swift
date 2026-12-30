@@ -224,6 +224,10 @@ class SubscriptTest {
         get { "" }
         set {}
     }
+
+    subscript(i: Int, transform makeValue: () -> String) -> String {
+        makeValue()
+    }
 }
 
 class SubscriptTestSub: SubscriptTest {
@@ -238,6 +242,7 @@ class SubscriptTestSub: SubscriptTest {
 func testSubscripts(obj: SubscriptTest, string: String) {
     _ = obj[0]  // $ isSink=subscript-getter-sink
     obj[0] = string  // $ isSink=subscript-setter-sink
+    _ = obj[0] { "" }  // $ isSink=trailing-subscript-getter-sink
 }
 
 class OptionalTest {
@@ -281,6 +286,38 @@ func testOptionalParameters(obj: OptionalTest, string: String) {
     _ = OptionalInit(flag: true)  // not a sink: missing required argument
 }
 
+func testTrailingClosures(obj: TrailingClosureTest, string: String) {
+    obj.required(value: string) {}  // $ isSink=trailing-required-sink
+    obj.required(value: string, completion: {})  // $ isSink=trailing-required-sink
+    obj.required(value: string, {})  // not a sink: ordinary positional closure cannot supply a named parameter
+    obj.required(value: string)  // not a sink: missing required closure
+    obj.required(other: string) {}  // not a sink: wrong argument label
+    obj.required(value: string, extra: 0) {}  // not a sink: too many arguments
+    obj.required(completion: {}, value: string)  // not a sink: wrong argument order
+
+    obj.optional(value: string) {}  // $ isSink=trailing-optional-sink
+    obj.optional(value: string, flag: true) {}  // $ isSink=trailing-optional-sink
+    obj.optional(value: string, completion: {})  // $ isSink=trailing-optional-sink
+    obj.optional(value: string, flag: true)  // not a sink: missing required closure
+
+    obj.optionalClosure(value: string)  // $ isSink=trailing-optional-closure-sink
+    obj.optionalClosure(value: string) {}  // $ isSink=trailing-optional-closure-sink
+    obj.defaultedTail(value: string) {}  // $ isSink=trailing-defaulted-tail-sink
+
+    obj.positional(value: string) {}  // $ isSink=trailing-positional-sink
+    obj.positional(value: string, {})  // $ isSink=trailing-positional-sink
+
+    obj.multiple(value: string) {} second: {}  // $ isSink=trailing-multiple-sink
+    obj.multiple(value: string, first: {}, second: {})  // $ isSink=trailing-multiple-sink
+    obj.multiple(value: string) {} other: {}  // not a sink: additional trailing closure has the wrong label
+    obj.multiple(value: string) {}  // not a sink: missing second closure
+
+    _ = TrailingClosureInit(value: string) {}  // $ isSink=trailing-init-sink
+    _ = TrailingClosureInit.init(value: string) {}  // $ isSink=trailing-init-sink
+    _ = TrailingClosureInit(value: string, completion: {})  // $ isSink=trailing-init-sink
+    _ = TrailingClosureInit(value: string, {})  // not a sink: ordinary positional closure cannot supply a named parameter
+}
+
 // `StaticTest` is not declared in the test codebase; it is only known from the models.
 func testStaticAndInstanceMethods(obj: StaticTest, string: String) {
     obj.instanceSink(string)  // $ isSink=instance-sink
@@ -293,7 +330,7 @@ func testStaticAndInstanceMethods(obj: StaticTest, string: String) {
 
 func testStaticAndInstanceProperties(obj: StaticTest) {
     _ = obj.instanceProp  // $ isSource=instance-prop-source
-    _ = StaticTest.staticProp  // $ MISSING: isSource=static-prop-source // the base is not yet inferred to have the meta type `StaticTest.Type`
+    _ = StaticTest.staticProp  // $ isSource=static-prop-source
 
     _ = StaticTest.instanceProp  // not a source: instance property accessed on the type
     _ = obj.staticProp  // not a source: static property accessed on an instance
@@ -349,4 +386,66 @@ func testTypeAliases(string: String, process: ProcessSubclassViaAlias) {
     _ = ModelOnlyInit(value: string)  // $ isSink=model-only-init-sink
     _ = ModelOnlyInitAlias(value: string)  // $ isSink=model-only-init-sink
     _ = ModelOnlyInitAlias.init(value: string)  // $ isSink=model-only-init-sink
+}
+
+class StaticTestSub: StaticTest {
+    func testInstanceContext(string: String) {
+        _ = instanceProp  // $ isSource=instance-prop-source
+        instanceSink(string)  // $ isSink=instance-sink
+    }
+
+    static func testStaticContext(string: String) {
+        _ = staticProp  // $ isSource=static-prop-source
+        staticSink(string)  // $ isSink=static-sink
+        _ = self.staticProp  // $ isSource=static-prop-source
+        _ = instanceProp  // not a source: instance property accessed in a static context
+        _ = self.instanceProp  // not a source: instance property accessed in a static context
+    }
+}
+
+extension StaticTest {
+    func testInstanceContextInExtension(string: String) {
+        _ = instanceProp  // $ isSource=instance-prop-source
+        instanceSink(string)  // $ isSink=instance-sink
+    }
+
+    static func testStaticContextInExtension(string: String) {
+        _ = staticProp  // $ isSource=static-prop-source
+        staticSink(string)  // $ isSink=static-sink
+        _ = self.staticProp  // $ isSource=static-prop-source
+        _ = instanceProp  // not a source: instance property accessed in a static context
+    }
+}
+
+// `DeclaredOuter` is declared in the database, but `DeclaredOuter.ModelInner` is only known from the models.
+class DeclaredOuter {}
+
+func testNestedInDeclaredType(obj: DeclaredOuter.ModelInner) {
+    _ = obj.innerProp  // $ isSource=nested-in-declared-source
+}
+
+extension DeclaredOuter {
+    func testNestedInDeclaredTypeInExtension(obj: ModelInner) {
+        _ = obj.innerProp  // $ isSource=nested-in-declared-source
+    }
+}
+
+class DeclaredOuterSub: DeclaredOuter {
+    func testNestedInDeclaredTypeInSubclass(obj: ModelInner) {
+        _ = obj.innerProp  // $ isSource=nested-in-declared-source
+    }
+}
+
+// `DeclaredModelTest` is declared in the database, but `modelProp` is only known from the models.
+class DeclaredModelTest {
+    func testModelOnlyMemberInClass() {
+        _ = modelProp  // $ isSource=declared-model-prop-source
+    }
+}
+
+func testStaticPropertiesOnSubclass(obj: StaticTestSub) {
+    _ = StaticTestSub.staticProp  // $ isSource=static-prop-source
+    _ = obj.instanceProp  // $ isSource=instance-prop-source
+    _ = StaticTestSub.instanceProp  // not a source: instance property accessed on the type
+    _ = obj.staticProp  // not a source: static property accessed on an instance
 }

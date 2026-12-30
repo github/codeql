@@ -1,0 +1,26 @@
+name: Event Actor ControlCheck Classification
+
+on:
+  push:
+  pull_request_target:
+
+jobs:
+  if-tests:
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Bot sender check (not a ControlCheck)
+        if: ${{ github.event.sender.login }} == 'dependabot[bot]'
+        run: echo "bot sender"
+      - name: Human sender check (ControlCheck)
+        if: ${{ github.event.sender.login }} == 'trusted-user'
+        run: echo "human sender"
+      - name: Bot PR author check (ControlCheck)
+        if: ${{ github.event.pull_request.user.login }} == 'dependabot[bot]'
+        run: echo "bot pr author"
+      - name: Git head_commit author name (not a ControlCheck)
+        if: ${{ github.event.head_commit.author.name }} == 'trusted-user'
+        run: echo "head commit author"
+      - name: Git commits author name (not a ControlCheck)
+        if: ${{ github.event.commits[0].author.name }} == 'trusted-user'
+        run: echo "commits author"

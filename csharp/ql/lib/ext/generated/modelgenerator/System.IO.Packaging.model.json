@@ -7,7 +7,7 @@
         "extensible": "summaryModel"
       },
       "data": [
-        ["System.IO.Packaging", "PackUriHelper", false, "GetNormalizedPartUri", "(System.Uri)", "", "Argument[0]", "ReturnValue", "taint", "df-generated"],
+        ["System.IO.Packaging", "PackUriHelper", false, "GetNormalizedPartUri", "(System.Uri)", "", "Argument[0]", "ReturnValue", "value", "df-generated"],
         ["System.IO.Packaging", "Package", false, "CreatePart", "(System.Uri,System.String)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
         ["System.IO.Packaging", "Package", false, "CreatePart", "(System.Uri,System.String)", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
         ["System.IO.Packaging", "Package", false, "CreatePart", "(System.Uri,System.String,System.IO.Packaging.CompressionOption)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
@@ -26,6 +26,7 @@
         ["System.IO.Packaging", "Package", false, "Open", "(System.IO.Stream)", "", "Argument[0]", "ReturnValue", "taint", "df-generated"],
         ["System.IO.Packaging", "Package", false, "Open", "(System.IO.Stream,System.IO.FileMode)", "", "Argument[0]", "ReturnValue", "taint", "df-generated"],
         ["System.IO.Packaging", "Package", false, "Open", "(System.IO.Stream,System.IO.FileMode,System.IO.FileAccess)", "", "Argument[0]", "ReturnValue", "taint", "df-generated"],
+        ["System.IO.Packaging", "Package", false, "get_PackageProperties", "()", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
         ["System.IO.Packaging", "Package", true, "CreatePartCore", "(System.Uri,System.String,System.IO.Packaging.CompressionOption)", "", "Argument[this]", "ReturnValue", "taint", "df-generated"],
         ["System.IO.Packaging", "Package", true, "DeletePartCore", "(System.Uri)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
         ["System.IO.Packaging", "PackagePart", false, "CreateRelationship", "(System.Uri,System.IO.Packaging.TargetMode,System.String)", "", "Argument[0]", "ReturnValue.SyntheticField[System.IO.Packaging.PackageRelationship._targetUri]", "value", "dfc-generated"],
@@ -96,7 +97,6 @@
         ["System.IO.Packaging", "Package", "PartExists", "(System.Uri)", "summary", "df-generated"],
         ["System.IO.Packaging", "Package", "RelationshipExists", "(System.String)", "summary", "df-generated"],
         ["System.IO.Packaging", "Package", "get_FileOpenAccess", "()", "summary", "df-generated"],
-        ["System.IO.Packaging", "Package", "get_PackageProperties", "()", "summary", "df-generated"],
         ["System.IO.Packaging", "PackagePart", "DeleteRelationship", "(System.String)", "summary", "df-generated"],
         ["System.IO.Packaging", "PackagePart", "GetContentTypeCore", "()", "summary", "df-generated"],
         ["System.IO.Packaging", "PackagePart", "GetRelationship", "(System.String)", "summary", "df-generated"],

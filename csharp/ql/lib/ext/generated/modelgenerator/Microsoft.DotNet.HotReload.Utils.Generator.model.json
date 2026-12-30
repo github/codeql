@@ -1,0 +1,65 @@
+// THIS FILE IS AN AUTO-GENERATED MODELS AS DATA FILE. DO NOT EDIT.
+{
+  "extensions": [
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "summaryModel"
+      },
+      "data": [
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "Config", false, "Config", "(Microsoft.DotNet.HotReload.Utils.Generator.Config+ConfigBuilder)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "Config", false, "get_LiveCodingWatchDir", "()", "", "Argument[this].Property[Microsoft.DotNet.HotReload.Utils.Generator.Config.ProjectPath]", "ReturnValue", "taint", "dfc-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "Delta", false, "Delta", "(Microsoft.DotNet.HotReload.Utils.Generator.Plan.Change<Microsoft.CodeAnalysis.DocumentId,System.String>)", "", "Argument[0]", "Argument[this].Property[Microsoft.DotNet.HotReload.Utils.Generator.Delta.Change]", "value", "dfc-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "DeltaNaming", false, "DeltaNaming", "(System.String,System.Int32)", "", "Argument[0]", "Argument[this].SyntheticField[Microsoft.DotNet.HotReload.Utils.Generator.DeltaNaming._baseAssemblyPath]", "value", "dfc-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "DeltaNaming", false, "Next", "()", "", "Argument[this].SyntheticField[Microsoft.DotNet.HotReload.Utils.Generator.DeltaNaming._baseAssemblyPath]", "ReturnValue.SyntheticField[Microsoft.DotNet.HotReload.Utils.Generator.DeltaNaming._baseAssemblyPath]", "value", "dfc-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "DeltaNaming", false, "get_Dil", "()", "", "Argument[this].SyntheticField[Microsoft.DotNet.HotReload.Utils.Generator.DeltaNaming._baseAssemblyPath]", "ReturnValue", "taint", "dfc-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "DeltaNaming", false, "get_Dmeta", "()", "", "Argument[this].SyntheticField[Microsoft.DotNet.HotReload.Utils.Generator.DeltaNaming._baseAssemblyPath]", "ReturnValue", "taint", "dfc-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "DeltaNaming", false, "get_Dpdb", "()", "", "Argument[this].SyntheticField[Microsoft.DotNet.HotReload.Utils.Generator.DeltaNaming._baseAssemblyPath]", "ReturnValue", "taint", "dfc-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "DeltaNaming", false, "get_UpdateHandlerInfo", "()", "", "Argument[this].SyntheticField[Microsoft.DotNet.HotReload.Utils.Generator.DeltaNaming._baseAssemblyPath]", "ReturnValue", "taint", "dfc-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "DeltaOutputStreams", false, "DeltaOutputStreams", "(System.IO.Stream,System.IO.Stream,System.IO.Stream,System.IO.Stream)", "", "Argument[0]", "Argument[this].Property[Microsoft.DotNet.HotReload.Utils.Generator.DeltaOutputStreams.MetaStream]", "value", "dfc-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "DeltaOutputStreams", false, "DeltaOutputStreams", "(System.IO.Stream,System.IO.Stream,System.IO.Stream,System.IO.Stream)", "", "Argument[1]", "Argument[this].Property[Microsoft.DotNet.HotReload.Utils.Generator.DeltaOutputStreams.IlStream]", "value", "dfc-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "DeltaOutputStreams", false, "DeltaOutputStreams", "(System.IO.Stream,System.IO.Stream,System.IO.Stream,System.IO.Stream)", "", "Argument[2]", "Argument[this].Property[Microsoft.DotNet.HotReload.Utils.Generator.DeltaOutputStreams.PdbStream]", "value", "dfc-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "DeltaOutputStreams", false, "DeltaOutputStreams", "(System.IO.Stream,System.IO.Stream,System.IO.Stream,System.IO.Stream)", "", "Argument[3]", "Argument[this].Property[Microsoft.DotNet.HotReload.Utils.Generator.DeltaOutputStreams.UpdateHandlerInfoStream]", "value", "dfc-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "DocResolver", false, "DocResolver", "(Microsoft.CodeAnalysis.Project)", "", "Argument[0]", "Argument[this].SyntheticField[Microsoft.DotNet.HotReload.Utils.Generator.DocResolver.project]", "value", "dfc-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "DocResolver", false, "get_Project", "()", "", "Argument[this].SyntheticField[Microsoft.DotNet.HotReload.Utils.Generator.DocResolver.project]", "ReturnValue", "value", "dfc-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "Runner", false, "Run", "(System.Threading.CancellationToken)", "", "Argument[0]", "Argument[this]", "taint", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "Runner", false, "Runner", "(Microsoft.DotNet.HotReload.Utils.Generator.Config)", "", "Argument[0]", "Argument[this].Field[Microsoft.DotNet.HotReload.Utils.Generator.Runner.config]", "value", "dfc-generated"]
+      ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "Config+ConfigBuilder", "Bake", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "Config", "Builder", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "Config", "get_EditAndContinueCapabilities", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "Config", "get_Live", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "Config", "get_LiveCodingWatchPattern", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "Config", "get_NoWarnUnknownCapabilities", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "Config", "get_OutputSummaryPath", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "Config", "get_ProjectPath", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "Config", "get_Properties", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "Config", "get_ScriptPath", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "Delta", "op_Equality", "(Microsoft.DotNet.HotReload.Utils.Generator.Delta,Microsoft.DotNet.HotReload.Utils.Generator.Delta)", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "Delta", "op_Inequality", "(Microsoft.DotNet.HotReload.Utils.Generator.Delta,Microsoft.DotNet.HotReload.Utils.Generator.Delta)", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "DeltaNaming", "get_Rev", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "DeltaOutputStreams", "Dispose", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "DiffyException", "DiffyException", "(System.Int32)", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "DiffyException", "DiffyException", "(System.String,System.Exception,System.Int32)", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "DiffyException", "DiffyException", "(System.String,System.Int32)", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "DiffyException", "get_ExitStatus", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "DocResolver", "TryResolveDocumentId", "(System.String,Microsoft.CodeAnalysis.DocumentId)", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "EditAndContinueCapabilitiesParser", "Tokenize", "(System.Collections.Generic.IEnumerable<System.String>)", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "EditAndContinueCapabilitiesParser", "Tokenize", "(System.String)", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "Runner", "DefaultCapabilities", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "Runner", "Make", "(Microsoft.DotNet.HotReload.Utils.Generator.Config)", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "Runner", "PrepareCapabilities", "()", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "Runner", "PrepareCapabilitiesCore", "(Microsoft.DotNet.HotReload.Utils.Generator.EnC.EditAndContinueCapabilities)", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "Runner", "PrepareToRun", "(System.Threading.CancellationToken)", "summary", "df-generated"],
+        ["Microsoft.DotNet.HotReload.Utils.Generator", "UpdateHandlerInfo", "UpdateHandlerInfo", "(System.Collections.Immutable.ImmutableArray<System.Int32>)", "summary", "df-generated"]
+      ]
+    }
+  ]
+}

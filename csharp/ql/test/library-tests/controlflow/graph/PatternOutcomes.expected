@@ -1,0 +1,36 @@
+negationBranches
+| Negations.cs:8:18:8:31 | "double-match" | true |
+| Negations.cs:10:18:10:35 | "double-non-match" | false |
+| Negations.cs:11:14:11:27 | "double-after" | true |
+| Negations.cs:17:18:17:39 | "double-discard-match" | true |
+| Negations.cs:19:18:19:43 | "double-discard-non-match" | false |
+| Negations.cs:20:14:20:35 | "double-discard-after" | true |
+| Negations.cs:26:18:26:34 | "quadruple-match" | true |
+| Negations.cs:28:18:28:38 | "quadruple-non-match" | false |
+| Negations.cs:29:14:29:30 | "quadruple-after" | true |
+| Negations.cs:35:18:35:34 | "refutable-match" | true |
+| Negations.cs:37:18:37:38 | "refutable-non-match" | true |
+| Negations.cs:38:14:38:30 | "refutable-after" | true |
+| Negations.cs:44:18:44:36 | "disjunction-match" | true |
+| Negations.cs:46:18:46:40 | "disjunction-non-match" | true |
+| Negations.cs:47:14:47:32 | "disjunction-after" | true |
+negationOutcomes
+| Negations.cs:7:22:7:38 | not ... | true | false |
+| Negations.cs:7:27:7:37 | not ... | false | true |
+| Negations.cs:16:22:16:34 | not ... | true | false |
+| Negations.cs:16:27:16:33 | not ... | false | true |
+| Negations.cs:25:22:25:50 | not ... | true | false |
+| Negations.cs:25:27:25:49 | not ... | false | true |
+| Negations.cs:25:32:25:48 | not ... | true | false |
+| Negations.cs:25:37:25:47 | not ... | false | true |
+| Negations.cs:34:22:34:36 | not ... | true | true |
+| Negations.cs:34:27:34:35 | not ... | true | true |
+| Negations.cs:43:22:43:46 | not ... | true | true |
+| Negations.cs:43:27:43:45 | not ... | true | true |
+sliceOutcomes
+| Slices.cs:3:51:3:52 | .. | false | false | true | false | false |
+| Slices.cs:5:54:5:64 | .. | true | false | true | false | false |
+| Slices.cs:7:54:7:57 | .. | true | false | true | false | false |
+| Slices.cs:9:55:9:70 | .. | true | false | true | true | true |
+| Slices.cs:11:51:11:56 | .. | true | false | true | true | true |
+| Slices.cs:13:58:13:67 | .. | true | false | true | true | true |

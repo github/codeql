@@ -12,7 +12,6 @@ import org.jetbrains.kotlin.ir.builders.declarations.buildClass
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrTypeParameter
 import org.jetbrains.kotlin.ir.declarations.IrTypeParametersContainer
-import org.jetbrains.kotlin.ir.declarations.impl.IrExternalPackageFragmentImpl
 import org.jetbrains.kotlin.ir.declarations.impl.IrFactoryImpl
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
 import org.jetbrains.kotlin.ir.expressions.impl.*
@@ -177,7 +176,7 @@ object RawTypeAnnotation {
     val annotationConstructor: IrConstructorCall by lazy {
         val irInternalPackage = FqName("kotlin.internal.ir")
         val parent =
-            IrExternalPackageFragmentImpl(
+            createExternalPackageFragment(
                 DescriptorlessExternalPackageFragmentSymbol(),
                 irInternalPackage
             )

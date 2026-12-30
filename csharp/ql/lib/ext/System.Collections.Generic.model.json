@@ -88,6 +88,33 @@
         ["System.Collections.Generic", "Stack<T>", false, "Peek", "()", "", "Argument[this].Element", "ReturnValue", "value", "manual"],
         ["System.Collections.Generic", "Stack<T>", false, "Pop", "()", "", "Argument[this].Element", "ReturnValue", "value", "manual"]
       ]
+    },
+    {
+      "addsTo": {
+        "pack": "codeql/csharp-all",
+        "extensible": "neutralModel"
+      },
+      "data": [
+        ["System.Collections.Generic", "ICollection<T>", "Contains", "(T)", "summary", "manual"],
+        ["System.Collections.Generic", "ICollection<T>", "Remove", "(T)", "summary", "manual"],
+        ["System.Collections.Generic", "IComparer<T>", "Compare", "(T,T)", "summary", "manual"],
+        ["System.Collections.Generic", "IEqualityComparer<T>", "Equals", "(T,T)", "summary", "manual"],
+        ["System.Collections.Generic", "IEqualityComparer<T>", "GetHashCode", "(T)", "summary", "manual"],
+        ["System.Collections.Generic", "IReadOnlySet<T>", "Contains", "(T)", "summary", "manual"],
+        ["System.Collections.Generic", "IReadOnlySet<T>", "IsProperSubsetOf", "(System.Collections.Generic.IEnumerable<T>)", "summary", "manual"],
+        ["System.Collections.Generic", "IReadOnlySet<T>", "IsProperSupersetOf", "(System.Collections.Generic.IEnumerable<T>)", "summary", "manual"],
+        ["System.Collections.Generic", "IReadOnlySet<T>", "IsSubsetOf", "(System.Collections.Generic.IEnumerable<T>)", "summary", "manual"],
+        ["System.Collections.Generic", "IReadOnlySet<T>", "IsSupersetOf", "(System.Collections.Generic.IEnumerable<T>)", "summary", "manual"],
+        ["System.Collections.Generic", "IReadOnlySet<T>", "Overlaps", "(System.Collections.Generic.IEnumerable<T>)", "summary", "manual"],
+        ["System.Collections.Generic", "IReadOnlySet<T>", "SetEquals", "(System.Collections.Generic.IEnumerable<T>)", "summary", "manual"],
+        ["System.Collections.Generic", "ISet<T>", "ExceptWith", "(System.Collections.Generic.IEnumerable<T>)", "summary", "manual"],
+        ["System.Collections.Generic", "ISet<T>", "IsProperSubsetOf", "(System.Collections.Generic.IEnumerable<T>)", "summary", "manual"],
+        ["System.Collections.Generic", "ISet<T>", "IsProperSupersetOf", "(System.Collections.Generic.IEnumerable<T>)", "summary", "manual"],
+        ["System.Collections.Generic", "ISet<T>", "IsSubsetOf", "(System.Collections.Generic.IEnumerable<T>)", "summary", "manual"],
+        ["System.Collections.Generic", "ISet<T>", "IsSupersetOf", "(System.Collections.Generic.IEnumerable<T>)", "summary", "manual"],
+        ["System.Collections.Generic", "ISet<T>", "Overlaps", "(System.Collections.Generic.IEnumerable<T>)", "summary", "manual"],
+        ["System.Collections.Generic", "ISet<T>", "SetEquals", "(System.Collections.Generic.IEnumerable<T>)", "summary", "manual"]
+      ]
     }
   ]
 }

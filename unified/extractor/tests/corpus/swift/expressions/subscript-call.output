@@ -106,7 +106,10 @@ top_level source="⟨body⟩"
               member_name_node: identifier "subscript" source="["
           argument:
             argument source="⟨value⟩"
-              value: int_literal "0" source="0"
+              value:
+                int_literal source="⟨raw_text⟩"
+                  raw_text: String "0" source="0"
+                  value: String "0" source=""
         call_expr source="⟨callee⟩⟨argument⟩] ⟨argument⟩ ⟨argument⟩ ⟨argument⟩"
           callee:
             member_access_expr source="⟨base⟩⟨member_name_node⟩"
@@ -114,8 +117,12 @@ top_level source="⟨body⟩"
               member_name_node: identifier "subscript" source="["
           argument:
             argument source="⟨value⟩"
-              value: int_literal "0" source="0"
+              value:
+                int_literal source="⟨raw_text⟩"
+                  raw_text: String "0" source="0"
+                  value: String "0" source=""
             argument source="⟨value⟩"
+              modifier: modifier "trailing_closure" source=""
               value:
                 function_expr source="{\n  ⟨body⟩\n}"
                   body:
@@ -124,6 +131,7 @@ top_level source="⟨body⟩"
                         call_expr source="⟨callee⟩()"
                           callee: identifier "first" source="first"
             argument source="⟨name_node⟩: ⟨value⟩"
+              modifier: modifier "trailing_closure" source=""
               name_node: identifier "completion" source="completion"
               value:
                 function_expr source="{\n  ⟨body⟩\n}"
@@ -133,6 +141,7 @@ top_level source="⟨body⟩"
                         call_expr source="⟨callee⟩()"
                           callee: identifier "second" source="second"
             argument source="⟨name_node⟩: ⟨value⟩"
+              modifier: modifier "trailing_closure" source=""
               name_node: identifier "failure" source="failure"
               value:
                 function_expr source="{\n  ⟨body⟩\n}"

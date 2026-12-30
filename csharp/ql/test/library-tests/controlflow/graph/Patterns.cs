@@ -33,7 +33,7 @@ class Patterns
             case var v2:
                 break;
             default:
-                Console.WriteLine("Something else");
+                Console.WriteLine("Something else"); // dead code
                 break;
         }
 

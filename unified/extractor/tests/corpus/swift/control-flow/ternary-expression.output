@@ -59,9 +59,18 @@ top_level source="⟨body⟩"
                 binary_expr source="⟨left⟩ ⟨operator⟩ ⟨right⟩"
                   left: identifier "x" source="x"
                   operator: infix_operator ">" source=">"
-                  right: int_literal "0" source="0"
-              then: int_literal "1" source="1"
+                  right:
+                    int_literal source="⟨raw_text⟩"
+                      raw_text: String "0" source="0"
+                      value: String "0" source=""
+              then:
+                int_literal source="⟨raw_text⟩"
+                  raw_text: String "1" source="1"
+                  value: String "1" source=""
               else:
                 unary_expr source="⟨operator⟩⟨operand⟩"
-                  operand: int_literal "1" source="1"
+                  operand:
+                    int_literal source="⟨raw_text⟩"
+                      raw_text: String "1" source="1"
+                      value: String "1" source=""
                   operator: prefix_operator "-" source="-"

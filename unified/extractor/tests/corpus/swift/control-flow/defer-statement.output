@@ -92,9 +92,15 @@ top_level source="⟨body⟩"
                           callee: identifier "print" source="print"
                           argument:
                             argument source="⟨value⟩"
-                              value: string_literal "\"cleanup\"" source="\"cleanup\""
+                              value:
+                                string_literal source="⟨raw_text⟩"
+                                  raw_text: String "\"cleanup\"" source="\"cleanup\""
+                                  value: String "cleanup" source=""
                 call_expr source="⟨callee⟩(⟨argument⟩)"
                   callee: identifier "print" source="print"
                   argument:
                     argument source="⟨value⟩"
-                      value: string_literal "\"work\"" source="\"work\""
+                      value:
+                        string_literal source="⟨raw_text⟩"
+                          raw_text: String "\"work\"" source="\"work\""
+                          value: String "work" source=""

@@ -1,4 +1,4 @@
-#![feature(box_patterns)]
+#![feature(box_patterns, never_type)]
 mod field_access {
     #[derive(Debug)]
     struct S;
@@ -2889,4 +2889,10 @@ fn main() {
     if_expr::f(true); // $ target=f
     local_function::f(); // $ target=f
     empty_array(); // $ target=empty_array
+}
+
+type Never = !;
+
+fn test_alias_to_never(value: Never) -> i32 {
+    match value {}
 }
