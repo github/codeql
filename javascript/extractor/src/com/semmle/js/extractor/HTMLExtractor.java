@@ -62,20 +62,7 @@ public class HTMLExtractor implements IExtractor {
           String source = content.toString();
           boolean isTypeScript = isTypeScriptTag(elt);
 
-          /*
-           * Script blocks in XHTML files may wrap (parts of) their code inside CDATA
-           * sections. We need to unwrap them in order not to confuse the JavaScript
-           * parser.
-           *
-           * Note that CDATA sections do not nest, so they can be detected by a regular
-           * expression.
-           *
-           * In order to preserve position information, we replace the CDATA section
-           * markers with an equivalent number of whitespace characters. This will yield
-           * surprising results for CDATA sections inside string literals, but those are
-           * likely to be rare.
-           */
-          source = source.replace("<![CDATA[", "         ").replace("]]>", "   ");
+          source = unwrapCdataSections(source);
           if (!source.trim().isEmpty()) {
             extractSnippet(
                 TopLevelKind.INLINE_SCRIPT,
@@ -173,6 +160,25 @@ public class HTMLExtractor implements IExtractor {
       }
       return true;
     }
+  }
+
+  /**
+   * Blank paired CDATA markers in XHTML scripts without changing source positions.
+   * A standalone "]]>" can be part of JavaScript or TypeScript, as in a[b[0]]>0.
+   */
+  private static String unwrapCdataSections(String source) {
+    int start = source.indexOf("<![CDATA[");
+    if (start < 0) return source;
+
+    StringBuilder result = new StringBuilder(source);
+    while (start >= 0) {
+      int end = source.indexOf("]]>", start + 9);
+      if (end < 0) break;
+      result.replace(start, start + 9, "         ");
+      result.replace(end, end + 3, "   ");
+      start = source.indexOf("<![CDATA[", end + 3);
+    }
+    return result.toString();
   }
 
   private boolean isAngularTemplateAttributeName(String name) {
