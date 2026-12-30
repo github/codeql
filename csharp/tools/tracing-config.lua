@@ -46,6 +46,7 @@ function RegisterExtractorPack(id)
         -- otherwise we do nothing.
         local match = false
         local testMatch = false
+        local runMatch = false
         local dotnetRunNeedsSeparator = false;
         local dotnetRunInjectionIndex = nil;
         -- A flag indicating whether we are in a position where we expect a sub-command such as `build`.
@@ -83,6 +84,7 @@ function RegisterExtractorPack(id)
                         -- for `dotnet run`, we need to make sure that `-p:UseSharedCompilation=false` is
                         -- not passed in as an argument to the program that is run
                         match = true
+                        runMatch = true
                         dotnetRunNeedsSeparator = true
                         dotnetRunInjectionIndex = i + 1
                     end
@@ -108,8 +110,9 @@ function RegisterExtractorPack(id)
                 break
             end
             -- if we see an option to `dotnet run` (e.g., `--project`), inject just prior
-            -- to the last option
-            if string.sub(arg, 1, 1) == '-' then
+            -- to the last option. Other commands, such as `dotnet test`, get the flags appended,
+            -- as their last option may be the value of a preceding option.
+            if runMatch and string.sub(arg, 1, 1) == '-' then
                 dotnetRunNeedsSeparator = false
                 dotnetRunInjectionIndex = i
             end
