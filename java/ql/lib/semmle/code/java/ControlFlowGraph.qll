@@ -750,8 +750,12 @@ private predicate conditionNode(
   )
 }
 
-/** A control-flow node that branches based on a boolean condition. */
-class ConditionNode extends ControlFlowNode {
+/**
+ * DEPRECATED: Use `Guard` from `semmle.code.java.controlflow.Guards` and its member predicates instead.
+ *
+ * A control-flow node that branches based on a boolean condition.
+ */
+deprecated class ConditionNode extends ControlFlowNode {
   ConditionNode() { conditionNode(this, _, _, _) }
 
   /** Gets a true- or false-successor of the `ConditionNode`. */
