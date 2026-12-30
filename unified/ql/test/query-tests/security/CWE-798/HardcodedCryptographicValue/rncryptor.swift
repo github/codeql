@@ -49,7 +49,7 @@ class RNEncryptor : RNCryptor
 func getARandomString() -> String {
 	// The charset flows through randomElement(), map and String into the salt,
 	// but the resulting salt is random, not hard-coded.
-	let charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890" // $ SPURIOUS: Source
+	let charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890"
 	return String("................".map{_ in charset.randomElement()!})
 }
 
@@ -65,39 +65,39 @@ func testSalts(myPassword: String) {
 	let myConstantSalt1 = Data("abcdef123456") // $ Source
 	let myConstantSalt2 = Data(0) // $ Source
 
-	let _ = myEncryptor.key(forPassword: myPassword, salt: myRandomSalt1, settings: myKeyDerivationSettings) // $ SPURIOUS: Alert
+	let _ = myEncryptor.key(forPassword: myPassword, salt: myRandomSalt1, settings: myKeyDerivationSettings)
 	let _ = myEncryptor.key(forPassword: myPassword, salt: myConstantSalt1, settings: myKeyDerivationSettings) // $ Alert
-	let _ = myEncryptor.keyForPassword(myPassword, salt: myRandomSalt2, settings: myKeyDerivationSettings) // $ SPURIOUS: Alert
+	let _ = myEncryptor.keyForPassword(myPassword, salt: myRandomSalt2, settings: myKeyDerivationSettings)
 	let _ = myEncryptor.keyForPassword(myPassword, salt: myConstantSalt2, settings: myKeyDerivationSettings) // $ Alert
 
-	let _ = RNEncryptor(settings: kRNCryptorAES256Settings, password: myPassword, iv: myIV, encryptionSalt: myRandomSalt1, hmacSalt: myRandomSalt2, handler: myHandler) // $ SPURIOUS: Alert
+	let _ = RNEncryptor(settings: kRNCryptorAES256Settings, password: myPassword, iv: myIV, encryptionSalt: myRandomSalt1, hmacSalt: myRandomSalt2, handler: myHandler)
 	let _ = RNEncryptor(settings: kRNCryptorAES256Settings, password: myPassword, iv: myIV,
 		encryptionSalt: myConstantSalt1, // $ Alert
-		hmacSalt: myRandomSalt2, handler: myHandler) // $ SPURIOUS: Alert
+		hmacSalt: myRandomSalt2, handler: myHandler)
 	let _ = RNEncryptor(settings: kRNCryptorAES256Settings, password: myPassword, iv: myIV,
-		encryptionSalt: myRandomSalt1, // $ SPURIOUS: Alert
+		encryptionSalt: myRandomSalt1,
 		hmacSalt: myConstantSalt2, handler: myHandler) // $ Alert
-	let _ = RNEncryptor(settings: kRNCryptorAES256Settings, password: myPassword, IV: myIV, encryptionSalt: myRandomSalt1, HMACSalt: myRandomSalt2, handler: myHandler) // $ SPURIOUS: Alert
+	let _ = RNEncryptor(settings: kRNCryptorAES256Settings, password: myPassword, IV: myIV, encryptionSalt: myRandomSalt1, HMACSalt: myRandomSalt2, handler: myHandler)
 	let _ = RNEncryptor(settings: kRNCryptorAES256Settings, password: myPassword, IV: myIV,
 		encryptionSalt: myConstantSalt1, // $ Alert
-		HMACSalt: myRandomSalt2, handler: myHandler) // $ SPURIOUS: Alert
+		HMACSalt: myRandomSalt2, handler: myHandler)
 	let _ = RNEncryptor(settings: kRNCryptorAES256Settings, password: myPassword, IV: myIV,
-		encryptionSalt: myRandomSalt1, // $ SPURIOUS: Alert
+		encryptionSalt: myRandomSalt1,
 		HMACSalt: myConstantSalt2, handler: myHandler) // $ Alert
 
-	let _ = try? myEncryptor.encryptData(myData, with: kRNCryptorAES256Settings, password: myPassword, iv: myIV, encryptionSalt: myRandomSalt1, hmacSalt: myRandomSalt2) // $ SPURIOUS: Alert
+	let _ = try? myEncryptor.encryptData(myData, with: kRNCryptorAES256Settings, password: myPassword, iv: myIV, encryptionSalt: myRandomSalt1, hmacSalt: myRandomSalt2)
 	let _ = try? myEncryptor.encryptData(myData, with: kRNCryptorAES256Settings, password: myPassword, iv: myIV,
 		encryptionSalt: myConstantSalt1, // $ Alert
-		hmacSalt: myRandomSalt2) // $ SPURIOUS: Alert
+		hmacSalt: myRandomSalt2)
 	let _ = try? myEncryptor.encryptData(myData, with: kRNCryptorAES256Settings, password: myPassword, iv: myIV,
-		encryptionSalt: myRandomSalt1, // $ SPURIOUS: Alert
+		encryptionSalt: myRandomSalt1,
 		hmacSalt: myConstantSalt2) // $ Alert
-	let _ = try? myEncryptor.encryptData(myData, withSettings: kRNCryptorAES256Settings, password: myPassword, IV: myIV, encryptionSalt: myRandomSalt1, HMACSalt: myRandomSalt2) // $ SPURIOUS: Alert
+	let _ = try? myEncryptor.encryptData(myData, withSettings: kRNCryptorAES256Settings, password: myPassword, IV: myIV, encryptionSalt: myRandomSalt1, HMACSalt: myRandomSalt2)
 	let _ = try? myEncryptor.encryptData(myData, withSettings: kRNCryptorAES256Settings, password: myPassword, IV: myIV,
 		encryptionSalt: myConstantSalt1, // $ Alert
-		HMACSalt: myRandomSalt2) // $ SPURIOUS: Alert
+		HMACSalt: myRandomSalt2)
 	let _ = try? myEncryptor.encryptData(myData, withSettings: kRNCryptorAES256Settings, password: myPassword, IV: myIV,
-		encryptionSalt: myRandomSalt1, // $ SPURIOUS: Alert
+		encryptionSalt: myRandomSalt1,
 		HMACSalt: myConstantSalt2) // $ Alert
 
 	// appending constants

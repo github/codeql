@@ -59,7 +59,7 @@ func testContiguousArrayContentReads() {
         sink(buffer[0])  // $ hasTaintFlow=contiguousArray
     }
     (source("contiguousArrayBytes") as! ContiguousArray).withUnsafeMutableBytes { (buffer: [String]) in
-        sink(buffer[0])  // $ MISSING: hasTaintFlow=contiguousArrayBytes
+        sink(buffer[0])  // $ hasTaintFlow=contiguousArrayBytes
     }
 }
 
@@ -75,7 +75,7 @@ func testArrayContentReads() {
         sink(buffer[0])  // $ hasTaintFlow=array
     }
     (source("arrayBytes") as! [String]).withUnsafeMutableBytes { (buffer: [String]) in
-        sink(buffer[0])  // $ MISSING: hasTaintFlow=arrayBytes
+        sink(buffer[0])  // $ hasTaintFlow=arrayBytes
     }
 }
 
@@ -88,7 +88,7 @@ func testMutableCollectionContentRead() {
 
 func testDataContentRead() {
     (source("dataBuffer") as! Data).withUnsafeMutableBytes { (buffer: [String]) in
-        sink(buffer[0])  // $ MISSING: hasTaintFlow=dataBuffer
+        sink(buffer[0])  // $ hasTaintFlow=dataBuffer
     }
 }
 

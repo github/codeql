@@ -14,7 +14,8 @@
         ["", "StaticTest.Type", true, "staticProp", "", "", "", "static-prop-source", "manual"],
         ["", "StaticModelBase.Type", true, "modeledSource(_:)", "", "", "Parameter[0]", "static-subtype-source", "manual"],
         ["", "DeclaredOuter.ModelInner", true, "innerProp", "", "", "", "nested-in-declared-source", "manual"],
-        ["", "DeclaredModelTest", true, "modelProp", "", "", "", "declared-model-prop-source", "manual"]
+        ["", "DeclaredModelTest", true, "modelProp", "", "", "", "declared-model-prop-source", "manual"],
+        ["", "OptionalReceiver?", false, "optionalProp", "", "", "", "optional-receiver-source", "manual"]
       ]
     },
     {
@@ -42,7 +43,9 @@
         ["", "TrailingClosureTest", true, "defaultedTail(value:completion:flag?:)", "", "", "Argument[value:]", "trailing-defaulted-tail-sink", "manual"],
         ["", "TrailingClosureTest", true, "positional(value:_:)", "", "", "Argument[value:]", "trailing-positional-sink", "manual"],
         ["", "TrailingClosureTest", true, "multiple(value:first:second:)", "", "", "Argument[value:]", "trailing-multiple-sink", "manual"],
-        ["", "TrailingClosureInit", true, "init(value:completion:)", "", "", "Argument[value:]", "trailing-init-sink", "manual"]
+        ["", "TrailingClosureInit", true, "init(value:completion:)", "", "", "Argument[value:]", "trailing-init-sink", "manual"],
+        ["", "OptionalReceiver?", false, "optionalSink(_:)", "", "", "Argument[0]", "optional-receiver-sink", "manual"],
+        ["", "OptionalReceiver?", false, "init(value:)", "", "", "Argument[value:]", "optional-receiver-init-sink", "manual"]
       ]
     }
   ]

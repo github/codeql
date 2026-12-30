@@ -33,8 +33,8 @@ func test1(baseObj : NSManagedObject,
            container: MyManagedObjectContainer,
            contained: MyManagedObjectContainer.Child,
            myBankAccountNumber : Int) {
-	baseObj.setValue(myBankAccountNumber, forKey: "myKey") // $ Alert[unified/swift/cleartext-storage-database]
-	baseObj.setPrimitiveValue(myBankAccountNumber, forKey: "myKey") // $ Alert[unified/swift/cleartext-storage-database]
+	baseObj.setValue(myBankAccountNumber, forKey: "myKey") // $ MISSING: Alert[unified/swift/cleartext-storage-database]
+	baseObj.setPrimitiveValue(myBankAccountNumber, forKey: "myKey") // $ MISSING: Alert[unified/swift/cleartext-storage-database]
 	direct1.setValue(myBankAccountNumber, forKey: "myKey") // $ Alert[unified/swift/cleartext-storage-database]
 	direct1.setPrimitiveValue(myBankAccountNumber, forKey: "myKey") // $ Alert[unified/swift/cleartext-storage-database]
 

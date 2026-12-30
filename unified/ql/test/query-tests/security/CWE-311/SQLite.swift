@@ -128,12 +128,12 @@ func test_sqlite_swift_api(db: Connection, id: Int, mobilePhoneNumber: String) t
 	_ = try db.prepare(updateQuery).run() // $ MISSING: Alert[unified/swift/cleartext-storage-database] (sensitive data)
 	_ = try db.prepare(deleteQuery).run() // GOOD
 
-	_ = try db.run(insertQuery) // $ Alert[unified/swift/cleartext-storage-database] (sensitive data)
-	_ = try db.run(updateQuery) // $ Alert[unified/swift/cleartext-storage-database] (sensitive data)
+	_ = try db.run(insertQuery) // $ MISSING: Alert[unified/swift/cleartext-storage-database] (sensitive data)
+	_ = try db.run(updateQuery) // $ MISSING: Alert[unified/swift/cleartext-storage-database] (sensitive data)
 	_ = try db.run(deleteQuery) // GOOD
 
-	_ = try db.scalar(insertQuery) // $ Alert[unified/swift/cleartext-storage-database] (sensitive data)
-	_ = try db.scalar(updateQuery) // $ Alert[unified/swift/cleartext-storage-database] (sensitive data)
+	_ = try db.scalar(insertQuery) // $ MISSING: Alert[unified/swift/cleartext-storage-database] (sensitive data)
+	_ = try db.scalar(updateQuery) // $ MISSING: Alert[unified/swift/cleartext-storage-database] (sensitive data)
 	_ = try db.scalar(deleteQuery) // GOOD
 
 	_ = try Statement(db, insertQuery).run() // $ Alert[unified/swift/cleartext-storage-database] (sensitive data)
@@ -149,9 +149,9 @@ func test_sqlite_swift_api(db: Connection, id: Int, mobilePhoneNumber: String) t
 	_ = try db.scalar(varQuery1, mobilePhoneNumber) // $ Alert[unified/swift/cleartext-storage-database] (sensitive data)
 
 	let stmt1 = try db.prepare(varQuery1) // GOOD
-	_ = try stmt1.bind(mobilePhoneNumber).run() // $ Alert[unified/swift/cleartext-storage-database] (sensitive data)
-	_ = try stmt1.run(mobilePhoneNumber) // $ Alert[unified/swift/cleartext-storage-database] (sensitive data)
-	_ = try stmt1.scalar(mobilePhoneNumber) // $ Alert[unified/swift/cleartext-storage-database] (sensitive data)
+	_ = try stmt1.bind(mobilePhoneNumber).run() // $ MISSING: Alert[unified/swift/cleartext-storage-database] (sensitive data)
+	_ = try stmt1.run(mobilePhoneNumber) // $ MISSING: Alert[unified/swift/cleartext-storage-database] (sensitive data)
+	_ = try stmt1.scalar(mobilePhoneNumber) // $ MISSING: Alert[unified/swift/cleartext-storage-database] (sensitive data)
 
 	let varQuery2 = "UPDATE CONTACTS SET NUMBER=? WHERE ID=?;"
 

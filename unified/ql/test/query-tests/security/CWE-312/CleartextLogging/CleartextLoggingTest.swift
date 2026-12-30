@@ -341,19 +341,19 @@ func test4(harmless: String, password: String) {
 	myString8.write(harmless)
 	print(myString8)
 
-	myString9.write(password) // $ Alert[unified/swift/cleartext-logging]
-	print(myString9) // $ Sink[unified/swift/cleartext-logging]
+	myString9.write(password) // $ MISSING: Alert[unified/swift/cleartext-logging]
+	print(myString9) // $ MISSING: Sink[unified/swift/cleartext-logging]
 
 	myString10.write(harmless)
-	myString10.write(password) // $ Alert[unified/swift/cleartext-logging]
+	myString10.write(password) // $ MISSING: Alert[unified/swift/cleartext-logging]
 	myString10.write(harmless)
-	print(myString10) // $ Sink[unified/swift/cleartext-logging]
+	print(myString10) // $ MISSING: Sink[unified/swift/cleartext-logging]
 
 	harmless.write(to: &myString11)
 	print(myString11)
 
-	password.write(to: &myString12) // $ Alert[unified/swift/cleartext-logging]
-	print(myString12) // $ Sink[unified/swift/cleartext-logging]
+	password.write(to: &myString12) // $ MISSING: Alert[unified/swift/cleartext-logging]
+	print(myString12) // $ MISSING: Sink[unified/swift/cleartext-logging]
 
 	print(password, to: &myString13) // safe - only printed to another string
 	debugPrint(password, to: &myString13) // safe - only printed to another string

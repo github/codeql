@@ -113,14 +113,10 @@ edges
 | callback-receiver-types.swift:21:9:21:13 | bytes | callback-receiver-types.swift:26:21:26:25 | bytes | provenance |  |
 | callback-receiver-types.swift:21:17:21:70 | Data(...) | callback-receiver-types.swift:21:9:21:13 | bytes | provenance |  |
 | callback-receiver-types.swift:21:22:21:69 | source(...) | callback-receiver-types.swift:21:17:21:70 | Data(...) | provenance |  |
-| callback-receiver-types.swift:24:9:24:14 | mapped | callback-receiver-types.swift:27:17:27:22 | mapped | provenance |  |
-| callback-receiver-types.swift:24:9:24:14 | mapped | callback-receiver-types.swift:36:15:36:20 | mapped | provenance |  |
 | callback-receiver-types.swift:24:9:24:14 | mapped [ArrayElement] | callback-receiver-types.swift:27:17:27:22 | mapped [ArrayElement] | provenance |  |
 | callback-receiver-types.swift:24:9:24:14 | mapped [ArrayElement] | callback-receiver-types.swift:36:15:36:20 | mapped [ArrayElement] | provenance |  |
-| callback-receiver-types.swift:24:18:24:22 | bytes | callback-receiver-types.swift:24:18:24:33 | ... .map(...) | provenance |  |
 | callback-receiver-types.swift:24:18:24:22 | bytes | callback-receiver-types.swift:24:18:24:33 | ... .map(...) [ArrayElement] | provenance |  |
 | callback-receiver-types.swift:24:18:24:22 | bytes | callback-receiver-types.swift:24:30:24:31 | $0 | provenance |  |
-| callback-receiver-types.swift:24:18:24:33 | ... .map(...) | callback-receiver-types.swift:24:9:24:14 | mapped | provenance |  |
 | callback-receiver-types.swift:24:18:24:33 | ... .map(...) [ArrayElement] | callback-receiver-types.swift:24:9:24:14 | mapped [ArrayElement] | provenance |  |
 | callback-receiver-types.swift:25:9:25:17 | compacted [ArrayElement] | callback-receiver-types.swift:30:17:30:25 | compacted [ArrayElement] | provenance |  |
 | callback-receiver-types.swift:25:9:25:17 | compacted [ArrayElement] | callback-receiver-types.swift:37:15:37:23 | compacted [ArrayElement] | provenance |  |
@@ -134,13 +130,11 @@ edges
 | callback-receiver-types.swift:26:21:26:42 | ... .flatMap(...) [ArrayElement] | callback-receiver-types.swift:26:9:26:17 | flattened [ArrayElement] | provenance |  |
 | callback-receiver-types.swift:26:38:26:39 | $0 | callback-receiver-types.swift:26:37:26:40 | ArrayLiteral [ArrayElement] | provenance |  |
 | callback-receiver-types.swift:27:9:27:12 | byte | callback-receiver-types.swift:28:14:28:17 | byte | provenance |  |
-| callback-receiver-types.swift:27:17:27:22 | mapped | callback-receiver-types.swift:27:9:27:12 | byte | provenance |  |
 | callback-receiver-types.swift:27:17:27:22 | mapped [ArrayElement] | callback-receiver-types.swift:27:9:27:12 | byte | provenance |  |
 | callback-receiver-types.swift:30:9:30:12 | byte | callback-receiver-types.swift:31:14:31:17 | byte | provenance |  |
 | callback-receiver-types.swift:30:17:30:25 | compacted [ArrayElement] | callback-receiver-types.swift:30:9:30:12 | byte | provenance |  |
 | callback-receiver-types.swift:33:9:33:12 | byte | callback-receiver-types.swift:34:14:34:17 | byte | provenance |  |
 | callback-receiver-types.swift:33:17:33:25 | flattened [ArrayElement] | callback-receiver-types.swift:33:9:33:12 | byte | provenance |  |
-| callback-receiver-types.swift:36:15:36:20 | mapped | callback-receiver-types.swift:36:10:36:21 | Data(...) | provenance |  |
 | callback-receiver-types.swift:36:15:36:20 | mapped [ArrayElement] | callback-receiver-types.swift:36:10:36:21 | Data(...) | provenance |  |
 | callback-receiver-types.swift:37:15:37:23 | compacted [ArrayElement] | callback-receiver-types.swift:37:10:37:24 | Data(...) | provenance |  |
 | callback-receiver-types.swift:38:15:38:23 | flattened [ArrayElement] | callback-receiver-types.swift:38:10:38:24 | Data(...) | provenance |  |
@@ -148,25 +142,19 @@ edges
 | callback-receiver-types.swift:44:9:44:18 | characters | callback-receiver-types.swift:46:18:46:27 | characters | provenance |  |
 | callback-receiver-types.swift:44:22:44:77 | source(...) | callback-receiver-types.swift:44:9:44:18 | characters | provenance |  |
 | callback-receiver-types.swift:45:17:45:26 | characters | callback-receiver-types.swift:45:10:45:27 | String(...) | provenance |  |
-| callback-receiver-types.swift:46:9:46:14 | mapped | callback-receiver-types.swift:47:22:47:27 | mapped | provenance |  |
-| callback-receiver-types.swift:46:9:46:14 | mapped | callback-receiver-types.swift:50:17:50:22 | mapped | provenance |  |
 | callback-receiver-types.swift:46:9:46:14 | mapped [ArrayElement] | callback-receiver-types.swift:47:22:47:27 | mapped [ArrayElement] | provenance |  |
 | callback-receiver-types.swift:46:9:46:14 | mapped [ArrayElement] | callback-receiver-types.swift:50:17:50:22 | mapped [ArrayElement] | provenance |  |
-| callback-receiver-types.swift:46:18:46:27 | characters | callback-receiver-types.swift:46:18:46:38 | ... .map(...) | provenance |  |
 | callback-receiver-types.swift:46:18:46:27 | characters | callback-receiver-types.swift:46:18:46:38 | ... .map(...) [ArrayElement] | provenance |  |
 | callback-receiver-types.swift:46:18:46:27 | characters | callback-receiver-types.swift:46:35:46:36 | $0 | provenance |  |
-| callback-receiver-types.swift:46:18:46:38 | ... .map(...) | callback-receiver-types.swift:46:9:46:14 | mapped | provenance |  |
 | callback-receiver-types.swift:46:18:46:38 | ... .map(...) [ArrayElement] | callback-receiver-types.swift:46:9:46:14 | mapped [ArrayElement] | provenance |  |
 | callback-receiver-types.swift:47:9:47:17 | character | callback-receiver-types.swift:48:14:48:22 | character | provenance |  |
-| callback-receiver-types.swift:47:22:47:27 | mapped | callback-receiver-types.swift:47:9:47:17 | character | provenance |  |
 | callback-receiver-types.swift:47:22:47:27 | mapped [ArrayElement] | callback-receiver-types.swift:47:9:47:17 | character | provenance |  |
-| callback-receiver-types.swift:50:17:50:22 | mapped | callback-receiver-types.swift:50:10:50:23 | String(...) | provenance |  |
 | callback-receiver-types.swift:50:17:50:22 | mapped [ArrayElement] | callback-receiver-types.swift:50:10:50:23 | String(...) | provenance |  |
 | callback-receiver-types.swift:51:17:51:69 | ArrayLiteral [ArrayElement] | callback-receiver-types.swift:51:10:51:70 | String(...) | provenance |  |
 | callback-receiver-types.swift:51:18:51:68 | source(...) | callback-receiver-types.swift:51:17:51:69 | ArrayLiteral [ArrayElement] | provenance |  |
-| callback-receiver-types.swift:55:9:55:14 | mapped | callback-receiver-types.swift:58:10:58:15 | mapped | provenance |  |
-| callback-receiver-types.swift:55:18:55:65 | ... .map(...) | callback-receiver-types.swift:55:9:55:14 | mapped | provenance |  |
-| callback-receiver-types.swift:55:38:55:63 | source(...) | callback-receiver-types.swift:55:18:55:65 | ... .map(...) | provenance |  |
+| callback-receiver-types.swift:63:9:63:13 | value | callback-receiver-types.swift:64:14:64:18 | value | provenance |  |
+| callback-receiver-types.swift:63:18:63:67 | ... .map(...) [ArrayElement] | callback-receiver-types.swift:63:9:63:13 | value | provenance |  |
+| callback-receiver-types.swift:63:37:63:64 | source(...) | callback-receiver-types.swift:63:18:63:67 | ... .map(...) [ArrayElement] | provenance |  |
 | calls.swift:7:19:7:19 | x | calls.swift:8:14:8:14 | x | provenance |  |
 | calls.swift:10:12:10:25 | source(...) | calls.swift:7:19:7:19 | x | provenance |  |
 | calls.swift:15:16:15:29 | source(...) | calls.swift:17:10:17:17 | target(...) | provenance |  |
@@ -297,11 +285,9 @@ edges
 | collection-callbacks.swift:3:9:3:14 | mapped [ArrayElement] | collection-callbacks.swift:7:18:7:23 | mapped [ArrayElement] | provenance |  |
 | collection-callbacks.swift:3:18:3:23 | values [ArrayElement] | collection-callbacks.swift:3:18:6:5 | ... .map(...) [ArrayElement] | provenance |  |
 | collection-callbacks.swift:3:18:3:23 | values [ArrayElement] | collection-callbacks.swift:3:31:3:35 | value | provenance |  |
-| collection-callbacks.swift:3:18:3:23 | values [ArrayElement] | collection-callbacks.swift:3:31:3:35 | value [ArrayElement] | provenance |  |
 | collection-callbacks.swift:3:18:6:5 | ... .map(...) [ArrayElement] | collection-callbacks.swift:3:9:3:14 | mapped [ArrayElement] | provenance |  |
 | collection-callbacks.swift:3:31:3:35 | value | collection-callbacks.swift:4:14:4:18 | value | provenance |  |
 | collection-callbacks.swift:3:31:3:35 | value | collection-callbacks.swift:5:16:5:20 | value | provenance |  |
-| collection-callbacks.swift:3:31:3:35 | value [ArrayElement] | collection-callbacks.swift:5:16:5:20 | value [ArrayElement] | provenance |  |
 | collection-callbacks.swift:7:9:7:13 | value | collection-callbacks.swift:8:14:8:18 | value | provenance |  |
 | collection-callbacks.swift:7:18:7:23 | mapped [ArrayElement] | collection-callbacks.swift:7:9:7:13 | value | provenance |  |
 | collection-callbacks.swift:11:9:11:19 | transformed [ArrayElement] | collection-callbacks.swift:12:18:12:28 | transformed [ArrayElement] | provenance |  |
@@ -311,14 +297,10 @@ edges
 | collection-callbacks.swift:11:36:11:40 | value | collection-callbacks.swift:11:45:11:49 | value | provenance |  |
 | collection-callbacks.swift:12:9:12:13 | value | collection-callbacks.swift:13:14:13:18 | value | provenance |  |
 | collection-callbacks.swift:12:18:12:28 | transformed [ArrayElement] | collection-callbacks.swift:12:9:12:13 | value | provenance |  |
-| collection-callbacks.swift:16:9:16:17 | generated | collection-callbacks.swift:17:18:17:26 | generated | provenance |  |
 | collection-callbacks.swift:16:9:16:17 | generated [ArrayElement] | collection-callbacks.swift:17:18:17:26 | generated [ArrayElement] | provenance |  |
-| collection-callbacks.swift:16:21:16:62 | ... .map(...) | collection-callbacks.swift:16:9:16:17 | generated | provenance |  |
 | collection-callbacks.swift:16:21:16:62 | ... .map(...) [ArrayElement] | collection-callbacks.swift:16:9:16:17 | generated [ArrayElement] | provenance |  |
-| collection-callbacks.swift:16:41:16:60 | source(...) | collection-callbacks.swift:16:21:16:62 | ... .map(...) | provenance |  |
 | collection-callbacks.swift:16:41:16:60 | source(...) | collection-callbacks.swift:16:21:16:62 | ... .map(...) [ArrayElement] | provenance |  |
 | collection-callbacks.swift:17:9:17:13 | value | collection-callbacks.swift:18:14:18:18 | value | provenance |  |
-| collection-callbacks.swift:17:18:17:26 | generated | collection-callbacks.swift:17:9:17:13 | value | provenance |  |
 | collection-callbacks.swift:17:18:17:26 | generated [ArrayElement] | collection-callbacks.swift:17:9:17:13 | value | provenance |  |
 | collection-callbacks.swift:29:9:29:14 | values [ArrayElement] | collection-callbacks.swift:30:18:30:23 | values [ArrayElement] | provenance |  |
 | collection-callbacks.swift:29:18:29:42 | ArrayLiteral [ArrayElement] | collection-callbacks.swift:29:9:29:14 | values [ArrayElement] | provenance |  |
@@ -738,6 +720,9 @@ edges
 | model-content-reads.swift:58:5:58:9 | array [ArrayElement] | model-content-reads.swift:58:38:58:43 | buffer [ArrayElement] | provenance |  |
 | model-content-reads.swift:58:38:58:43 | buffer [ArrayElement] | model-content-reads.swift:59:14:59:19 | buffer [ArrayElement] | provenance |  |
 | model-content-reads.swift:59:14:59:19 | buffer [ArrayElement] | model-content-reads.swift:59:14:59:22 | ... .subscript(...) | provenance |  |
+| model-content-reads.swift:61:6:61:35 | source(...) | model-content-reads.swift:61:84:61:89 | buffer [ArrayElement] | provenance |  |
+| model-content-reads.swift:61:84:61:89 | buffer [ArrayElement] | model-content-reads.swift:62:14:62:19 | buffer [ArrayElement] | provenance |  |
+| model-content-reads.swift:62:14:62:19 | buffer [ArrayElement] | model-content-reads.swift:62:14:62:22 | ... .subscript(...) | provenance |  |
 | model-content-reads.swift:67:9:67:13 | array | model-content-reads.swift:68:5:68:9 | array | provenance |  |
 | model-content-reads.swift:67:9:67:13 | array | model-content-reads.swift:71:5:71:9 | array | provenance |  |
 | model-content-reads.swift:67:9:67:13 | array | model-content-reads.swift:74:5:74:9 | array | provenance |  |
@@ -755,11 +740,17 @@ edges
 | model-content-reads.swift:74:5:74:9 | array [ArrayElement] | model-content-reads.swift:74:30:74:35 | buffer [ArrayElement] | provenance |  |
 | model-content-reads.swift:74:30:74:35 | buffer [ArrayElement] | model-content-reads.swift:75:14:75:19 | buffer [ArrayElement] | provenance |  |
 | model-content-reads.swift:75:14:75:19 | buffer [ArrayElement] | model-content-reads.swift:75:14:75:22 | ... .subscript(...) | provenance |  |
+| model-content-reads.swift:77:6:77:25 | source(...) | model-content-reads.swift:77:67:77:72 | buffer [ArrayElement] | provenance |  |
+| model-content-reads.swift:77:67:77:72 | buffer [ArrayElement] | model-content-reads.swift:78:14:78:19 | buffer [ArrayElement] | provenance |  |
+| model-content-reads.swift:78:14:78:19 | buffer [ArrayElement] | model-content-reads.swift:78:14:78:22 | ... .subscript(...) | provenance |  |
 | model-content-reads.swift:83:9:83:18 | collection | model-content-reads.swift:84:5:84:14 | collection | provenance |  |
 | model-content-reads.swift:83:22:83:48 | source(...) | model-content-reads.swift:83:9:83:18 | collection | provenance |  |
 | model-content-reads.swift:84:5:84:14 | collection | model-content-reads.swift:84:59:84:64 | buffer [ArrayElement] | provenance |  |
 | model-content-reads.swift:84:59:84:64 | buffer [ArrayElement] | model-content-reads.swift:85:14:85:19 | buffer [ArrayElement] | provenance |  |
 | model-content-reads.swift:85:14:85:19 | buffer [ArrayElement] | model-content-reads.swift:85:14:85:22 | ... .subscript(...) | provenance |  |
+| model-content-reads.swift:90:6:90:25 | source(...) | model-content-reads.swift:90:63:90:68 | buffer [ArrayElement] | provenance |  |
+| model-content-reads.swift:90:63:90:68 | buffer [ArrayElement] | model-content-reads.swift:91:14:91:19 | buffer [ArrayElement] | provenance |  |
+| model-content-reads.swift:91:14:91:19 | buffer [ArrayElement] | model-content-reads.swift:91:14:91:22 | ... .subscript(...) | provenance |  |
 | model-content-reads.swift:96:9:96:12 | data | model-content-reads.swift:97:5:97:8 | data | provenance |  |
 | model-content-reads.swift:96:16:96:40 | source(...) | model-content-reads.swift:96:9:96:12 | data | provenance |  |
 | model-content-reads.swift:97:5:97:8 | data | model-content-reads.swift:97:29:97:34 | buffer [ArrayElement] | provenance |  |
@@ -1174,10 +1165,8 @@ nodes
 | callback-receiver-types.swift:21:17:21:70 | Data(...) | semmle.label | Data(...) |
 | callback-receiver-types.swift:21:22:21:69 | source(...) | semmle.label | source(...) |
 | callback-receiver-types.swift:22:10:22:14 | bytes | semmle.label | bytes |
-| callback-receiver-types.swift:24:9:24:14 | mapped | semmle.label | mapped |
 | callback-receiver-types.swift:24:9:24:14 | mapped [ArrayElement] | semmle.label | mapped [ArrayElement] |
 | callback-receiver-types.swift:24:18:24:22 | bytes | semmle.label | bytes |
-| callback-receiver-types.swift:24:18:24:33 | ... .map(...) | semmle.label | ... .map(...) |
 | callback-receiver-types.swift:24:18:24:33 | ... .map(...) [ArrayElement] | semmle.label | ... .map(...) [ArrayElement] |
 | callback-receiver-types.swift:24:30:24:31 | $0 | semmle.label | $0 |
 | callback-receiver-types.swift:25:9:25:17 | compacted [ArrayElement] | semmle.label | compacted [ArrayElement] |
@@ -1190,7 +1179,6 @@ nodes
 | callback-receiver-types.swift:26:37:26:40 | ArrayLiteral [ArrayElement] | semmle.label | ArrayLiteral [ArrayElement] |
 | callback-receiver-types.swift:26:38:26:39 | $0 | semmle.label | $0 |
 | callback-receiver-types.swift:27:9:27:12 | byte | semmle.label | byte |
-| callback-receiver-types.swift:27:17:27:22 | mapped | semmle.label | mapped |
 | callback-receiver-types.swift:27:17:27:22 | mapped [ArrayElement] | semmle.label | mapped [ArrayElement] |
 | callback-receiver-types.swift:28:14:28:17 | byte | semmle.label | byte |
 | callback-receiver-types.swift:30:9:30:12 | byte | semmle.label | byte |
@@ -1200,7 +1188,6 @@ nodes
 | callback-receiver-types.swift:33:17:33:25 | flattened [ArrayElement] | semmle.label | flattened [ArrayElement] |
 | callback-receiver-types.swift:34:14:34:17 | byte | semmle.label | byte |
 | callback-receiver-types.swift:36:10:36:21 | Data(...) | semmle.label | Data(...) |
-| callback-receiver-types.swift:36:15:36:20 | mapped | semmle.label | mapped |
 | callback-receiver-types.swift:36:15:36:20 | mapped [ArrayElement] | semmle.label | mapped [ArrayElement] |
 | callback-receiver-types.swift:37:10:37:24 | Data(...) | semmle.label | Data(...) |
 | callback-receiver-types.swift:37:15:37:23 | compacted [ArrayElement] | semmle.label | compacted [ArrayElement] |
@@ -1210,26 +1197,22 @@ nodes
 | callback-receiver-types.swift:44:22:44:77 | source(...) | semmle.label | source(...) |
 | callback-receiver-types.swift:45:10:45:27 | String(...) | semmle.label | String(...) |
 | callback-receiver-types.swift:45:17:45:26 | characters | semmle.label | characters |
-| callback-receiver-types.swift:46:9:46:14 | mapped | semmle.label | mapped |
 | callback-receiver-types.swift:46:9:46:14 | mapped [ArrayElement] | semmle.label | mapped [ArrayElement] |
 | callback-receiver-types.swift:46:18:46:27 | characters | semmle.label | characters |
-| callback-receiver-types.swift:46:18:46:38 | ... .map(...) | semmle.label | ... .map(...) |
 | callback-receiver-types.swift:46:18:46:38 | ... .map(...) [ArrayElement] | semmle.label | ... .map(...) [ArrayElement] |
 | callback-receiver-types.swift:46:35:46:36 | $0 | semmle.label | $0 |
 | callback-receiver-types.swift:47:9:47:17 | character | semmle.label | character |
-| callback-receiver-types.swift:47:22:47:27 | mapped | semmle.label | mapped |
 | callback-receiver-types.swift:47:22:47:27 | mapped [ArrayElement] | semmle.label | mapped [ArrayElement] |
 | callback-receiver-types.swift:48:14:48:22 | character | semmle.label | character |
 | callback-receiver-types.swift:50:10:50:23 | String(...) | semmle.label | String(...) |
-| callback-receiver-types.swift:50:17:50:22 | mapped | semmle.label | mapped |
 | callback-receiver-types.swift:50:17:50:22 | mapped [ArrayElement] | semmle.label | mapped [ArrayElement] |
 | callback-receiver-types.swift:51:10:51:70 | String(...) | semmle.label | String(...) |
 | callback-receiver-types.swift:51:17:51:69 | ArrayLiteral [ArrayElement] | semmle.label | ArrayLiteral [ArrayElement] |
 | callback-receiver-types.swift:51:18:51:68 | source(...) | semmle.label | source(...) |
-| callback-receiver-types.swift:55:9:55:14 | mapped | semmle.label | mapped |
-| callback-receiver-types.swift:55:18:55:65 | ... .map(...) | semmle.label | ... .map(...) |
-| callback-receiver-types.swift:55:38:55:63 | source(...) | semmle.label | source(...) |
-| callback-receiver-types.swift:58:10:58:15 | mapped | semmle.label | mapped |
+| callback-receiver-types.swift:63:9:63:13 | value | semmle.label | value |
+| callback-receiver-types.swift:63:18:63:67 | ... .map(...) [ArrayElement] | semmle.label | ... .map(...) [ArrayElement] |
+| callback-receiver-types.swift:63:37:63:64 | source(...) | semmle.label | source(...) |
+| callback-receiver-types.swift:64:14:64:18 | value | semmle.label | value |
 | calls.swift:7:19:7:19 | x | semmle.label | x |
 | calls.swift:8:14:8:14 | x | semmle.label | x |
 | calls.swift:10:12:10:25 | source(...) | semmle.label | source(...) |
@@ -1392,10 +1375,8 @@ nodes
 | collection-callbacks.swift:3:18:3:23 | values [ArrayElement] | semmle.label | values [ArrayElement] |
 | collection-callbacks.swift:3:18:6:5 | ... .map(...) [ArrayElement] | semmle.label | ... .map(...) [ArrayElement] |
 | collection-callbacks.swift:3:31:3:35 | value | semmle.label | value |
-| collection-callbacks.swift:3:31:3:35 | value [ArrayElement] | semmle.label | value [ArrayElement] |
 | collection-callbacks.swift:4:14:4:18 | value | semmle.label | value |
 | collection-callbacks.swift:5:16:5:20 | value | semmle.label | value |
-| collection-callbacks.swift:5:16:5:20 | value [ArrayElement] | semmle.label | value [ArrayElement] |
 | collection-callbacks.swift:7:9:7:13 | value | semmle.label | value |
 | collection-callbacks.swift:7:18:7:23 | mapped [ArrayElement] | semmle.label | mapped [ArrayElement] |
 | collection-callbacks.swift:8:14:8:18 | value | semmle.label | value |
@@ -1407,13 +1388,10 @@ nodes
 | collection-callbacks.swift:12:9:12:13 | value | semmle.label | value |
 | collection-callbacks.swift:12:18:12:28 | transformed [ArrayElement] | semmle.label | transformed [ArrayElement] |
 | collection-callbacks.swift:13:14:13:18 | value | semmle.label | value |
-| collection-callbacks.swift:16:9:16:17 | generated | semmle.label | generated |
 | collection-callbacks.swift:16:9:16:17 | generated [ArrayElement] | semmle.label | generated [ArrayElement] |
-| collection-callbacks.swift:16:21:16:62 | ... .map(...) | semmle.label | ... .map(...) |
 | collection-callbacks.swift:16:21:16:62 | ... .map(...) [ArrayElement] | semmle.label | ... .map(...) [ArrayElement] |
 | collection-callbacks.swift:16:41:16:60 | source(...) | semmle.label | source(...) |
 | collection-callbacks.swift:17:9:17:13 | value | semmle.label | value |
-| collection-callbacks.swift:17:18:17:26 | generated | semmle.label | generated |
 | collection-callbacks.swift:17:18:17:26 | generated [ArrayElement] | semmle.label | generated [ArrayElement] |
 | collection-callbacks.swift:18:14:18:18 | value | semmle.label | value |
 | collection-callbacks.swift:29:9:29:14 | values [ArrayElement] | semmle.label | values [ArrayElement] |
@@ -1896,6 +1874,10 @@ nodes
 | model-content-reads.swift:58:38:58:43 | buffer [ArrayElement] | semmle.label | buffer [ArrayElement] |
 | model-content-reads.swift:59:14:59:19 | buffer [ArrayElement] | semmle.label | buffer [ArrayElement] |
 | model-content-reads.swift:59:14:59:22 | ... .subscript(...) | semmle.label | ... .subscript(...) |
+| model-content-reads.swift:61:6:61:35 | source(...) | semmle.label | source(...) |
+| model-content-reads.swift:61:84:61:89 | buffer [ArrayElement] | semmle.label | buffer [ArrayElement] |
+| model-content-reads.swift:62:14:62:19 | buffer [ArrayElement] | semmle.label | buffer [ArrayElement] |
+| model-content-reads.swift:62:14:62:22 | ... .subscript(...) | semmle.label | ... .subscript(...) |
 | model-content-reads.swift:67:9:67:13 | array | semmle.label | array |
 | model-content-reads.swift:67:17:67:31 | source(...) | semmle.label | source(...) |
 | model-content-reads.swift:68:5:68:9 | array | semmle.label | array |
@@ -1912,12 +1894,20 @@ nodes
 | model-content-reads.swift:74:30:74:35 | buffer [ArrayElement] | semmle.label | buffer [ArrayElement] |
 | model-content-reads.swift:75:14:75:19 | buffer [ArrayElement] | semmle.label | buffer [ArrayElement] |
 | model-content-reads.swift:75:14:75:22 | ... .subscript(...) | semmle.label | ... .subscript(...) |
+| model-content-reads.swift:77:6:77:25 | source(...) | semmle.label | source(...) |
+| model-content-reads.swift:77:67:77:72 | buffer [ArrayElement] | semmle.label | buffer [ArrayElement] |
+| model-content-reads.swift:78:14:78:19 | buffer [ArrayElement] | semmle.label | buffer [ArrayElement] |
+| model-content-reads.swift:78:14:78:22 | ... .subscript(...) | semmle.label | ... .subscript(...) |
 | model-content-reads.swift:83:9:83:18 | collection | semmle.label | collection |
 | model-content-reads.swift:83:22:83:48 | source(...) | semmle.label | source(...) |
 | model-content-reads.swift:84:5:84:14 | collection | semmle.label | collection |
 | model-content-reads.swift:84:59:84:64 | buffer [ArrayElement] | semmle.label | buffer [ArrayElement] |
 | model-content-reads.swift:85:14:85:19 | buffer [ArrayElement] | semmle.label | buffer [ArrayElement] |
 | model-content-reads.swift:85:14:85:22 | ... .subscript(...) | semmle.label | ... .subscript(...) |
+| model-content-reads.swift:90:6:90:25 | source(...) | semmle.label | source(...) |
+| model-content-reads.swift:90:63:90:68 | buffer [ArrayElement] | semmle.label | buffer [ArrayElement] |
+| model-content-reads.swift:91:14:91:19 | buffer [ArrayElement] | semmle.label | buffer [ArrayElement] |
+| model-content-reads.swift:91:14:91:22 | ... .subscript(...) | semmle.label | ... .subscript(...) |
 | model-content-reads.swift:96:9:96:12 | data | semmle.label | data |
 | model-content-reads.swift:96:16:96:40 | source(...) | semmle.label | source(...) |
 | model-content-reads.swift:97:5:97:8 | data | semmle.label | data |
@@ -2265,11 +2255,9 @@ subpaths
 | accessors_local.swift:54:5:54:5 | y | accessors_local.swift:52:21:52:21 | y | accessors_local.swift:52:21:52:21 | y | accessors_local.swift:55:10:55:10 | x |
 | callback-receiver-types.swift:7:18:7:25 | optional | callback-receiver-types.swift:7:33:7:37 | value | callback-receiver-types.swift:9:16:9:20 | value | callback-receiver-types.swift:7:18:10:5 | ... .map(...) |
 | callback-receiver-types.swift:13:21:13:28 | optional | callback-receiver-types.swift:13:40:13:44 | value | callback-receiver-types.swift:15:16:15:35 | ... .some(...) | callback-receiver-types.swift:13:21:16:5 | ... .flatMap(...) |
-| callback-receiver-types.swift:24:18:24:22 | bytes | callback-receiver-types.swift:24:30:24:31 | $0 | callback-receiver-types.swift:24:30:24:31 | $0 | callback-receiver-types.swift:24:18:24:33 | ... .map(...) |
 | callback-receiver-types.swift:24:18:24:22 | bytes | callback-receiver-types.swift:24:30:24:31 | $0 | callback-receiver-types.swift:24:30:24:31 | $0 | callback-receiver-types.swift:24:18:24:33 | ... .map(...) [ArrayElement] |
 | callback-receiver-types.swift:25:21:25:25 | bytes | callback-receiver-types.swift:25:54:25:55 | $0 | callback-receiver-types.swift:25:54:25:55 | $0 | callback-receiver-types.swift:25:21:25:58 | ... .compactMap(...) [ArrayElement] |
 | callback-receiver-types.swift:26:21:26:25 | bytes | callback-receiver-types.swift:26:38:26:39 | $0 | callback-receiver-types.swift:26:37:26:40 | ArrayLiteral [ArrayElement] | callback-receiver-types.swift:26:21:26:42 | ... .flatMap(...) [ArrayElement] |
-| callback-receiver-types.swift:46:18:46:27 | characters | callback-receiver-types.swift:46:35:46:36 | $0 | callback-receiver-types.swift:46:35:46:36 | $0 | callback-receiver-types.swift:46:18:46:38 | ... .map(...) |
 | callback-receiver-types.swift:46:18:46:27 | characters | callback-receiver-types.swift:46:35:46:36 | $0 | callback-receiver-types.swift:46:35:46:36 | $0 | callback-receiver-types.swift:46:18:46:38 | ... .map(...) [ArrayElement] |
 | calls.swift:31:17:31:30 | source(...) | calls.swift:28:19:28:19 | x | calls.swift:29:16:29:24 | ... + ... | calls.swift:31:10:31:31 | target(...) |
 | calls.swift:32:17:32:30 | source(...) | calls.swift:28:19:28:19 | x | calls.swift:29:16:29:24 | ... + ... | calls.swift:32:10:32:31 | target(...) |
@@ -2279,7 +2267,6 @@ subpaths
 | capture.swift:60:13:60:13 | x | capture.swift:56:22:56:24 | arg | capture.swift:57:9:57:9 | [post] y [0] | capture.swift:61:10:61:10 | y [0] |
 | capture.swift:93:9:93:9 | x | capture.swift:99:16:99:16 | x | capture.swift:99:16:99:16 | x | capture.swift:94:13:94:19 | local(...) |
 | collection-callbacks.swift:3:18:3:23 | values [ArrayElement] | collection-callbacks.swift:3:31:3:35 | value | collection-callbacks.swift:5:16:5:20 | value | collection-callbacks.swift:3:18:6:5 | ... .map(...) [ArrayElement] |
-| collection-callbacks.swift:3:18:3:23 | values [ArrayElement] | collection-callbacks.swift:3:31:3:35 | value [ArrayElement] | collection-callbacks.swift:5:16:5:20 | value [ArrayElement] | collection-callbacks.swift:3:18:6:5 | ... .map(...) [ArrayElement] |
 | collection-callbacks.swift:11:23:11:28 | values [ArrayElement] | collection-callbacks.swift:11:36:11:40 | value | collection-callbacks.swift:11:45:11:49 | value | collection-callbacks.swift:11:23:11:62 | ... .map(...) [ArrayElement] |
 | collection-callbacks.swift:30:18:30:23 | values [ArrayElement] | collection-callbacks.swift:30:35:30:39 | value | collection-callbacks.swift:32:16:32:22 | ArrayLiteral [ArrayElement] | collection-callbacks.swift:30:18:33:5 | ... .flatMap(...) [ArrayElement] |
 | collection-callbacks.swift:52:18:52:23 | values [ArrayElement] | collection-callbacks.swift:52:38:52:42 | value | collection-callbacks.swift:54:16:54:35 | ... .some(...) | collection-callbacks.swift:52:18:55:5 | ... .compactMap(...) [ArrayElement] |
@@ -2375,7 +2362,7 @@ testFailures
 | callback-receiver-types.swift:48:14:48:22 | character | callback-receiver-types.swift:44:22:44:77 | source(...) | callback-receiver-types.swift:48:14:48:22 | character | $@ | callback-receiver-types.swift:44:22:44:77 | source(...) | source(...) |
 | callback-receiver-types.swift:50:10:50:23 | String(...) | callback-receiver-types.swift:44:22:44:77 | source(...) | callback-receiver-types.swift:50:10:50:23 | String(...) | $@ | callback-receiver-types.swift:44:22:44:77 | source(...) | source(...) |
 | callback-receiver-types.swift:51:10:51:70 | String(...) | callback-receiver-types.swift:51:18:51:68 | source(...) | callback-receiver-types.swift:51:10:51:70 | String(...) | $@ | callback-receiver-types.swift:51:18:51:68 | source(...) | source(...) |
-| callback-receiver-types.swift:58:10:58:15 | mapped | callback-receiver-types.swift:55:38:55:63 | source(...) | callback-receiver-types.swift:58:10:58:15 | mapped | $@ | callback-receiver-types.swift:55:38:55:63 | source(...) | source(...) |
+| callback-receiver-types.swift:64:14:64:18 | value | callback-receiver-types.swift:63:37:63:64 | source(...) | callback-receiver-types.swift:64:14:64:18 | value | $@ | callback-receiver-types.swift:63:37:63:64 | source(...) | source(...) |
 | calls.swift:8:14:8:14 | x | calls.swift:10:12:10:25 | source(...) | calls.swift:8:14:8:14 | x | $@ | calls.swift:10:12:10:25 | source(...) | source(...) |
 | calls.swift:17:10:17:17 | target(...) | calls.swift:15:16:15:29 | source(...) | calls.swift:17:10:17:17 | target(...) | $@ | calls.swift:15:16:15:29 | source(...) | source(...) |
 | calls.swift:22:14:22:14 | x | calls.swift:24:15:24:28 | source(...) | calls.swift:22:14:22:14 | x | $@ | calls.swift:24:15:24:28 | source(...) | source(...) |
@@ -2540,10 +2527,13 @@ testFailures
 | model-content-reads.swift:49:14:49:22 | ... .subscript(...) | model-content-reads.swift:47:20:47:43 | source(...) | model-content-reads.swift:49:14:49:22 | ... .subscript(...) | $@ | model-content-reads.swift:47:20:47:43 | source(...) | source(...) |
 | model-content-reads.swift:56:14:56:22 | ... .subscript(...) | model-content-reads.swift:54:17:54:41 | source(...) | model-content-reads.swift:56:14:56:22 | ... .subscript(...) | $@ | model-content-reads.swift:54:17:54:41 | source(...) | source(...) |
 | model-content-reads.swift:59:14:59:22 | ... .subscript(...) | model-content-reads.swift:54:17:54:41 | source(...) | model-content-reads.swift:59:14:59:22 | ... .subscript(...) | $@ | model-content-reads.swift:54:17:54:41 | source(...) | source(...) |
+| model-content-reads.swift:62:14:62:22 | ... .subscript(...) | model-content-reads.swift:61:6:61:35 | source(...) | model-content-reads.swift:62:14:62:22 | ... .subscript(...) | $@ | model-content-reads.swift:61:6:61:35 | source(...) | source(...) |
 | model-content-reads.swift:69:14:69:22 | ... .subscript(...) | model-content-reads.swift:67:17:67:31 | source(...) | model-content-reads.swift:69:14:69:22 | ... .subscript(...) | $@ | model-content-reads.swift:67:17:67:31 | source(...) | source(...) |
 | model-content-reads.swift:72:14:72:22 | ... .subscript(...) | model-content-reads.swift:67:17:67:31 | source(...) | model-content-reads.swift:72:14:72:22 | ... .subscript(...) | $@ | model-content-reads.swift:67:17:67:31 | source(...) | source(...) |
 | model-content-reads.swift:75:14:75:22 | ... .subscript(...) | model-content-reads.swift:67:17:67:31 | source(...) | model-content-reads.swift:75:14:75:22 | ... .subscript(...) | $@ | model-content-reads.swift:67:17:67:31 | source(...) | source(...) |
+| model-content-reads.swift:78:14:78:22 | ... .subscript(...) | model-content-reads.swift:77:6:77:25 | source(...) | model-content-reads.swift:78:14:78:22 | ... .subscript(...) | $@ | model-content-reads.swift:77:6:77:25 | source(...) | source(...) |
 | model-content-reads.swift:85:14:85:22 | ... .subscript(...) | model-content-reads.swift:83:22:83:48 | source(...) | model-content-reads.swift:85:14:85:22 | ... .subscript(...) | $@ | model-content-reads.swift:83:22:83:48 | source(...) | source(...) |
+| model-content-reads.swift:91:14:91:22 | ... .subscript(...) | model-content-reads.swift:90:6:90:25 | source(...) | model-content-reads.swift:91:14:91:22 | ... .subscript(...) | $@ | model-content-reads.swift:90:6:90:25 | source(...) | source(...) |
 | model-content-reads.swift:98:14:98:22 | ... .subscript(...) | model-content-reads.swift:96:16:96:40 | source(...) | model-content-reads.swift:98:14:98:22 | ... .subscript(...) | $@ | model-content-reads.swift:96:16:96:40 | source(...) | source(...) |
 | model-content-reads.swift:103:10:103:37 | String(...) | model-content-reads.swift:103:17:103:36 | source(...) | model-content-reads.swift:103:10:103:37 | String(...) | $@ | model-content-reads.swift:103:17:103:36 | source(...) | source(...) |
 | model-content-reads.swift:104:10:104:46 | String(...) | model-content-reads.swift:104:23:104:45 | source(...) | model-content-reads.swift:104:10:104:46 | String(...) | $@ | model-content-reads.swift:104:23:104:45 | source(...) | source(...) |

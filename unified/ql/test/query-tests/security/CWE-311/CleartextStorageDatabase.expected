@@ -1,18 +1,11 @@
 #select
 | SQLite.swift:123:17:123:27 | insertQuery | SQLite.swift:119:70:119:86 | mobilePhoneNumber | SQLite.swift:123:17:123:27 | insertQuery | This database operation may read or write unencrypted sensitive data from $@. | SQLite.swift:119:70:119:86 | mobilePhoneNumber | mobilePhoneNumber |
 | SQLite.swift:124:17:124:27 | updateQuery | SQLite.swift:120:50:120:66 | mobilePhoneNumber | SQLite.swift:124:17:124:27 | updateQuery | This database operation may read or write unencrypted sensitive data from $@. | SQLite.swift:120:50:120:66 | mobilePhoneNumber | mobilePhoneNumber |
-| SQLite.swift:131:17:131:27 | insertQuery | SQLite.swift:119:70:119:86 | mobilePhoneNumber | SQLite.swift:131:17:131:27 | insertQuery | This database operation may read or write unencrypted sensitive data from $@. | SQLite.swift:119:70:119:86 | mobilePhoneNumber | mobilePhoneNumber |
-| SQLite.swift:132:17:132:27 | updateQuery | SQLite.swift:120:50:120:66 | mobilePhoneNumber | SQLite.swift:132:17:132:27 | updateQuery | This database operation may read or write unencrypted sensitive data from $@. | SQLite.swift:120:50:120:66 | mobilePhoneNumber | mobilePhoneNumber |
-| SQLite.swift:135:20:135:30 | insertQuery | SQLite.swift:119:70:119:86 | mobilePhoneNumber | SQLite.swift:135:20:135:30 | insertQuery | This database operation may read or write unencrypted sensitive data from $@. | SQLite.swift:119:70:119:86 | mobilePhoneNumber | mobilePhoneNumber |
-| SQLite.swift:136:20:136:30 | updateQuery | SQLite.swift:120:50:120:66 | mobilePhoneNumber | SQLite.swift:136:20:136:30 | updateQuery | This database operation may read or write unencrypted sensitive data from $@. | SQLite.swift:120:50:120:66 | mobilePhoneNumber | mobilePhoneNumber |
 | SQLite.swift:139:24:139:34 | insertQuery | SQLite.swift:119:70:119:86 | mobilePhoneNumber | SQLite.swift:139:24:139:34 | insertQuery | This database operation may read or write unencrypted sensitive data from $@. | SQLite.swift:119:70:119:86 | mobilePhoneNumber | mobilePhoneNumber |
 | SQLite.swift:140:24:140:34 | updateQuery | SQLite.swift:120:50:120:66 | mobilePhoneNumber | SQLite.swift:140:24:140:34 | updateQuery | This database operation may read or write unencrypted sensitive data from $@. | SQLite.swift:120:50:120:66 | mobilePhoneNumber | mobilePhoneNumber |
 | SQLite.swift:147:32:147:48 | mobilePhoneNumber | SQLite.swift:147:32:147:48 | mobilePhoneNumber | SQLite.swift:147:32:147:48 | mobilePhoneNumber | This database operation may read or write unencrypted sensitive data from $@. | SQLite.swift:147:32:147:48 | mobilePhoneNumber | mobilePhoneNumber |
 | SQLite.swift:148:28:148:44 | mobilePhoneNumber | SQLite.swift:148:28:148:44 | mobilePhoneNumber | SQLite.swift:148:28:148:44 | mobilePhoneNumber | This database operation may read or write unencrypted sensitive data from $@. | SQLite.swift:148:28:148:44 | mobilePhoneNumber | mobilePhoneNumber |
 | SQLite.swift:149:31:149:47 | mobilePhoneNumber | SQLite.swift:149:31:149:47 | mobilePhoneNumber | SQLite.swift:149:31:149:47 | mobilePhoneNumber | This database operation may read or write unencrypted sensitive data from $@. | SQLite.swift:149:31:149:47 | mobilePhoneNumber | mobilePhoneNumber |
-| SQLite.swift:152:21:152:37 | mobilePhoneNumber | SQLite.swift:152:21:152:37 | mobilePhoneNumber | SQLite.swift:152:21:152:37 | mobilePhoneNumber | This database operation may read or write unencrypted sensitive data from $@. | SQLite.swift:152:21:152:37 | mobilePhoneNumber | mobilePhoneNumber |
-| SQLite.swift:153:20:153:36 | mobilePhoneNumber | SQLite.swift:153:20:153:36 | mobilePhoneNumber | SQLite.swift:153:20:153:36 | mobilePhoneNumber | This database operation may read or write unencrypted sensitive data from $@. | SQLite.swift:153:20:153:36 | mobilePhoneNumber | mobilePhoneNumber |
-| SQLite.swift:154:23:154:39 | mobilePhoneNumber | SQLite.swift:154:23:154:39 | mobilePhoneNumber | SQLite.swift:154:23:154:39 | mobilePhoneNumber | This database operation may read or write unencrypted sensitive data from $@. | SQLite.swift:154:23:154:39 | mobilePhoneNumber | mobilePhoneNumber |
 | sqlite3_c_api.swift:46:27:46:37 | insertQuery | sqlite3_c_api.swift:42:69:42:80 | medicalNotes | sqlite3_c_api.swift:46:27:46:37 | insertQuery | This database operation may read or write unencrypted sensitive data from $@. | sqlite3_c_api.swift:42:69:42:80 | medicalNotes | medicalNotes |
 | sqlite3_c_api.swift:47:27:47:37 | updateQuery | sqlite3_c_api.swift:43:49:43:60 | medicalNotes | sqlite3_c_api.swift:47:27:47:37 | updateQuery | This database operation may read or write unencrypted sensitive data from $@. | sqlite3_c_api.swift:43:49:43:60 | medicalNotes | medicalNotes |
 | sqlite3_c_api.swift:58:36:58:47 | medicalNotes | sqlite3_c_api.swift:58:36:58:47 | medicalNotes | sqlite3_c_api.swift:58:36:58:47 | medicalNotes | This database operation may read or write unencrypted sensitive data from $@. | sqlite3_c_api.swift:58:36:58:47 | medicalNotes | medicalNotes |
@@ -36,8 +29,6 @@
 | testCoreData2.swift:93:2:93:14 | ... .myValue | testCoreData2.swift:91:10:91:22 | bankAccountNo | testCoreData2.swift:93:2:93:14 | ... .myValue | This database operation may read or write unencrypted sensitive data from $@. | testCoreData2.swift:91:10:91:22 | bankAccountNo | bankAccountNo |
 | testCoreData2.swift:98:2:98:14 | ... .myValue | testCoreData2.swift:95:10:95:22 | bankAccountNo | testCoreData2.swift:98:2:98:14 | ... .myValue | This database operation may read or write unencrypted sensitive data from $@. | testCoreData2.swift:95:10:95:22 | bankAccountNo | bankAccountNo |
 | testCoreData2.swift:104:2:104:14 | ... .myValue | testCoreData2.swift:101:10:101:22 | bankAccountNo | testCoreData2.swift:104:2:104:14 | ... .myValue | This database operation may read or write unencrypted sensitive data from $@. | testCoreData2.swift:101:10:101:22 | bankAccountNo | bankAccountNo |
-| testCoreData3.swift:36:19:36:37 | myBankAccountNumber | testCoreData3.swift:36:19:36:37 | myBankAccountNumber | testCoreData3.swift:36:19:36:37 | myBankAccountNumber | This database operation may read or write unencrypted sensitive data from $@. | testCoreData3.swift:36:19:36:37 | myBankAccountNumber | myBankAccountNumber |
-| testCoreData3.swift:37:28:37:46 | myBankAccountNumber | testCoreData3.swift:37:28:37:46 | myBankAccountNumber | testCoreData3.swift:37:28:37:46 | myBankAccountNumber | This database operation may read or write unencrypted sensitive data from $@. | testCoreData3.swift:37:28:37:46 | myBankAccountNumber | myBankAccountNumber |
 | testCoreData3.swift:38:19:38:37 | myBankAccountNumber | testCoreData3.swift:38:19:38:37 | myBankAccountNumber | testCoreData3.swift:38:19:38:37 | myBankAccountNumber | This database operation may read or write unencrypted sensitive data from $@. | testCoreData3.swift:38:19:38:37 | myBankAccountNumber | myBankAccountNumber |
 | testCoreData3.swift:39:28:39:46 | myBankAccountNumber | testCoreData3.swift:39:28:39:46 | myBankAccountNumber | testCoreData3.swift:39:28:39:46 | myBankAccountNumber | This database operation may read or write unencrypted sensitive data from $@. | testCoreData3.swift:39:28:39:46 | myBankAccountNumber | myBankAccountNumber |
 | testCoreData3.swift:41:2:41:16 | ... .myValue | testCoreData3.swift:41:20:41:38 | myBankAccountNumber | testCoreData3.swift:41:2:41:16 | ... .myValue | This database operation may read or write unencrypted sensitive data from $@. | testCoreData3.swift:41:20:41:38 | myBankAccountNumber | myBankAccountNumber |
@@ -66,13 +57,9 @@
 | testRealm.swift:73:2:73:11 | ... .password | testRealm.swift:73:2:73:11 | ... .password | testRealm.swift:73:2:73:11 | ... .password | This database operation may read or write unencrypted sensitive data from $@. | testRealm.swift:73:2:73:11 | ... .password | ... .password |
 edges
 | SQLite.swift:119:6:119:16 | insertQuery | SQLite.swift:123:17:123:27 | insertQuery | provenance |  |
-| SQLite.swift:119:6:119:16 | insertQuery | SQLite.swift:131:17:131:27 | insertQuery | provenance |  |
-| SQLite.swift:119:6:119:16 | insertQuery | SQLite.swift:135:20:135:30 | insertQuery | provenance |  |
 | SQLite.swift:119:6:119:16 | insertQuery | SQLite.swift:139:24:139:34 | insertQuery | provenance |  |
 | SQLite.swift:119:70:119:86 | mobilePhoneNumber | SQLite.swift:119:6:119:16 | insertQuery | provenance |  |
 | SQLite.swift:120:6:120:16 | updateQuery | SQLite.swift:124:17:124:27 | updateQuery | provenance |  |
-| SQLite.swift:120:6:120:16 | updateQuery | SQLite.swift:132:17:132:27 | updateQuery | provenance |  |
-| SQLite.swift:120:6:120:16 | updateQuery | SQLite.swift:136:20:136:30 | updateQuery | provenance |  |
 | SQLite.swift:120:6:120:16 | updateQuery | SQLite.swift:140:24:140:34 | updateQuery | provenance |  |
 | SQLite.swift:120:50:120:66 | mobilePhoneNumber | SQLite.swift:120:6:120:16 | updateQuery | provenance |  |
 | sqlite3_c_api.swift:42:6:42:16 | insertQuery | sqlite3_c_api.swift:46:27:46:37 | insertQuery | provenance |  |
@@ -135,18 +122,11 @@ nodes
 | SQLite.swift:120:50:120:66 | mobilePhoneNumber | semmle.label | mobilePhoneNumber |
 | SQLite.swift:123:17:123:27 | insertQuery | semmle.label | insertQuery |
 | SQLite.swift:124:17:124:27 | updateQuery | semmle.label | updateQuery |
-| SQLite.swift:131:17:131:27 | insertQuery | semmle.label | insertQuery |
-| SQLite.swift:132:17:132:27 | updateQuery | semmle.label | updateQuery |
-| SQLite.swift:135:20:135:30 | insertQuery | semmle.label | insertQuery |
-| SQLite.swift:136:20:136:30 | updateQuery | semmle.label | updateQuery |
 | SQLite.swift:139:24:139:34 | insertQuery | semmle.label | insertQuery |
 | SQLite.swift:140:24:140:34 | updateQuery | semmle.label | updateQuery |
 | SQLite.swift:147:32:147:48 | mobilePhoneNumber | semmle.label | mobilePhoneNumber |
 | SQLite.swift:148:28:148:44 | mobilePhoneNumber | semmle.label | mobilePhoneNumber |
 | SQLite.swift:149:31:149:47 | mobilePhoneNumber | semmle.label | mobilePhoneNumber |
-| SQLite.swift:152:21:152:37 | mobilePhoneNumber | semmle.label | mobilePhoneNumber |
-| SQLite.swift:153:20:153:36 | mobilePhoneNumber | semmle.label | mobilePhoneNumber |
-| SQLite.swift:154:23:154:39 | mobilePhoneNumber | semmle.label | mobilePhoneNumber |
 | sqlite3_c_api.swift:42:6:42:16 | insertQuery | semmle.label | insertQuery |
 | sqlite3_c_api.swift:42:69:42:80 | medicalNotes | semmle.label | medicalNotes |
 | sqlite3_c_api.swift:43:6:43:16 | updateQuery | semmle.label | updateQuery |
@@ -200,8 +180,6 @@ nodes
 | testCoreData2.swift:104:2:104:14 | ... .myValue | semmle.label | ... .myValue |
 | testCoreData2.swift:104:18:104:18 | f [value] | semmle.label | f [value] |
 | testCoreData2.swift:104:18:104:24 | ... .value | semmle.label | ... .value |
-| testCoreData3.swift:36:19:36:37 | myBankAccountNumber | semmle.label | myBankAccountNumber |
-| testCoreData3.swift:37:28:37:46 | myBankAccountNumber | semmle.label | myBankAccountNumber |
 | testCoreData3.swift:38:19:38:37 | myBankAccountNumber | semmle.label | myBankAccountNumber |
 | testCoreData3.swift:39:28:39:46 | myBankAccountNumber | semmle.label | myBankAccountNumber |
 | testCoreData3.swift:41:2:41:16 | ... .myValue | semmle.label | ... .myValue |

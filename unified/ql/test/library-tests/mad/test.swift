@@ -323,9 +323,9 @@ func testStaticAndInstanceMethods(obj: StaticTest, string: String) {
     obj.instanceSink(string)  // $ isSink=instance-sink
     StaticTest.staticSink(string)  // $ isSink=static-sink
 
-    // Models for the meta type (`StaticTest.Type`) are not yet distinguished from instance members for method calls
-    StaticTest.instanceSink(string)  // $ SPURIOUS: isSink=instance-sink
-    obj.staticSink(string)  // $ SPURIOUS: isSink=static-sink
+    // Swapping the static and instance receivers must not match either model.
+    StaticTest.instanceSink(string)
+    obj.staticSink(string)
 }
 
 func testStaticAndInstanceProperties(obj: StaticTest) {
@@ -448,4 +448,22 @@ func testStaticPropertiesOnSubclass(obj: StaticTestSub) {
     _ = obj.instanceProp  // $ isSource=instance-prop-source
     _ = StaticTestSub.instanceProp  // not a source: instance property accessed on the type
     _ = obj.staticProp  // not a source: static property accessed on an instance
+}
+
+func testUnrelatedMethodReceivers(unrelated: NotATextField, unknown: UnknownType, string: String) {
+    unrelated.instanceSink(string)
+    unknown.instanceSink(string)
+}
+
+func testOptionalReceiver(known: OptionalReceiver, unknown: UnknownType, unrelated: NotATextField, string: String) {
+    known.optionalSink(string)  // $ isSink=optional-receiver-sink
+    unknown.optionalSink(string)  // $ isSink=optional-receiver-sink
+    unrelated.optionalSink(string)
+    optionalSink(string)  // no receiver
+
+    _ = known.optionalProp  // $ isSource=optional-receiver-source
+    _ = unknown.optionalProp  // $ isSource=optional-receiver-source
+    _ = unrelated.optionalProp
+
+    _ = OptionalReceiver(value: string)  // $ isSink=optional-receiver-init-sink
 }

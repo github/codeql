@@ -143,7 +143,7 @@ func testCommandInjectionMore(mySafeString: String) {
 	let task7 = Process()
 	task7.executableURL = URL(fileURLWithPath: mySafeString) // GOOD
 	task7.arguments = ["abc", "def"]
-	task7.arguments?.append(userControlledString) // $ Alert // Originally missing
+	task7.arguments?.append(userControlledString) // $ MISSING: Alert // The receiver is not inferred as a RangeReplaceableCollection.
 	try! task7.run()
 
 	_ = Process.launchedProcess(launchPath: mySafeString, arguments: ["abc", mySafeString]) // GOOD
