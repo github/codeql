@@ -1,0 +1,13 @@
+name: Attest nightly before completion
+on:
+  workflow_run:
+    workflows: [Nightly]
+    types: [requested, in_progress]
+jobs:
+  attest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/attest@v4
+        with:
+          subject-name: ghcr.io/example/app
+          subject-digest: sha256:0000000000000000000000000000000000000000000000000000000000000000

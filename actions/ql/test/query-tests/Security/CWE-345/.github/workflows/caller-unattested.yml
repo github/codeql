@@ -1,0 +1,7 @@
+name: unattested caller
+
+on: workflow_dispatch
+
+jobs:
+  call:
+    uses: ./.github/workflows/reusable-callers-reusable-publish.yml

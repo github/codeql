@@ -1,0 +1,7 @@
+name: Publish-only composite
+description: Publishes internally without attesting; internals are not reported
+runs:
+  using: composite
+  steps:
+    - run: docker push ghcr.io/example/internal
+      shell: bash

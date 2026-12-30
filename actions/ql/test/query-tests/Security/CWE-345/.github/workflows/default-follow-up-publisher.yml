@@ -1,0 +1,7 @@
+name: Default follow-up publisher
+on: workflow_dispatch
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - run: docker push ghcr.io/example/app

@@ -1,0 +1,10 @@
+name: Matrix without attestation
+on: workflow_dispatch
+jobs:
+  publish:
+    strategy:
+      matrix:
+        target: [linux, darwin]
+    runs-on: ubuntu-latest
+    steps:
+      - run: docker push ghcr.io/example/app:${{ matrix.target }} # $ Alert

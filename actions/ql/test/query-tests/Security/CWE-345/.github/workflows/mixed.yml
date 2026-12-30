@@ -1,0 +1,10 @@
+name: Publisher called with different permissions
+on:
+  workflow_call:
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - { run: docker push ghcr.io/example/app } # $ Alert
+  delegate:
+    uses: vendor/workflows/.github/workflows/attest.yml@v1

@@ -1,0 +1,7 @@
+name: Grant OIDC to the wrapper
+on: workflow_dispatch
+permissions:
+  id-token: write
+jobs:
+  granted:
+    uses: ./.github/workflows/reusable-oidc-permissions-wrapper.yml

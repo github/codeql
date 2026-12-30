@@ -1,0 +1,55 @@
+name: recognized publishers
+
+on: workflow_dispatch
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - { run: "docker push ghcr.io/example/app:latest" } # $ Alert
+      - { run: "docker image push ghcr.io/example/app:latest" } # $ Alert
+      - { run: DOCKER push ghcr.io/example/app:latest } # $ Alert
+      - { run: "docker push --all-tags ghcr.io/example/app" } # $ Alert
+      - { run: "docker login ghcr.io\ndocker push ghcr.io/example/app:latest\n" } # $ Alert
+      - run: |
+          # docker push ghcr.io/example/commented:latest
+          echo 'docker push'
+          ./push.sh
+      - run: docker pull ghcr.io/example/app:latest
+      - run: docker build -t ghcr.io/example/app .
+      - run: docker pushd
+      - run: docker push localhost:5000/example/app:test
+      - run: docker push 127.0.0.1:5000/example/app
+  buildx:
+    runs-on: ubuntu-latest
+    steps:
+      - { id: image, uses: docker/build-push-action@v6, with: { push: true } } # $ Alert
+      - uses: docker/build-push-action@v6
+        with:
+          push: false
+      - uses: docker/build-push-action@v6
+        with:
+          push: ""
+      - uses: docker/build-push-action@v6
+      - {
+          id: conditional-push,
+          uses: docker/build-push-action@v6,
+          with: { push: "${{ github.event_name != 'pull_request' }}" },
+        } # $ Alert
+      - { uses: docker/build-push-action@v6, with: { push: true, provenance: false } } # $ Alert
+      - { uses: docker/build-push-action@v6, with: { push: true, provenance: mode=max } } # $ Alert
+      - {
+          uses: docker/build-push-action@v6,
+          with: { outputs: "type=image,name=ghcr.io/example/app,push-by-digest=true,push=true" },
+        } # $ Alert
+      - uses: docker/build-push-action@v6
+        with:
+          outputs: type=image,name=ghcr.io/example/app,push=false
+      - { uses: docker/build-push-action@v6, with: { push: true, tags: "localhost:5000/example/app:test" } }
+      - { uses: docker/build-push-action@v6, with: { push: true, tags: ghcr.io/example/app } } # $ Alert
+      - { run: "docker buildx build --push -t ghcr.io/example/app:latest ." } # $ Alert
+      - { run: docker buildx build --push=true . } # $ Alert
+      - run: docker buildx build --push=false .
+      - run: docker buildx build --load -t ghcr.io/example/app .
+      - { run: docker buildx build --push -t 127.0.0.1:5000/example/app . }
+      - { run: docker buildx build --push --provenance=mode=max -t ghcr.io/example/app . } # $ Alert

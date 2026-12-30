@@ -1,0 +1,12 @@
+name: Attest on all workflow run activity types
+on:
+  workflow_run:
+    workflows: [Default follow-up publisher]
+jobs:
+  attest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/attest@v4
+        with:
+          subject-name: ghcr.io/example/app
+          subject-digest: sha256:0000000000000000000000000000000000000000000000000000000000000000

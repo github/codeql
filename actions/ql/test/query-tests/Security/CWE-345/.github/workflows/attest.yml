@@ -1,0 +1,13 @@
+name: reusable attestation
+
+on:
+  workflow_call:
+
+jobs:
+  attest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/attest@v4
+        with:
+          subject-name: example
+          subject-digest: sha256:unknown

@@ -1,0 +1,7 @@
+name: Do not grant OIDC to the wrapper
+on: workflow_dispatch
+jobs:
+  restricted:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/reusable-oidc-permissions-wrapper.yml

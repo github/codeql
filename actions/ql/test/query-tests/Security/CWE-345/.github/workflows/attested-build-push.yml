@@ -1,0 +1,23 @@
+name: attested build-push-action publisher
+
+on: workflow_dispatch
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - id: push
+        uses: docker/build-push-action@v6
+        with:
+          push: true
+          tags: ghcr.io/example/app:latest
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ghcr.io/example/app
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true

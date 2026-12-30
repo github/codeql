@@ -1,0 +1,16 @@
+name: Matrix with attestation
+on: workflow_dispatch
+jobs:
+  publish:
+    strategy:
+      matrix:
+        target: [linux, darwin]
+    runs-on: ubuntu-latest
+    steps:
+      - if: matrix.target == 'linux'
+        run: docker push ghcr.io/example/app:${{ matrix.target }}
+      - if: matrix.target == 'linux'
+        uses: actions/attest@v4
+        with:
+          subject-name: ghcr.io/example/app
+          subject-digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
