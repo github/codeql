@@ -10,6 +10,27 @@ from tests.buildtools.helper import in_fresh_temp_dir
 # cross-talk between tests. (using mock.patch.dict is only available for Python 3)
 
 
+def test_main_checks_site_with_explicit_interpreter(monkeypatch, tmp_path):
+    python = str(tmp_path / "custom python")
+    monkeypatch.setenv("CODEQL_EXTRACTOR_PYTHON_OPTION_PYTHON_EXECUTABLE_NAME", python)
+    monkeypatch.delenv("CODEQL_EXTRACTOR_PYTHON_ENABLE_SITE", raising=False)
+    monkeypatch.setenv("SEMMLE_DIST", str(tmp_path))
+    monkeypatch.setattr(buildtools.index.discover, "get_version", lambda: 3)
+    monkeypatch.setattr(buildtools.index, "extractor_options", lambda version: [])
+    calls = []
+
+    def check_call(args, **kwargs):
+        calls.append(args)
+
+    monkeypatch.setattr(buildtools.index.subprocess, "check_call", check_call)
+    buildtools.index.main()
+
+    assert calls == [
+        [python, "-S", "-c", "import gzip"],
+        [python, "-S", str(tmp_path / "tools" / "python_tracer.py")],
+    ]
+
+
 class TestIncludeOptions:
     @staticmethod
     def test_LGTM_SRC(monkeypatch):

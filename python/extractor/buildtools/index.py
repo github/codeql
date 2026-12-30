@@ -12,7 +12,7 @@ else:
 
 from buildtools import discover
 from buildtools import install
-from buildtools.version import executable, extractor_executable
+from buildtools.version import extractor_executable
 
 
 INCLUDE_TAG = "LGTM_INDEX_INCLUDE"
@@ -343,7 +343,7 @@ def extractor_options(version):
     return options
 
 
-def site_flag(version):
+def site_flag(interpreter):
     #
     # Disabling site with -S (which we do by default) has been observed to cause
     # problems at some customers. We're not entirely sure enabling this by default is
@@ -376,7 +376,7 @@ def site_flag(version):
         # encountered that could not be loaded, so that's the one we check for. Note
         # that this has nothing to do with it being problematic to add GZIP support to
         # Python :)
-        args = executable(version) + ["-S", "-c", "import gzip"]
+        args = interpreter + ["-S", "-c", "import gzip"]
         subprocess.check_call(args)
         return ["-S"]
     except (subprocess.CalledProcessError, Exception):
@@ -400,7 +400,8 @@ def get_analysis_version(major_version):
 def main():
     version = discover.get_version()
     tracer = os.path.join(os.environ["SEMMLE_DIST"], "tools", "python_tracer.py")
-    args = extractor_executable() + site_flag(3) + [tracer] + extractor_options(version)
+    interpreter = extractor_executable()
+    args = interpreter + site_flag(interpreter) + [tracer] + extractor_options(version)
     print("Calling " + " ".join(args))
     sys.stdout.flush()
     sys.stderr.flush()
