@@ -1,8 +1,9 @@
 /**
  * @name Type inference inconsistency counts
  * @description Counts the number of type inference inconsistencies of each type.  This query is intended for internal use.
- * @kind diagnostic
+ * @kind metric
  * @id rust/diagnostics/type-inference-consistency-counts
+ * @tags summary
  */
 
 private import codeql.rust.internal.typeinference.TypeInferenceConsistency as Consistency

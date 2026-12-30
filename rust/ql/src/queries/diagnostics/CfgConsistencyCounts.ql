@@ -1,8 +1,9 @@
 /**
  * @name Control flow graph inconsistency counts
  * @description Counts the number of control flow graph inconsistencies of each type.  This query is intended for internal use.
- * @kind diagnostic
+ * @kind metric
  * @id rust/diagnostics/cfg-consistency-counts
+ * @tags summary
  */
 
 import rust
