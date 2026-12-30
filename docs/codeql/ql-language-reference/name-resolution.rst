@@ -77,13 +77,15 @@ statement as follows:
   #. The ``.``\ s in the qualified reference correspond to file path separators, so it first looks 
      up ``examples/security/MyLibrary.qll`` from the directory containing ``Example.ql``. 
 
-  #. If that fails, it looks up ``examples/security/MyLibrary.qll`` relative to the query 
-     directory, if any.
-     The query directory is the first enclosing directory containing a file called ``qlpack.yml``. (Or, in legacy products, a file called ``queries.xml``.)
+  #. If that fails, it looks up ``examples/security/MyLibrary.qll`` relative to the query directory.
+     Check the directory containing ``Example.ql`` first. Then check each parent directory in order.
+     The first directory that contains ``qlpack.yml`` or ``codeql-pack.yml`` is the query directory.
+     If neither file is found, the query directory is the directory containing ``Example.ql``.
   
   #. If the compiler can't find the library file using the above two checks, it looks up ``examples/security/MyLibrary.qll``
      relative to each library path entry.
-     The library path is usually specified using the ``libraryPathDependencies`` of the ``qlpack.yml`` file, though it may also depend on the tools you use to run your query, and whether you have specified any extra settings.
+     By default, the CodeQL CLI builds the library path from the query pack and follows each pack's ``dependencies``.
+     If there is no pack file, the default library path contains only the query directory.
      For more information, see "`Library path <https://codeql.github.com/docs/ql-language-reference/ql-language-specification/#library-path>`__" in the QL language specification.
      
 If the compiler cannot resolve an import statement, then it gives a compilation error.
