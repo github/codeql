@@ -479,3 +479,22 @@ mod try_operator {
         sink(err_returned().unwrap_err()); // $ hasValueFlow=52
     }
 }
+
+fn unreachable_implicit_return_tail() -> i64 {
+    return 0;
+    source(39)
+}
+
+fn no_data_out_of_unreachable_implicit_return_tail() {
+    let a = unreachable_implicit_return_tail();
+    sink(a);
+}
+
+async fn no_data_out_of_unreachable_async_block_tail() {
+    let a = async {
+        return 0;
+        source(40)
+    }
+    .await;
+    sink(a);
+}

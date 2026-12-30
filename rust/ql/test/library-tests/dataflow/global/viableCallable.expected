@@ -157,3 +157,8 @@
 | main.rs:479:9:479:41 | sink(...) | main.rs:5:1:7:1 | fn sink |
 | main.rs:479:14:479:27 | err_returned(...) | main.rs:471:5:474:5 | fn err_returned |
 | main.rs:479:14:479:40 | ... .unwrap_err() | {EXTERNAL LOCATION} | [summarized] fn unwrap_err |
+| main.rs:485:5:485:14 | source(...) | main.rs:1:1:3:1 | fn source |
+| main.rs:489:13:489:46 | unreachable_implicit_return_tail(...) | main.rs:483:1:486:1 | fn unreachable_implicit_return_tail |
+| main.rs:490:5:490:11 | sink(...) | main.rs:5:1:7:1 | fn sink |
+| main.rs:496:9:496:18 | source(...) | main.rs:1:1:3:1 | fn source |
+| main.rs:499:5:499:11 | sink(...) | main.rs:5:1:7:1 | fn sink |

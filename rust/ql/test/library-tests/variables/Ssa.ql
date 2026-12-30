@@ -34,7 +34,7 @@ query predicate phiReadNode(RefTest::Ref phi, Variable v) {
   toBeTested(v.getEnclosingCfgScope()) and phi.isPhiRead() and phi.getSourceVariable() = v
 }
 
-query predicate phiReadNodeFirstRead(RefTest::Ref phi, Variable v, CfgNode read) {
+query predicate phiReadNodeFirstRead(RefTest::Ref phi, Variable v, ControlFlowNode read) {
   toBeTested(v.getEnclosingCfgScope()) and
   exists(RefTest::Ref r, BasicBlock bb, int i |
     phi.isPhiRead() and
