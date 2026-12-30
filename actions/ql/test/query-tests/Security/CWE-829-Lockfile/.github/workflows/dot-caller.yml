@@ -1,0 +1,12 @@
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ./repo/.github/actions/dot-called/
+      - uses: ./repo/.github/././actions/alias-dot-consecutive
+      - uses: ./.github/actions/alias-dot-terminal/.
+      - uses: ./.github/actions/nested/../alias-dot-parent
+      - uses: ./repo/.github/actions/a/b/c/../../../alias-dot-parents
+      - uses: ./.github/actions/alias-dot-parent-terminal/a/..
+      - uses: ./repo/.GiThUb/AcTiOnS/ALIAS-DOT-CASE

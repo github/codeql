@@ -1,0 +1,5 @@
+name: Nested deploy composite action
+runs:
+  using: composite
+  steps:
+    - uses: covered/action@v1 # $ Alert

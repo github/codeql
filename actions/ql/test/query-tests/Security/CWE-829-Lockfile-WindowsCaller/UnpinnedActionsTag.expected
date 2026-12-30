@@ -1,0 +1,1 @@
+| .github/actions/direct/action.yml:5:13:5:29 | covered/action@v1 | Unpinned 3rd party Action 'action.yml' step $@ uses 'covered/action' with ref 'v1', not a pinned commit hash | .github/actions/direct/action.yml:5:7:5:40 | Uses Step | Uses Step |

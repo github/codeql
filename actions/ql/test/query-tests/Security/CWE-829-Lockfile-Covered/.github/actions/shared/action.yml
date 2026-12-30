@@ -1,0 +1,6 @@
+name: Shared composite action
+runs:
+  using: composite
+  steps:
+    - uses: shared/action@v3 # Pinned by both calling workflows.
+    - uses: partial/action@v1 # $ Alert

@@ -1,0 +1,8 @@
+version: v1
+workflows:
+  .github/workflows/locked.yml:
+    - test/action@v1
+dependencies:
+  test/action@v1:
+    ref: v1
+    commit: sha1-1111111111111111111111111111111111111111

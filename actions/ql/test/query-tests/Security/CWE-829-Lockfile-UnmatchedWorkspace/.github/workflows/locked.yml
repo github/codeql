@@ -1,0 +1,8 @@
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: $/.github/actions/known
+      - run: ln -s .github/actions/known alias
+      - uses: ./alias

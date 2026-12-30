@@ -1,0 +1,6 @@
+name: Published deploy composite action
+runs:
+  using: composite
+  steps:
+    - uses: $/deploy/nested
+    - uses: covered/action@v1 # $ Alert

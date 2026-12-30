@@ -1,0 +1,5 @@
+name: Composite action called through a repeated-slash alias
+runs:
+  using: composite
+  steps:
+    - uses: alias/slash-action@v1 # $ Alert

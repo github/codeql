@@ -1,0 +1,5 @@
+name: Composite action with an ambiguous repository caller
+runs:
+  using: composite
+  steps:
+    - uses: test/action@v1 # $ Alert
