@@ -5,20 +5,24 @@
 
 
 <overview>
-<p>To be able to use the <code>isAnnotationPresent</code> method on an <code>AnnotatedElement</code> at runtime,
-an annotation must be explicitly annotated with a <code>RUNTIME</code> retention policy.
-Otherwise, the annotation is not retained at runtime and cannot be observed using reflection.
-</p>
+<p>Reflection can only find an annotation directly if its type has a
+<code>RUNTIME</code> retention policy. The default policy is <code>CLASS</code>,
+which keeps the annotation in the class file but makes it unavailable to reflection.</p>
 
+<p>For an annotation that is not retained at runtime, <code>isAnnotationPresent</code>
+returns <code>false</code>, and <code>getAnnotation</code> and
+<code>getDeclaredAnnotation</code> return <code>null</code>.</p>
+
+<p>The methods <code>getAnnotationsByType</code> and <code>getDeclaredAnnotationsByType</code>
+return an empty array in this case, unless they find repeated annotations inside a
+container annotation that is retained at runtime.</p>
 </overview>
+
 <recommendation>
-
-<p>Explicitly annotate annotations with a <code>RUNTIME</code> retention policy
-if you want to observe their presence using <code>AnnotatedElement.isAnnotationPresent</code>
-at runtime.
-</p>
-
+<p>Add <code>@Retention(RetentionPolicy.RUNTIME)</code> to the declaration of an
+annotation type that you need to look up at runtime.</p>
 </recommendation>
+
 <example>
 
 <p>In the following example, the call to <code>isAnnotationPresent</code> returns <code>false</code>
@@ -38,7 +42,7 @@ because the annotation cannot be observed using reflection.</p>
   Java API Specification:
   <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/annotation/Retention.html">Annotation Type Retention</a>,
   <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/annotation/RetentionPolicy.html#RUNTIME">RetentionPolicy.RUNTIME</a>,
-  <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/reflect/AnnotatedElement.html#isAnnotationPresent(java.lang.Class)">AnnotatedElement.isAnnotationPresent()</a>.
+  <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/reflect/AnnotatedElement.html">AnnotatedElement</a>.
 </li>
 
 
