@@ -2,6 +2,8 @@
 | functionReference.kt:10:71:10:84 | taint(...) | functionReference.kt:10:21:10:85 | process(...) |
 | functionReference.kt:12:48:12:61 | taint(...) | functionReference.kt:12:21:12:62 | process(...) |
 | functionReference.kt:19:17:19:30 | taint(...) | functionReference.kt:15:21:15:51 | process(...) |
+| functionReference.kt:31:49:31:60 | p0 | functionReference.kt:31:49:31:60 | p0 |
+| functionReference.kt:31:49:31:60 | receiver | functionReference.kt:31:49:31:60 | this |
 | lambda.kt:4:57:4:70 | taint(...) | lambda.kt:4:21:4:77 | process(...) |
 | lambda.kt:6:53:6:66 | taint(...) | lambda.kt:6:21:6:67 | process(...) |
 | lambda.kt:7:62:7:75 | taint(...) | lambda.kt:7:21:7:76 | process(...) |

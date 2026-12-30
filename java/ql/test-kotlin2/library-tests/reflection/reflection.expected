@@ -37,6 +37,7 @@ invocation
 | reflection.kt:50:13:50:39 | get(...) | file://<external>/KProperty1.class:0:0:0:0 | get |
 | reflection.kt:51:13:51:34 | get(...) | file://<external>/KProperty0.class:0:0:0:0 | get |
 functionReferences
+| referenceShapes.kt:3:33:3:44 | ...::... | referenceShapes.kt:3:33:3:44 | invoke | referenceShapes.kt:3:33:3:44 | unitTarget |
 | reflection.kt:7:49:7:54 | ...::... | reflection.kt:7:49:7:54 | invoke | reflection.kt:29:9:29:33 | m |
 | reflection.kt:14:38:14:44 | ...::... | reflection.kt:14:38:14:44 | invoke | file://<external>/KProperty1.class:0:0:0:0 | get |
 | reflection.kt:21:44:21:50 | ...::... | reflection.kt:21:44:21:50 | invoke | file://<external>/KMutableProperty1.class:0:0:0:0 | set |
@@ -59,6 +60,7 @@ functionReferences
 | reflection.kt:154:33:154:61 | ...::... | reflection.kt:154:33:154:61 | invoke | reflection.kt:154:33:154:61 | extTakesOptionalParam |
 | reflection.kt:162:25:162:45 | ...::... | reflection.kt:162:25:162:45 | invoke | reflection.kt:162:25:162:45 | <init> |
 propertyGetReferences
+| referenceShapes.kt:11:32:11:51 | ...::... | referenceShapes.kt:11:32:11:51 | get | referenceShapes.kt:7:9:7:21 | getValue |
 | reflection.kt:10:38:10:42 | ...::... | reflection.kt:10:38:10:42 | get | reflection.kt:33:9:33:19 | getP0 |
 | reflection.kt:15:35:15:41 | ...::... | reflection.kt:15:35:15:41 | get | reflection.kt:33:9:33:19 | getP0 |
 | reflection.kt:17:45:17:49 | ...::... | reflection.kt:17:45:17:49 | get | reflection.kt:34:9:34:19 | getP1 |
@@ -79,6 +81,10 @@ propertySetReferences
 | reflection.kt:68:17:68:34 | ...::... | reflection.kt:68:17:68:34 | set | file://<external>/Class1$Generic.class:0:0:0:0 | setP2 |
 | reflection.kt:109:17:109:27 | ...::... | reflection.kt:109:17:109:27 | set | reflection.kt:105:18:105:31 | setProp1 |
 callsInsideInvocationMethods
+| referenceShapes.kt:3:33:3:44 | ...::... | referenceShapes.kt:3:33:3:44 | new Function0<Unit>(...) { ... } | referenceShapes.kt:3:33:3:44 | invoke | referenceShapes.kt:3:33:3:44 | new (...) | ReferenceShapesKt$. |
+| referenceShapes.kt:3:33:3:44 | ...::... | referenceShapes.kt:3:33:3:44 | new Function0<Unit>(...) { ... } | referenceShapes.kt:3:33:3:44 | invoke | referenceShapes.kt:3:33:3:44 | unitTarget(...) | ReferenceShapesKt$.unitTarget |
+| referenceShapes.kt:11:32:11:51 | ...::... | referenceShapes.kt:11:32:11:51 | new KProperty1<PrivateSetter,Integer>(...) { ... } | referenceShapes.kt:11:32:11:51 | get | referenceShapes.kt:11:32:11:51 | getValue(...) | PrivateSetter.getValue |
+| referenceShapes.kt:11:32:11:51 | ...::... | referenceShapes.kt:11:32:11:51 | new KProperty1<PrivateSetter,Integer>(...) { ... } | referenceShapes.kt:11:32:11:51 | invoke | referenceShapes.kt:11:32:11:51 | get(...) | <anonymous class>.get |
 | reflection.kt:7:49:7:54 | ...::... | reflection.kt:7:49:7:54 | new Function2<Ccc,Integer,Double>(...) { ... } | reflection.kt:7:49:7:54 | invoke | reflection.kt:7:49:7:54 | m(...) | Reflection$Ccc.m |
 | reflection.kt:10:38:10:42 | ...::... | reflection.kt:10:38:10:42 | new KProperty1<C,Integer>(...) { ... } | reflection.kt:10:38:10:42 | get | reflection.kt:10:38:10:42 | getP0(...) | Reflection$C.getP0 |
 | reflection.kt:10:38:10:42 | ...::... | reflection.kt:10:38:10:42 | new KProperty1<C,Integer>(...) { ... } | reflection.kt:10:38:10:42 | invoke | reflection.kt:10:38:10:42 | get(...) | <anonymous class>.get |
@@ -160,6 +166,12 @@ fieldAccessInsideInvocationMethods
 | reflection.kt:144:21:144:41 | ...::... | reflection.kt:144:21:144:41 | new Function1<Integer,Integer>(...) { ... } | reflection.kt:144:21:144:41 | invoke | reflection.kt:144:21:144:41 | this.<extensionReceiver> |
 | reflection.kt:153:21:153:44 | ...::... | reflection.kt:153:21:153:44 | new Function1<Integer,Integer>(...) { ... } | reflection.kt:153:21:153:44 | invoke | reflection.kt:153:21:153:44 | this.<extensionReceiver> |
 modifiers
+| referenceShapes.kt:3:33:3:44 | ...::... | referenceShapes.kt:3:33:3:44 | invoke | override |
+| referenceShapes.kt:3:33:3:44 | ...::... | referenceShapes.kt:3:33:3:44 | invoke | public |
+| referenceShapes.kt:11:32:11:51 | ...::... | referenceShapes.kt:11:32:11:51 | get | override |
+| referenceShapes.kt:11:32:11:51 | ...::... | referenceShapes.kt:11:32:11:51 | get | public |
+| referenceShapes.kt:11:32:11:51 | ...::... | referenceShapes.kt:11:32:11:51 | invoke | override |
+| referenceShapes.kt:11:32:11:51 | ...::... | referenceShapes.kt:11:32:11:51 | invoke | public |
 | reflection.kt:7:49:7:54 | ...::... | reflection.kt:7:49:7:54 | invoke | override |
 | reflection.kt:7:49:7:54 | ...::... | reflection.kt:7:49:7:54 | invoke | public |
 | reflection.kt:10:38:10:42 | ...::... | reflection.kt:10:38:10:42 | get | override |
@@ -340,6 +352,11 @@ compGenerated
 | file://<external>/VarHandle$AccessType.class:0:0:0:0 | getEntries | Default property accessor |
 | file://<external>/Wrapper.class:0:0:0:0 | getEntries | Default property accessor |
 | file://<external>/ZoneOffsetTransitionRule$TimeDefinition.class:0:0:0:0 | getEntries | Default property accessor |
+| referenceShapes.kt:1:1:1:29 | unitTarget$default | Forwarder for Kotlin calls that need default arguments filling in |
+| referenceShapes.kt:3:33:3:44 |  | Declaring classes of adapter functions in Kotlin |
+| referenceShapes.kt:3:33:3:44 | new Function0<Unit>(...) { ... } | The class around a local function, a lambda, or a function reference |
+| referenceShapes.kt:8:9:8:19 | setValue$private | Default property accessor |
+| referenceShapes.kt:11:32:11:51 | new KProperty1<PrivateSetter,Integer>(...) { ... } | The class around a local function, a lambda, or a function reference |
 | reflection.kt:7:49:7:54 | new Function2<Ccc,Integer,Double>(...) { ... } | The class around a local function, a lambda, or a function reference |
 | reflection.kt:10:38:10:42 | new KProperty1<C,Integer>(...) { ... } | The class around a local function, a lambda, or a function reference |
 | reflection.kt:14:38:14:44 | new Function1<C,Integer>(...) { ... } | The class around a local function, a lambda, or a function reference |
@@ -393,6 +410,8 @@ compGenerated
 | reflection.kt:162:25:162:45 |  | Declaring classes of adapter functions in Kotlin |
 | reflection.kt:162:25:162:45 | new Function1<Integer,ConstructorOptional>(...) { ... } | The class around a local function, a lambda, or a function reference |
 propertyReferenceOverrides
+| referenceShapes.kt:11:32:11:51 | ...::... | referenceShapes.kt:11:32:11:51 | get | kotlin.reflect.KProperty1<PrivateSetter,Integer>.get(PrivateSetter) |
+| referenceShapes.kt:11:32:11:51 | ...::... | referenceShapes.kt:11:32:11:51 | invoke | kotlin.jvm.functions.Function1<PrivateSetter,Integer>.invoke(PrivateSetter) |
 | reflection.kt:10:38:10:42 | ...::... | reflection.kt:10:38:10:42 | get | kotlin.reflect.KProperty1<C,Integer>.get(Reflection.C) |
 | reflection.kt:10:38:10:42 | ...::... | reflection.kt:10:38:10:42 | invoke | kotlin.jvm.functions.Function1<C,Integer>.invoke(Reflection.C) |
 | reflection.kt:15:35:15:41 | ...::... | reflection.kt:15:35:15:41 | get | kotlin.reflect.KProperty0<Integer>.get() |
@@ -420,6 +439,23 @@ propertyReferenceOverrides
 | reflection.kt:109:17:109:27 | ...::... | reflection.kt:109:17:109:27 | get | kotlin.reflect.KProperty0<Integer>.get() |
 | reflection.kt:109:17:109:27 | ...::... | reflection.kt:109:17:109:27 | invoke | kotlin.jvm.functions.Function0<Integer>.invoke() |
 notImplementedInterfaceMembers
+| referenceShapes.kt:11:32:11:51 | ...::... | kotlin.reflect.KCallable<Integer>.call(java.lang.Object[]) |
+| referenceShapes.kt:11:32:11:51 | ...::... | kotlin.reflect.KCallable<Integer>.callBy(java.util.Map) |
+| referenceShapes.kt:11:32:11:51 | ...::... | kotlin.reflect.KCallable<Integer>.getName() |
+| referenceShapes.kt:11:32:11:51 | ...::... | kotlin.reflect.KCallable<Integer>.getParameters() |
+| referenceShapes.kt:11:32:11:51 | ...::... | kotlin.reflect.KCallable<Integer>.getReturnType() |
+| referenceShapes.kt:11:32:11:51 | ...::... | kotlin.reflect.KCallable<Integer>.getTypeParameters() |
+| referenceShapes.kt:11:32:11:51 | ...::... | kotlin.reflect.KCallable<Integer>.getVisibility() |
+| referenceShapes.kt:11:32:11:51 | ...::... | kotlin.reflect.KCallable<Integer>.isAbstract() |
+| referenceShapes.kt:11:32:11:51 | ...::... | kotlin.reflect.KCallable<Integer>.isFinal() |
+| referenceShapes.kt:11:32:11:51 | ...::... | kotlin.reflect.KCallable<Integer>.isOpen() |
+| referenceShapes.kt:11:32:11:51 | ...::... | kotlin.reflect.KCallable<Integer>.isSuspend() |
+| referenceShapes.kt:11:32:11:51 | ...::... | kotlin.reflect.KProperty1<PrivateSetter,Integer>.getDelegate(PrivateSetter) |
+| referenceShapes.kt:11:32:11:51 | ...::... | kotlin.reflect.KProperty1<PrivateSetter,Integer>.getGetter() |
+| referenceShapes.kt:11:32:11:51 | ...::... | kotlin.reflect.KProperty<Integer>.getGetter() |
+| referenceShapes.kt:11:32:11:51 | ...::... | kotlin.reflect.KProperty<Integer>.isConst() |
+| referenceShapes.kt:11:32:11:51 | ...::... | kotlin.reflect.KProperty<Integer>.isLateinit() |
+| referenceShapes.kt:11:32:11:51 | ...::... | kotlin.reflect.KProperty<Object>.getGetter() |
 | reflection.kt:10:38:10:42 | ...::... | kotlin.reflect.KCallable<Integer>.call(java.lang.Object[]) |
 | reflection.kt:10:38:10:42 | ...::... | kotlin.reflect.KCallable<Integer>.callBy(java.util.Map) |
 | reflection.kt:10:38:10:42 | ...::... | kotlin.reflect.KCallable<Integer>.getName() |

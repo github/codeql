@@ -101,6 +101,8 @@ query predicate notImplementedInterfaceMembers(PropertyRefExpr e, string interfa
     e.getAnonymousClass().extendsOrImplements+(i) and
     i.getAMethod() = interfaceMethod and
     interfaceMember = i.getQualifiedName() + "." + interfaceMethod.getSignature() and
+    // Members added by newer standard libraries would make the results depend on the compiler.
+    not interfaceMethod.getName() = ["getCompanionExtensionClass", "getContainer"] and
     not exists(Class c, Method classMethod |
       e.getAnonymousClass().extendsOrImplements*(c) and
       c.getAMethod() = classMethod and

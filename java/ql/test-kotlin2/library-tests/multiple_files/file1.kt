@@ -5,9 +5,9 @@ class Class1 {
         fun3()
         fun4()
 
-        // libraries/stdlib/jvm/runtime/kotlin/jvm/internal/CollectionToArray.kt
-        // has a @file:JvmName("CollectionToArray") annotation, and contains
-        // a function collectionToArray with a @JvmName("toArray") annotation.
+        // Verify both @file:JvmName("CollectionToArray") and @JvmName("toArray")
+        // on this deprecated standard library function.
+        @Suppress("DEPRECATION_ERROR")
         kotlin.jvm.internal.collectionToArray(listOf(1))
     }
 }

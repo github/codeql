@@ -1,4 +1,4 @@
-package test
+@file:Suppress("TYPE_INTERSECTION_AS_REIFIED_ERROR") package test
 
 class TestArrayCreation {
   fun test1() {

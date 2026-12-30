@@ -20,3 +20,13 @@ class FunctionReference {
 
     suspend fun fn1Susp(s: String) = s
 }
+
+fun interface StringAction {
+    fun run(s: String)
+}
+
+class AdaptedFunctionReference {
+    fun target(s: String) = s
+
+    fun asAction(): StringAction = StringAction(this::target)
+}
