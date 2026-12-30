@@ -70,11 +70,11 @@ func test_heuristic(db: MyDatabase) throws {
 	db.queryCode2(sql: "SELECT 1") // GOOD
 
 	db.query(sql: remoteString) // $ Alert
-	db.query(sqlLiteral: remoteString) // $ Alert
-	db.query(sqlStatement: remoteString) // $ Alert
-	db.query(sqliteStatement: remoteString) // $ Alert
+	db.query(sqlLiteral: remoteString) // GOOD: the matching parameter is not named `sql`
+	db.query(sqlStatement: remoteString) // GOOD: the matching parameter is not named `sql`
+	db.query(sqliteStatement: remoteString) // GOOD: the matching parameter is not named `sql`
 	db.query(config: "config", sql: remoteString) // $ Alert
-	db.query(config: remoteString, sql: "SELECT 1") // $ SPURIOUS: Alert
+	db.query(config: remoteString, sql: "SELECT 1") // GOOD
 
 	db.doSomething(sqlIndex: Int(remoteString) ?? 0) // GOOD
 	db.doSomething(sqliteContext: remoteString as! Sql) // GOOD

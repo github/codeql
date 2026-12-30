@@ -1,0 +1,45 @@
+| test.swift:3:1:3:16 | labeled(...) | test.swift:1:1:1:42 | func labeled | true | 0->1 |
+| test.swift:4:1:4:29 | labeled(...) | test.swift:1:1:1:42 | func labeled | true | 0->1 |
+| test.swift:5:1:5:17 | labeled(...) | test.swift:1:1:1:42 | func labeled | false |  |
+| test.swift:6:1:6:51 | labeled(...) | test.swift:1:1:1:42 | func labeled | false |  |
+| test.swift:15:1:15:17 | defaults(...) | test.swift:8:1:13:4 | func defaults | true | 0->2, 0->3 |
+| test.swift:16:1:16:27 | defaults(...) | test.swift:8:1:13:4 | func defaults | true | 0->1, 1->2, 1->3 |
+| test.swift:17:1:17:34 | defaults(...) | test.swift:8:1:13:4 | func defaults | true | 0->2, 1->3 |
+| test.swift:18:1:18:26 | defaults(...) | test.swift:8:1:13:4 | func defaults | true | 0->3 |
+| test.swift:19:1:19:29 | defaults(...) | test.swift:8:1:13:4 | func defaults | false |  |
+| test.swift:20:1:20:35 | defaults(...) | test.swift:8:1:13:4 | func defaults | false |  |
+| test.swift:24:1:24:21 | repeated(...) | test.swift:22:1:22:76 | func repeated | true | 0->1, 0->2, 1->3 |
+| test.swift:25:1:25:31 | repeated(...) | test.swift:22:1:22:76 | func repeated | true | 0->1, 1->2, 2->3 |
+| test.swift:26:1:26:11 | repeated(...) | test.swift:22:1:22:76 | func repeated | true | 0->3 |
+| test.swift:34:1:34:21 | aliasClosure(...) | test.swift:30:1:30:42 | func aliasClosure | true | 0->1 |
+| test.swift:35:1:35:24 | optionalClosure(...) | test.swift:31:1:31:46 | func optionalClosure | true | 0->1 |
+| test.swift:36:1:36:13 | notClosure(...) | test.swift:32:1:32:31 | func notClosure | false |  |
+| test.swift:44:1:44:41 | long(...) | test.swift:38:1:42:4 | func long | true | 0->1, 1->2, 2->3, 3->4, 4->5, 5->6, 6->7, 7->8, 8->9, 9->10, 10->11, 11->12 |
+| test.swift:48:1:48:7 | empty(...) | test.swift:46:1:46:15 | func empty | true |  |
+| test.swift:49:1:49:8 | empty(...) | test.swift:46:1:46:15 | func empty | false |  |
+| test.swift:54:1:54:17 | overload(...) | test.swift:51:1:51:38 | func overload | true | 0->1 |
+| test.swift:54:1:54:17 | overload(...) | test.swift:52:1:52:54 | func overload | false |  |
+| test.swift:55:1:55:27 | overload(...) | test.swift:51:1:51:38 | func overload | false |  |
+| test.swift:55:1:55:27 | overload(...) | test.swift:52:1:52:54 | func overload | true | 0->1, 1->2 |
+| test.swift:59:1:59:10 | variadic(...) | test.swift:57:1:57:34 | func variadic | true |  |
+| test.swift:60:1:60:17 | variadic(...) | test.swift:57:1:57:34 | func variadic | true | 0->1, 1->1, 2->1 |
+| test.swift:66:1:66:15 | Holder(...) | test.swift:62:1:62:0 | Holder.init | true | 0->1 |
+| test.swift:67:1:67:26 | Holder(...) | test.swift:62:1:62:0 | Holder.init | true | 0->1 |
+| test.swift:78:1:78:19 | ConditionalHolder(...) | test.swift:69:1:69:0 | ConditionalHolder.init | true |  |
+| test.swift:79:1:79:26 | ConditionalHolder(...) | test.swift:69:1:69:0 | ConditionalHolder.init | true | 0->1 |
+| test.swift:80:1:80:36 | ConditionalHolder(...) | test.swift:69:1:69:0 | ConditionalHolder.init | false |  |
+| test.swift:89:1:89:14 | manyDefaults(...) | test.swift:82:1:87:4 | func manyDefaults | true |  |
+| test.swift:90:1:90:15 | manyDefaults(...) | test.swift:82:1:87:4 | func manyDefaults | true | 0->1, 0->2, 0->3, 0->4, 0->5, 0->6, 0->7, 0->8, 0->9, 0->10, 0->11, 0->12 |
+| test.swift:91:1:91:21 | manyDefaults(...) | test.swift:82:1:87:4 | func manyDefaults | true | 0->1, 0->2, 0->3, 0->4, 0->5, 0->6, 0->7, 0->8, 0->9, 0->10, 0->11, 1->12 |
+| test.swift:92:1:92:21 | manyDefaults(...) | test.swift:82:1:87:4 | func manyDefaults | false |  |
+| test.swift:96:1:96:17 | labeledVariadic(...) | test.swift:94:1:94:35 | func labeledVariadic | true |  |
+| test.swift:97:1:97:25 | labeledVariadic(...) | test.swift:94:1:94:35 | func labeledVariadic | true | 0->1, 1->1 |
+| test.swift:98:1:98:22 | labeledVariadic(...) | test.swift:94:1:94:35 | func labeledVariadic | false |  |
+| test.swift:99:1:99:21 | labeledVariadic(...) | test.swift:94:1:94:35 | func labeledVariadic | false |  |
+| test.swift:103:1:103:31 | variadicThenLabeled(...) | test.swift:101:1:101:49 | func variadicThenLabeled | true | 0->1, 1->1, 2->2 |
+| test.swift:104:1:104:25 | variadicThenLabeled(...) | test.swift:101:1:101:49 | func variadicThenLabeled | true | 0->2 |
+| test.swift:105:1:105:28 | variadicThenLabeled(...) | test.swift:101:1:101:49 | func variadicThenLabeled | false |  |
+| test.swift:106:1:106:25 | variadicThenLabeled(...) | test.swift:101:1:101:49 | func variadicThenLabeled | false |  |
+| test.swift:110:1:110:28 | variadicThenClosure(...) | test.swift:108:1:108:59 | func variadicThenClosure | true | 0->1, 1->1, 2->2 |
+| test.swift:111:1:111:22 | variadicThenClosure(...) | test.swift:108:1:108:59 | func variadicThenClosure | true | 0->2 |
+| test.swift:112:1:112:25 | variadicThenClosure(...) | test.swift:108:1:108:59 | func variadicThenClosure | false |  |

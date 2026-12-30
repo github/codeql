@@ -1043,12 +1043,14 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
                 firstName: @first
                 secondName: _? @second
                 type: @ty
+                ellipsis: _? @ellipsis
                 defaultValue: (initializerClause value: @val)?)
             where ctx.subscript.is_some() && second.is_none()
             =>
             parameter {
                 ctx.reset();
                 tree!((parameter
+                    modifier: {ellipsis.map(|ellipsis| tree!((modifier "variadic" location: {ellipsis})))}
                     pattern: {parameter_pattern(&mut ctx, first)}
                     type: {ty}
                     default: {val}))
@@ -1062,9 +1064,11 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
                 firstName: @first
                 secondName: @second
                 type: @ty
+                ellipsis: _? @ellipsis
                 defaultValue: (initializerClause value: @val)?)
             =>
             (parameter
+                modifier: {ellipsis.map(|ellipsis| tree!((modifier "variadic" location: {ellipsis})))}
                 external_name_node: (identifier #{first})
                 pattern: {parameter_pattern(&mut ctx, second)}
                 type: {ty}
@@ -1074,9 +1078,11 @@ fn translation_rules() -> Vec<Rule<SwiftContext>> {
             (functionParameter
                 firstName: @first
                 type: @ty
+                ellipsis: _? @ellipsis
                 defaultValue: (initializerClause value: @val)?)
             =>
             (parameter
+                modifier: {ellipsis.map(|ellipsis| tree!((modifier "variadic" location: {ellipsis})))}
                 external_name_node: (identifier #{first}) // duplicate the parameter name
                 pattern: {parameter_pattern(&mut ctx, first)}
                 type: {ty}
