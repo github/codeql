@@ -1,0 +1,8 @@
+| src/lib.rs:122:5:122:12 | e.get0() | <proc_macro_state::E0 as proc_macro_state::Get0>::get0 |
+| src/lib.rs:131:5:131:12 | e.get1() | <proc_macro_state::E1 as proc_macro_state::Get1>::get1 |
+| src/lib.rs:140:5:140:12 | e.get2() | <proc_macro_state::E2 as proc_macro_state::Get2>::get2 |
+| src/lib.rs:149:5:149:12 | e.get3() | <proc_macro_state::E3 as proc_macro_state::Get3>::get3 |
+| src/lib.rs:158:5:158:12 | e.get4() | <proc_macro_state::E4 as proc_macro_state::Get4>::get4 |
+| src/lib.rs:167:5:167:12 | e.get5() | <proc_macro_state::E5 as proc_macro_state::Get5>::get5 |
+| src/lib.rs:176:5:176:12 | e.get6() | <proc_macro_state::E6 as proc_macro_state::Get6>::get6 |
+| src/lib.rs:185:5:185:12 | e.get7() | <proc_macro_state::E7 as proc_macro_state::Get7>::get7 |

@@ -1,0 +1,10 @@
+[package]
+name = "proc_macro_state"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+macros = { path = "macros" }
+
+[workspace]
+members = ["macros", "busy0", "busy1", "busy2", "busy3", "busy4", "busy5"]
