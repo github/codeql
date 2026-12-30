@@ -1,0 +1,2 @@
+| a/src/lib.rs:4:5:4:12 | from_a(...) | a::from_a |
+| b/src/lib.rs:4:5:4:12 | from_b(...) | b::from_b |
