@@ -1,0 +1,98 @@
+#select
+| tests.swift:101:16:101:28 | taintedString | tests.swift:95:22:95:46 | String(...) | tests.swift:101:16:101:28 | taintedString | This regular expression is constructed from a $@. | tests.swift:95:22:95:46 | String(...) | user-provided value |
+| tests.swift:104:16:104:42 | ... + ... | tests.swift:95:22:95:46 | String(...) | tests.swift:104:16:104:42 | ... + ... | This regular expression is constructed from a $@. | tests.swift:95:22:95:46 | String(...) | user-provided value |
+| tests.swift:106:16:106:37 | StringInterpolationExpr | tests.swift:95:22:95:46 | String(...) | tests.swift:106:16:106:37 | StringInterpolationExpr | This regular expression is constructed from a $@. | tests.swift:95:22:95:46 | String(...) | user-provided value |
+| tests.swift:109:16:109:49 | IfExpr | tests.swift:95:22:95:46 | String(...) | tests.swift:109:16:109:49 | IfExpr | This regular expression is constructed from a $@. | tests.swift:95:22:95:46 | String(...) | user-provided value |
+| tests.swift:110:16:110:49 | IfExpr | tests.swift:95:22:95:46 | String(...) | tests.swift:110:16:110:49 | IfExpr | This regular expression is constructed from a $@. | tests.swift:95:22:95:46 | String(...) | user-provided value |
+| tests.swift:113:24:113:36 | taintedString | tests.swift:95:22:95:46 | String(...) | tests.swift:113:24:113:36 | taintedString | This regular expression is constructed from a $@. | tests.swift:95:22:95:46 | String(...) | user-provided value |
+| tests.swift:114:45:114:57 | taintedString | tests.swift:95:22:95:46 | String(...) | tests.swift:114:45:114:57 | taintedString | This regular expression is constructed from a $@. | tests.swift:95:22:95:46 | String(...) | user-provided value |
+| tests.swift:120:19:120:31 | taintedString | tests.swift:95:22:95:46 | String(...) | tests.swift:120:19:120:31 | taintedString | This regular expression is constructed from a $@. | tests.swift:95:22:95:46 | String(...) | user-provided value |
+| tests.swift:126:40:126:52 | taintedString | tests.swift:95:22:95:46 | String(...) | tests.swift:126:40:126:52 | taintedString | This regular expression is constructed from a $@. | tests.swift:95:22:95:46 | String(...) | user-provided value |
+| tests.swift:131:39:131:51 | taintedString | tests.swift:95:22:95:46 | String(...) | tests.swift:131:39:131:51 | taintedString | This regular expression is constructed from a $@. | tests.swift:95:22:95:46 | String(...) | user-provided value |
+| tests.swift:137:40:137:52 | taintedString | tests.swift:95:22:95:46 | String(...) | tests.swift:137:40:137:52 | taintedString | This regular expression is constructed from a $@. | tests.swift:95:22:95:46 | String(...) | user-provided value |
+| tests.swift:144:16:144:26 | remoteInput | tests.swift:95:22:95:46 | String(...) | tests.swift:144:16:144:26 | remoteInput | This regular expression is constructed from a $@. | tests.swift:95:22:95:46 | String(...) | user-provided value |
+| tests.swift:147:39:147:46 | regexStr | tests.swift:95:22:95:46 | String(...) | tests.swift:147:39:147:46 | regexStr | This regular expression is constructed from a $@. | tests.swift:95:22:95:46 | String(...) | user-provided value |
+| tests.swift:162:17:162:29 | taintedString | tests.swift:95:22:95:46 | String(...) | tests.swift:162:17:162:29 | taintedString | This regular expression is constructed from a $@. | tests.swift:95:22:95:46 | String(...) | user-provided value |
+| tests.swift:164:17:164:29 | taintedString | tests.swift:95:22:95:46 | String(...) | tests.swift:164:17:164:29 | taintedString | This regular expression is constructed from a $@. | tests.swift:95:22:95:46 | String(...) | user-provided value |
+| tests.swift:167:17:167:29 | taintedString | tests.swift:95:22:95:46 | String(...) | tests.swift:167:17:167:29 | taintedString | This regular expression is constructed from a $@. | tests.swift:95:22:95:46 | String(...) | user-provided value |
+| tests.swift:170:17:170:29 | taintedString | tests.swift:95:22:95:46 | String(...) | tests.swift:170:17:170:29 | taintedString | This regular expression is constructed from a $@. | tests.swift:95:22:95:46 | String(...) | user-provided value |
+| tests.swift:172:24:172:36 | taintedString | tests.swift:95:22:95:46 | String(...) | tests.swift:172:24:172:36 | taintedString | This regular expression is constructed from a $@. | tests.swift:95:22:95:46 | String(...) | user-provided value |
+| tests.swift:173:17:173:29 | taintedString | tests.swift:95:22:95:46 | String(...) | tests.swift:173:17:173:29 | taintedString | This regular expression is constructed from a $@. | tests.swift:95:22:95:46 | String(...) | user-provided value |
+| tests.swift:176:17:176:29 | taintedString | tests.swift:95:22:95:46 | String(...) | tests.swift:176:17:176:29 | taintedString | This regular expression is constructed from a $@. | tests.swift:95:22:95:46 | String(...) | user-provided value |
+| tests.swift:179:17:179:29 | taintedString | tests.swift:95:22:95:46 | String(...) | tests.swift:179:17:179:29 | taintedString | This regular expression is constructed from a $@. | tests.swift:95:22:95:46 | String(...) | user-provided value |
+| tests.swift:182:17:182:29 | taintedString | tests.swift:95:22:95:46 | String(...) | tests.swift:182:17:182:29 | taintedString | This regular expression is constructed from a $@. | tests.swift:95:22:95:46 | String(...) | user-provided value |
+| tests.swift:184:21:184:33 | taintedString | tests.swift:95:22:95:46 | String(...) | tests.swift:184:21:184:33 | taintedString | This regular expression is constructed from a $@. | tests.swift:95:22:95:46 | String(...) | user-provided value |
+| tests.swift:185:17:185:29 | taintedString | tests.swift:95:22:95:46 | String(...) | tests.swift:185:17:185:29 | taintedString | This regular expression is constructed from a $@. | tests.swift:95:22:95:46 | String(...) | user-provided value |
+| tests.swift:190:21:190:33 | taintedString | tests.swift:95:22:95:46 | String(...) | tests.swift:190:21:190:33 | taintedString | This regular expression is constructed from a $@. | tests.swift:95:22:95:46 | String(...) | user-provided value |
+edges
+| tests.swift:95:6:95:18 | taintedString | tests.swift:101:16:101:28 | taintedString | provenance |  |
+| tests.swift:95:6:95:18 | taintedString | tests.swift:104:24:104:36 | taintedString | provenance |  |
+| tests.swift:95:6:95:18 | taintedString | tests.swift:106:22:106:34 | taintedString | provenance |  |
+| tests.swift:95:6:95:18 | taintedString | tests.swift:109:23:109:35 | taintedString | provenance |  |
+| tests.swift:95:6:95:18 | taintedString | tests.swift:110:37:110:49 | taintedString | provenance |  |
+| tests.swift:95:6:95:18 | taintedString | tests.swift:113:24:113:36 | taintedString | provenance |  |
+| tests.swift:95:6:95:18 | taintedString | tests.swift:114:45:114:57 | taintedString | provenance |  |
+| tests.swift:95:6:95:18 | taintedString | tests.swift:120:19:120:31 | taintedString | provenance |  |
+| tests.swift:95:6:95:18 | taintedString | tests.swift:126:40:126:52 | taintedString | provenance |  |
+| tests.swift:95:6:95:18 | taintedString | tests.swift:131:39:131:51 | taintedString | provenance |  |
+| tests.swift:95:6:95:18 | taintedString | tests.swift:137:40:137:52 | taintedString | provenance |  |
+| tests.swift:95:6:95:18 | taintedString | tests.swift:141:20:141:32 | taintedString | provenance |  |
+| tests.swift:95:6:95:18 | taintedString | tests.swift:162:17:162:29 | taintedString | provenance |  |
+| tests.swift:95:6:95:18 | taintedString | tests.swift:164:17:164:29 | taintedString | provenance |  |
+| tests.swift:95:6:95:18 | taintedString | tests.swift:167:17:167:29 | taintedString | provenance |  |
+| tests.swift:95:6:95:18 | taintedString | tests.swift:170:17:170:29 | taintedString | provenance |  |
+| tests.swift:95:6:95:18 | taintedString | tests.swift:172:24:172:36 | taintedString | provenance |  |
+| tests.swift:95:6:95:18 | taintedString | tests.swift:173:17:173:29 | taintedString | provenance |  |
+| tests.swift:95:6:95:18 | taintedString | tests.swift:176:17:176:29 | taintedString | provenance |  |
+| tests.swift:95:6:95:18 | taintedString | tests.swift:179:17:179:29 | taintedString | provenance |  |
+| tests.swift:95:6:95:18 | taintedString | tests.swift:182:17:182:29 | taintedString | provenance |  |
+| tests.swift:95:6:95:18 | taintedString | tests.swift:184:21:184:33 | taintedString | provenance |  |
+| tests.swift:95:6:95:18 | taintedString | tests.swift:185:17:185:29 | taintedString | provenance |  |
+| tests.swift:95:6:95:18 | taintedString | tests.swift:190:21:190:33 | taintedString | provenance |  |
+| tests.swift:95:22:95:46 | String(...) | tests.swift:95:6:95:18 | taintedString | provenance |  |
+| tests.swift:104:24:104:36 | taintedString | tests.swift:104:16:104:42 | ... + ... | provenance |  |
+| tests.swift:106:22:106:34 | taintedString | tests.swift:106:16:106:37 | StringInterpolationExpr | provenance |  |
+| tests.swift:109:23:109:35 | taintedString | tests.swift:109:16:109:49 | IfExpr | provenance |  |
+| tests.swift:110:37:110:49 | taintedString | tests.swift:110:16:110:49 | IfExpr | provenance |  |
+| tests.swift:141:6:141:16 | remoteInput | tests.swift:144:16:144:26 | remoteInput | provenance |  |
+| tests.swift:141:6:141:16 | remoteInput | tests.swift:146:24:146:34 | remoteInput | provenance |  |
+| tests.swift:141:20:141:32 | taintedString | tests.swift:141:6:141:16 | remoteInput | provenance |  |
+| tests.swift:146:6:146:13 | regexStr | tests.swift:147:39:147:46 | regexStr | provenance |  |
+| tests.swift:146:24:146:34 | remoteInput | tests.swift:146:6:146:13 | regexStr | provenance |  |
+nodes
+| tests.swift:95:6:95:18 | taintedString | semmle.label | taintedString |
+| tests.swift:95:22:95:46 | String(...) | semmle.label | String(...) |
+| tests.swift:101:16:101:28 | taintedString | semmle.label | taintedString |
+| tests.swift:104:16:104:42 | ... + ... | semmle.label | ... + ... |
+| tests.swift:104:24:104:36 | taintedString | semmle.label | taintedString |
+| tests.swift:106:16:106:37 | StringInterpolationExpr | semmle.label | StringInterpolationExpr |
+| tests.swift:106:22:106:34 | taintedString | semmle.label | taintedString |
+| tests.swift:109:16:109:49 | IfExpr | semmle.label | IfExpr |
+| tests.swift:109:23:109:35 | taintedString | semmle.label | taintedString |
+| tests.swift:110:16:110:49 | IfExpr | semmle.label | IfExpr |
+| tests.swift:110:37:110:49 | taintedString | semmle.label | taintedString |
+| tests.swift:113:24:113:36 | taintedString | semmle.label | taintedString |
+| tests.swift:114:45:114:57 | taintedString | semmle.label | taintedString |
+| tests.swift:120:19:120:31 | taintedString | semmle.label | taintedString |
+| tests.swift:126:40:126:52 | taintedString | semmle.label | taintedString |
+| tests.swift:131:39:131:51 | taintedString | semmle.label | taintedString |
+| tests.swift:137:40:137:52 | taintedString | semmle.label | taintedString |
+| tests.swift:141:6:141:16 | remoteInput | semmle.label | remoteInput |
+| tests.swift:141:20:141:32 | taintedString | semmle.label | taintedString |
+| tests.swift:144:16:144:26 | remoteInput | semmle.label | remoteInput |
+| tests.swift:146:6:146:13 | regexStr | semmle.label | regexStr |
+| tests.swift:146:24:146:34 | remoteInput | semmle.label | remoteInput |
+| tests.swift:147:39:147:46 | regexStr | semmle.label | regexStr |
+| tests.swift:162:17:162:29 | taintedString | semmle.label | taintedString |
+| tests.swift:164:17:164:29 | taintedString | semmle.label | taintedString |
+| tests.swift:167:17:167:29 | taintedString | semmle.label | taintedString |
+| tests.swift:170:17:170:29 | taintedString | semmle.label | taintedString |
+| tests.swift:172:24:172:36 | taintedString | semmle.label | taintedString |
+| tests.swift:173:17:173:29 | taintedString | semmle.label | taintedString |
+| tests.swift:176:17:176:29 | taintedString | semmle.label | taintedString |
+| tests.swift:179:17:179:29 | taintedString | semmle.label | taintedString |
+| tests.swift:182:17:182:29 | taintedString | semmle.label | taintedString |
+| tests.swift:184:21:184:33 | taintedString | semmle.label | taintedString |
+| tests.swift:185:17:185:29 | taintedString | semmle.label | taintedString |
+| tests.swift:190:21:190:33 | taintedString | semmle.label | taintedString |
+subpaths
