@@ -1,0 +1,54 @@
+load("@jemalloc//settings:config.bzl", "jemalloc")
+load("@rules_rust//rust:defs.bzl", "rust_library", "rust_test")
+
+# buildifier: disable=bzl-visibility
+load("@rules_rust//rust/private:rust_allocator_libraries.bzl", "rust_allocator_libraries")
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
+
+# jemalloc as Rust `#[global_allocator]`, see `codeql_rust_binary`.
+rust_library(
+    name = "jemalloc",
+    srcs = ["lib.rs"],
+    crate_name = "codeql_jemalloc",
+    edition = "2024",
+    visibility = ["//visibility:public"],
+    deps = [":jemalloc_c"],
+)
+
+rust_test(
+    name = "jemalloc_test",
+    crate = ":jemalloc",
+)
+
+# Prefixed, and not registered as the macOS default malloc zone, so it never replaces the process-wide `malloc`.
+jemalloc(
+    name = "jemalloc_c",
+    cxx = "False",
+    jemalloc_prefix = "_rjem_",
+    stats = "False",
+    zone_allocator = "no",
+)
+
+# Allocator shim for binaries defining a `#[global_allocator]`. It is only used when linking with `cc_common` and
+# mangled allocator symbols, where the default shim would clash with the `__rust_alloc*` symbols emitted for the
+# global allocator. The upstream `experimental_use_global_allocator` setting cannot be used instead, as it is
+# toolchain-wide and its shim lags behind current nightly rustc.
+rust_allocator_libraries(
+    name = "allocator_libraries",
+    allocator_library = ":shim",
+    visibility = ["//visibility:public"],
+)
+
+rust_library(
+    name = "shim",
+    srcs = ["shim.rs"],
+    allocator_libraries = "@rules_rust//ffi/rs:empty_allocator_libraries",
+    edition = "2024",
+)
+
+# The macOS C++ toolchain declares no `nm`, which jemalloc needs to generate its private namespace header.
+# Selected in `.bazelrc` via `@jemalloc//settings/flags:nm`.
+sh_binary(
+    name = "xcrun_nm",
+    srcs = ["xcrun_nm.sh"],
+)
