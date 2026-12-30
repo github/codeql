@@ -364,7 +364,39 @@ class ReflectiveGetMethodCall extends ClassMethodCall {
       )
     ) and
     // Only consider instances where the method name is provided as a `StringLiteral`.
-    result.hasName(this.getArgument(0).(StringLiteral).getValue())
+    result.hasName(this.getArgument(0).(StringLiteral).getValue()) and
+    // A compiler-generated bridge can also expose the erased signature of an overridden method.
+    this.matchesParameterTypes(result.getSourceDeclaration().getASourceOverriddenMethod*())
+  }
+
+  /** Gets a parameter type literal supplied directly or in an inline varargs array. */
+  private TypeLiteral getParameterTypeLiteral(int i) {
+    i >= 0 and
+    (
+      result = this.getArgument(i + 1)
+      or
+      result = this.getArgument(1).(ArrayCreationExpr).getInit().getInit(i)
+    )
+  }
+
+  /** Holds if the known parameter types are compatible with the erased signature of `m`. */
+  pragma[inline]
+  private predicate matchesParameterTypes(Method m) {
+    (
+      if this.getNumArgument() = 2 and this.getArgument(1).getType() instanceof Array
+      then
+        // Keep all candidates when the length of the varargs array is unknown.
+        forall(int n | n = this.getArgument(1).(ArrayCreationExpr).getFirstDimensionSize() |
+          m.getNumberOfParameters() = n
+        )
+      else
+        if this.getNumArgument() = 2 and this.getArgument(1) instanceof NullLiteral
+        then m.getNumberOfParameters() = 0
+        else m.getNumberOfParameters() = this.getNumArgument() - 1
+    ) and
+    forall(int i, TypeLiteral literal | literal = this.getParameterTypeLiteral(i) |
+      m.getParameter(i).getType().getErasure() = literal.getReferencedType().getErasure()
+    )
   }
 }
 
