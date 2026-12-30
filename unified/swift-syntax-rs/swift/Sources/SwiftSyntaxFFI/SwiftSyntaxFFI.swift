@@ -1,8 +1,7 @@
 import SwiftOperators
 import SwiftParser
 
-// `@_spi(RawSyntax)` exposes the `childName(_:)` helper that maps a child's
-// key path to its field name in the parent layout; used to emit named fields.
+// `@_spi(RawSyntax)` exposes child field names and raw token spellings.
 @_spi(RawSyntax) import SwiftSyntax
 
 #if canImport(Glibc)
@@ -15,8 +14,8 @@ import SwiftParser
 ///
 /// Deriving this from `SourceLocationConverter.sourceLines` keeps newline
 /// handling exactly aligned with swift-syntax (`\n`, `\r`, and `\r\n`).
-private func lineStarts(_ converter: SourceLocationConverter) -> [Any] {
-    var result: [Any] = []
+private func lineStarts(_ converter: SourceLocationConverter) -> [Int] {
+    var result: [Int] = []
     var offset = 0
     for line in converter.sourceLines {
         result.append(offset)
@@ -25,148 +24,12 @@ private func lineStarts(_ converter: SourceLocationConverter) -> [Any] {
     return result
 }
 
-/// Trivia kinds worth preserving in the serialized tree. Comments carry
-/// developer intent (including doc comments), and `unexpectedText` flags source
-/// the parser had to skip. Whitespace and multi-line-string escape markers are
-/// dropped: node offsets already encode positions, so they would only bloat the
-/// output.
-private let keptTriviaKinds: Set<String> = [
-    "lineComment",
-    "blockComment",
-    "docLineComment",
-    "docBlockComment",
-    "unexpectedText",
-]
-
-/// Serialize a trivia collection into an array of `{ kind, text, $pos, $end }`
-/// pieces, keeping only the kinds in `keptTriviaKinds`.
-///
-/// `start` is the absolute position of the first piece (a token's leading
-/// trivia starts at `token.position`; its trailing trivia at
-/// `token.endPositionBeforeTrailingTrivia`). Each piece's range is derived by
-/// accumulating piece lengths, so kept pieces carry an exact source location.
-private func serializeTrivia(
-    _ trivia: Trivia,
-    startingAt start: AbsolutePosition
-) -> [Any] {
-    var result: [Any] = []
-    var offset = start.utf8Offset
-    for piece in trivia.pieces {
-        let length = piece.sourceLength.utf8Length
-        // The label of an enum case mirror is the case name (e.g. "spaces",
-        // "lineComment"), which gives us a stable kind without an exhaustive
-        // switch over every `TriviaPiece` case.
-        let kind = Mirror(reflecting: piece).children.first?.label ?? "\(piece)"
-        if keptTriviaKinds.contains(kind) {
-            result.append([
-                "$pos": offset,
-                "$end": offset + length,
-                "kind": kind,
-                "text": Trivia(pieces: [piece]).description,
-            ])
-        }
-        offset += length
-    }
-    return result
-}
-
-/// Recursively convert a SwiftSyntax node into a JSON-serializable value.
-///
-///   * Tokens carry `kind`, `tokenKind`, `text`, `$pos`, and `$end`, plus
-///     `leadingTrivia`/`trailingTrivia` — but only when non-empty (after
-///     filtering, most tokens have no trivia, so the keys are simply absent).
-///   * Layout nodes (e.g. `functionDecl`) carry `kind`, `$pos`, and `$end`,
-///     and additionally embed their children directly as members keyed by the
-///     child's name in the parent (e.g. `name`, `signature`, `body`); absent
-///     optional children are omitted.
-///   * Collection nodes (e.g. `codeBlockItemList`) are *elided*: they become a
-///     plain array of their serialized elements, taking the place of the
-///     collection node itself. A list-valued layout field (e.g. `parameters`) is
-///     therefore simply a JSON array. This drops the collection node's own
-///     `kind`/location, which are unnamed and largely recoverable from the
-///     elements.
 private let maximumSerializationDepth = 2048
 
 private struct SerializationDepthError: Error, CustomStringConvertible {
     var description: String {
         "syntax tree exceeds maximum serialization depth (\(maximumSerializationDepth))"
     }
-}
-
-private func serialize(_ node: Syntax, depth: Int = 1) throws -> Any {
-    if depth > maximumSerializationDepth {
-        throw SerializationDepthError()
-    }
-
-    if node.kind.isSyntaxCollection {
-        return try node.children(viewMode: .sourceAccurate).map {
-            try serialize($0, depth: depth + 1)
-        }
-    }
-
-    // Half-open UTF-8 byte range covering the node's content, excluding
-    // surrounding trivia.
-    let start = node.positionAfterSkippingLeadingTrivia.utf8Offset
-    let end = node.endPositionBeforeTrailingTrivia.utf8Offset
-
-    if let token = node.as(TokenSyntax.self) {
-        var result: [String: Any] = [
-            "$pos": start,
-            "$end": end,
-            "kind": "token",
-            "tokenKind": "\(token.tokenKind)",
-            "text": token.text,
-        ]
-        // Only emit trivia when present; after filtering, most tokens have none.
-        // Leading trivia starts at the token's own position; trailing trivia
-        // starts just after the token's content.
-        let leading = serializeTrivia(
-            token.leadingTrivia, startingAt: token.position)
-        if !leading.isEmpty {
-            result["leadingTrivia"] = leading
-        }
-        let trailing = serializeTrivia(
-            token.trailingTrivia,
-            startingAt: token.endPositionBeforeTrailingTrivia)
-        if !trailing.isEmpty {
-            result["trailingTrivia"] = trailing
-        }
-        return result
-    }
-
-    var result: [String: Any] = [
-        "$pos": start,
-        "$end": end,
-        "kind": "\(node.kind)",
-    ]
-    // NOTE: `representedLiteralValue` returns `Int?` which has 64 bit precision
-    // on 64 bit machines. As such literals outside that range do not get a
-    // `$literalValue`.
-    if let value = node.as(IntegerLiteralExprSyntax.self)?.representedLiteralValue {
-        result["$literalValue"] = String(value)
-    } else if let value = node.as(FloatLiteralExprSyntax.self)?.representedLiteralValue {
-        let text = String(value)
-        // Special case infinity since Swift prints `"inf"`.
-        if value == .infinity {
-            result["$literalValue"] = "Infinity"
-        } else {
-            result["$literalValue"] = text.hasSuffix(".0") ? String(text.dropLast(2)) : text
-        }
-    }
-    var unnamed = 0
-    for child in node.children(viewMode: .sourceAccurate) {
-        // Layout children are named; embed each under its field name in the
-        // parent (the same mechanism SwiftSyntax uses for its debug dump). A
-        // child that is a collection serializes to an array (see above).
-        if let keyPath = child.keyPathInParent, let name = childName(keyPath) {
-            result[name] = try serialize(child, depth: depth + 1)
-        } else {
-            // Defensive fallback for any unnamed layout child.
-            result["child\(unnamed)"] = try serialize(child, depth: depth + 1)
-            unnamed += 1
-        }
-    }
-    return result
 }
 
 /// Fold the flat operator sequences in `tree` into structured binary/ternary
@@ -246,20 +109,12 @@ private func writeToStandardError(_ message: String) {
     }
 }
 
-private struct JSONEncodingError: Error, CustomStringConvertible {
-    let type: Any.Type
-
-    var description: String {
-        "unsupported JSON value of type \(String(reflecting: type))"
-    }
-}
-
 private let hexDigits = Array("0123456789abcdef".utf8)
 
 private func appendJSONString(_ string: String, to output: inout [UInt8]) {
     output.append(UInt8(ascii: "\""))
-    for scalar in string.unicodeScalars {
-        switch scalar.value {
+    for byte in string.utf8 {
+        switch byte {
         case 0x08:
             output.append(contentsOf: "\\b".utf8)
         case 0x09:
@@ -278,43 +133,197 @@ private func appendJSONString(_ string: String, to output: inout [UInt8]) {
             output.append(contentsOf: "\\\\".utf8)
         case 0x00...0x1f:
             output.append(contentsOf: "\\u00".utf8)
-            output.append(hexDigits[Int(scalar.value >> 4)])
-            output.append(hexDigits[Int(scalar.value & 0x0f)])
+            output.append(hexDigits[Int(byte >> 4)])
+            output.append(hexDigits[Int(byte & 0x0f)])
         default:
-            output.append(contentsOf: String(scalar).utf8)
+            output.append(byte)
         }
     }
     output.append(UInt8(ascii: "\""))
 }
 
-private func appendJSON(_ value: Any, to output: inout [UInt8]) throws {
-    switch value {
-    case let string as String:
-        appendJSONString(string, to: &output)
-    case let integer as Int:
-        output.append(contentsOf: String(integer).utf8)
-    case let array as [Any]:
-        output.append(UInt8(ascii: "["))
-        for (index, element) in array.enumerated() {
-            if index != 0 {
-                output.append(UInt8(ascii: ","))
-            }
-            try appendJSON(element, to: &output)
+/// Stream the tree directly to UTF-8, without an intermediate Any/dictionary
+/// tree. Keys remain sorted for byte-for-byte compatibility with earlier dumps.
+private struct SyntaxJSONWriter {
+    var bytes: [UInt8] = []
+
+    // Layout indices include absent optional children. Cache by that index,
+    // not by the child's ordinal among the present/source-accurate children.
+    // Keeping this cache per parse also avoids shared mutable state in the FFI.
+    private var fieldNames: [SyntaxKind: [SyntaxChildrenIndex: String]] = [:]
+    private var kindNames: [SyntaxKind: String] = [:]
+    private struct TokenKey: Hashable {
+        let kind: RawTokenKind
+        let text: SyntaxText
+    }
+
+    // SyntaxText compares bytes, unlike String's Unicode canonical equality.
+    // Its storage is borrowed from the tree and must not outlive it.
+    private var tokenNames: [TokenKey: String] = [:]
+
+    private mutating func kindName(_ kind: SyntaxKind) -> String {
+        if let name = kindNames[kind] {
+            return name
         }
-        output.append(UInt8(ascii: "]"))
-    case let object as [String: Any]:
-        output.append(UInt8(ascii: "{"))
-        for (index, key) in object.keys.sorted().enumerated() {
-            if index != 0 {
-                output.append(UInt8(ascii: ","))
-            }
-            appendJSONString(key, to: &output)
-            output.append(UInt8(ascii: ":"))
-            try appendJSON(object[key]!, to: &output)
+        let name = "\(kind)"
+        kindNames[kind] = name
+        return name
+    }
+
+    private mutating func tokenName(_ token: TokenSyntax) -> String {
+        let key = TokenKey(kind: token.rawTokenKind, text: token.rawText)
+        if let name = tokenNames[key] {
+            return name
         }
-        output.append(UInt8(ascii: "}"))
-    default:
-        throw JSONEncodingError(type: type(of: value))
+        let name = "\(token.tokenKind)"
+        tokenNames[key] = name
+        return name
+    }
+
+    mutating func appendTrivia(_ trivia: Trivia, startingAt start: AbsolutePosition, key: String) {
+        var offset = start.utf8Offset
+        var first = true
+        for piece in trivia {
+            let length = piece.sourceLength.utf8Length
+            let kind: String
+            let text: String
+            switch piece {
+            case .lineComment(let value):
+                (kind, text) = ("lineComment", value)
+            case .blockComment(let value):
+                (kind, text) = ("blockComment", value)
+            case .docLineComment(let value):
+                (kind, text) = ("docLineComment", value)
+            case .docBlockComment(let value):
+                (kind, text) = ("docBlockComment", value)
+            case .unexpectedText(let value):
+                (kind, text) = ("unexpectedText", value)
+            default:
+                offset += length
+                continue
+            }
+            if first {
+                bytes.append(UInt8(ascii: ","))
+                appendJSONString(key, to: &bytes)
+                bytes.append(contentsOf: ":[".utf8)
+                first = false
+            } else {
+                bytes.append(UInt8(ascii: ","))
+            }
+            bytes.append(contentsOf: "{\"$end\":".utf8)
+            bytes.append(contentsOf: String(offset + length).utf8)
+            bytes.append(contentsOf: ",\"$pos\":".utf8)
+            bytes.append(contentsOf: String(offset).utf8)
+            bytes.append(contentsOf: ",\"kind\":".utf8)
+            appendJSONString(kind, to: &bytes)
+            bytes.append(contentsOf: ",\"text\":".utf8)
+            appendJSONString(text, to: &bytes)
+            bytes.append(UInt8(ascii: "}"))
+            offset += length
+        }
+        if !first {
+            bytes.append(UInt8(ascii: "]"))
+        }
+    }
+
+    mutating func append(_ node: Syntax, depth: Int = 1, lineStarts: [Int]? = nil) throws {
+        if depth > maximumSerializationDepth {
+            throw SerializationDepthError()
+        }
+        let children = node.children(viewMode: .sourceAccurate)
+        if node.kind.isSyntaxCollection {
+            bytes.append(UInt8(ascii: "["))
+            for (index, child) in children.enumerated() {
+                if index != 0 {
+                    bytes.append(UInt8(ascii: ","))
+                }
+                try append(child, depth: depth + 1)
+            }
+            bytes.append(UInt8(ascii: "]"))
+            return
+        }
+
+        bytes.append(contentsOf: "{\"$end\":".utf8)
+        bytes.append(contentsOf: String(node.endPositionBeforeTrailingTrivia.utf8Offset).utf8)
+        if let lineStarts {
+            bytes.append(contentsOf: ",\"$lineStarts\":[".utf8)
+            for (index, offset) in lineStarts.enumerated() {
+                if index != 0 {
+                    bytes.append(UInt8(ascii: ","))
+                }
+                bytes.append(contentsOf: String(offset).utf8)
+            }
+            bytes.append(UInt8(ascii: "]"))
+        }
+        // representedLiteralValue intentionally omits integers outside Int's range.
+        var literal: String?
+        if let value = node.as(IntegerLiteralExprSyntax.self)?.representedLiteralValue {
+            literal = String(value)
+        } else if let value = node.as(FloatLiteralExprSyntax.self)?.representedLiteralValue {
+            let text = String(value)
+            literal =
+                value == .infinity
+                ? "Infinity"
+                : (text.hasSuffix(".0") ? String(text.dropLast(2)) : text)
+        }
+        if let literal {
+            bytes.append(contentsOf: ",\"$literalValue\":".utf8)
+            appendJSONString(literal, to: &bytes)
+        }
+        bytes.append(contentsOf: ",\"$pos\":".utf8)
+        bytes.append(contentsOf: String(node.positionAfterSkippingLeadingTrivia.utf8Offset).utf8)
+
+        if let token = node.as(TokenSyntax.self) {
+            bytes.append(contentsOf: ",\"kind\":\"token\"".utf8)
+            appendTrivia(token.leadingTrivia, startingAt: token.position, key: "leadingTrivia")
+            bytes.append(contentsOf: ",\"text\":".utf8)
+            appendJSONString(token.text, to: &bytes)
+            bytes.append(contentsOf: ",\"tokenKind\":".utf8)
+            let name = tokenName(token)
+            appendJSONString(name, to: &bytes)
+            appendTrivia(
+                token.trailingTrivia,
+                startingAt: token.endPositionBeforeTrailingTrivia,
+                key: "trailingTrivia")
+            bytes.append(UInt8(ascii: "}"))
+            return
+        }
+
+        var fields: [(String, Syntax)] = []
+        var unnamed = 0
+        for child in children {
+            let index = children.index(of: child)!
+            let name: String
+            if let cached = fieldNames[node.kind]?[index] {
+                name = cached
+            } else if let keyPath = child.keyPathInParent, let resolved = childName(keyPath) {
+                name = resolved
+                fieldNames[node.kind, default: [:]][index] = name
+            } else {
+                name = "child\(unnamed)"
+                unnamed += 1
+            }
+            fields.append((name, child))
+        }
+        fields.sort { $0.0 < $1.0 }
+        let kind = kindName(node.kind)
+        var emittedKind = false
+        for (name, child) in fields {
+            if !emittedKind && name > "kind" {
+                bytes.append(contentsOf: ",\"kind\":".utf8)
+                appendJSONString(kind, to: &bytes)
+                emittedKind = true
+            }
+            bytes.append(UInt8(ascii: ","))
+            appendJSONString(name, to: &bytes)
+            bytes.append(UInt8(ascii: ":"))
+            try append(child, depth: depth + 1)
+        }
+        if !emittedKind {
+            bytes.append(contentsOf: ",\"kind\":".utf8)
+            appendJSONString(kind, to: &bytes)
+        }
+        bytes.append(UInt8(ascii: "}"))
     }
 }
 
@@ -337,27 +346,22 @@ public func ssr_parse_json(
     // converter built from the original tree maps the folded tree correctly.
     let folded = foldOperators(in: tree)
     let converter = SourceLocationConverter(fileName: "<input>", tree: tree)
-    let serialized: Any
-    do {
-        serialized = try serialize(folded)
-    } catch {
-        writeToStandardError("SwiftSyntaxFFI: JSON serialization failed: \(error)\n")
-        return nil
+    return withExtendedLifetime(folded) {
+        var writer = SyntaxJSONWriter()
+        writer.bytes.reserveCapacity(sourceLength)
+        do {
+            try writer.append(folded, lineStarts: lineStarts(converter))
+        } catch {
+            writeToStandardError("SwiftSyntaxFFI: JSON serialization failed: \(error)\n")
+            return nil
+        }
+        writer.bytes.append(0)
+        return writer.bytes.withUnsafeBufferPointer { buffer in
+            guard let result = malloc(buffer.count) else { return nil }
+            result.copyMemory(from: buffer.baseAddress!, byteCount: buffer.count)
+            return result.assumingMemoryBound(to: CChar.self)
+        }
     }
-    guard var json = serialized as? [String: Any] else {
-        return nil
-    }
-    json["$lineStarts"] = lineStarts(converter)
-
-    var bytes: [UInt8] = []
-    do {
-        try appendJSON(json, to: &bytes)
-    } catch {
-        writeToStandardError("SwiftSyntaxFFI: JSON serialization failed: \(error)\n")
-        return nil
-    }
-    let string = String(decoding: bytes, as: UTF8.self)
-    return strdup(string)
 }
 
 /// Free a string previously returned by this library.
