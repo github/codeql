@@ -1,0 +1,23 @@
+<!DOCTYPE qhelp PUBLIC
+  "-//Semmle//qhelp//EN"
+  "qhelp.dtd">
+<qhelp>
+<overview>
+<p>When a variable is copied to another location and the same value is copied back,
+the second assignment has no effect. This can happen when an intended swap
+overwrites one of the original values.</p>
+</overview>
+
+<recommendation>
+<p>Remove the redundant assignment if the first copy was intentional.
+If you meant to exchange the values, save the original value before overwriting it
+or use <code>std::swap</code> in C++.</p>
+</recommendation>
+
+<example>
+<p>In <code>bad</code>, the first assignment overwrites the original value of
+<code>b</code>. The second assignment leaves <code>a</code> unchanged.
+In <code>good</code>, a temporary variable preserves the original value of <code>b</code>.</p>
+<sample src="MutualAssignment.cpp" />
+</example>
+</qhelp>
