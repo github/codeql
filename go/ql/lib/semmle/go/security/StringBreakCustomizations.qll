@@ -77,13 +77,74 @@ module StringBreak {
   }
 
   /**
+   * Holds if `nd` is derived from a `[]byte` value where backslashes have been
+   * replaced, for example `string(bytes.ReplaceAll(bs, []byte("\\"), []byte("\\\\")))`.
+   */
+  private predicate bytesBackslashesReplaced(DataFlow::Node nd) {
+    exists(DataFlow::CallNode c, DataFlow::Node oldArg |
+      (
+        c.getTarget().hasQualifiedName("bytes", "ReplaceAll")
+        or
+        c.getTarget().hasQualifiedName("bytes", "Replace") and
+        c.getArgument(3).getNumericValue() < 0
+      ) and
+      DataFlow::localFlow(oldArg, c.getArgument(1)) and
+      exists(oldArg.(DataFlow::TypeCastNode).getOperand().getStringValue().indexOf("\\")) and
+      DataFlow::localFlow(c, nd)
+    )
+  }
+
+  /**
+   * Holds if `nd` is derived from a value where backslashes have been replaced,
+   * for example by `strings.ReplaceAll(s, "\\", "\\\\")`.
+   */
+  private predicate backslashesReplaced(DataFlow::Node nd) {
+    exists(StringOps::ReplaceAll r | exists(r.getReplacedString().indexOf("\\")) | nd = r)
+    or
+    exists(DataFlow::TypeCastNode cast |
+      bytesBackslashesReplaced(cast.getOperand()) and
+      cast.getType().getUnderlyingType() instanceof StringType and
+      nd = cast
+    )
+    or
+    exists(DataFlow::Node prev | backslashesReplaced(prev) |
+      DataFlow::localFlowStep(prev, nd)
+      or
+      exists(StringOps::ReplaceAll mid |
+        mid.getBaseString() = prev and
+        not mid.getReplacementString(_).matches("%\\") and
+        nd = mid
+      )
+    )
+  }
+
+  /**
+   * Holds if `r` replaces double quotes with a backslash-escaped double quote
+   * (`\"`) without replacing backslashes in the same call or beforehand. In
+   * that case an existing backslash before the quote becomes `\\"`, which
+   * closes the enclosing literal early.
+   */
+  private predicate isUnsafeDoubleQuoteBackslashEscape(StringOps::ReplaceAll r) {
+    exists(string old |
+      old = r.getReplacedString() and
+      old.matches("%\"%") and
+      exists(r.getReplacementString(old).indexOf("\\\""))
+    ) and
+    not exists(r.getReplacedString().indexOf("\\")) and
+    not backslashesReplaced(r.getBaseString())
+  }
+
+  /**
    * An expression that is equivalent to `strings.ReplaceAll(s, old, new)`,
    * considered as a sanitizer for unsafe quoting.
    */
   class ReplaceSanitizer extends StringOps::ReplaceAll, Sanitizer {
     Quote quote;
 
-    ReplaceSanitizer() { this.getReplacedString().matches("%" + quote + "%") }
+    ReplaceSanitizer() {
+      this.getReplacedString().matches("%" + quote + "%") and
+      not (quote = "\"" and isUnsafeDoubleQuoteBackslashEscape(this))
+    }
 
     override Quote getQuote() { result = quote }
   }
