@@ -59,6 +59,27 @@ module CleartextLogging {
   }
 
   /**
+   * A sink defined via models-as-data with kind `"log-injection"`.
+   */
+  private class SinkFromModel extends Sink {
+    SinkFromModel() { ModelOutput::sinkNode(this, "log-injection") }
+  }
+
+  /**
+   * The structured `attributes` field of an OpenTelemetry `Logger.emit(...)` call.
+   */
+  private class OpenTelemetryLogAttributesSink extends Sink {
+    OpenTelemetryLogAttributesSink() {
+      this =
+        ModelOutput::getATypeNode("@opentelemetry/api-logs.Logger")
+            .getMember("emit")
+            .getParameter(0)
+            .getMember("attributes")
+            .asSink()
+    }
+  }
+
+  /**
    * A data flow node that does not contain a clear-text password, according to its syntactic name.
    */
   private class NameGuidedNonCleartextPassword extends NonCleartextPassword {

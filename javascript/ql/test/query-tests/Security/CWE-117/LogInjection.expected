@@ -22,6 +22,19 @@
 | logInjectionBad.js:113:37:113:44 | username | logInjectionBad.js:72:23:72:29 | req.url | logInjectionBad.js:113:37:113:44 | username | Log entry depends on a $@. | logInjectionBad.js:72:23:72:29 | req.url | user-provided value |
 | logInjectionBad.js:124:17:124:24 | otherStr | logInjectionBad.js:122:30:122:36 | req.url | logInjectionBad.js:124:17:124:24 | otherStr | Log entry depends on a $@. | logInjectionBad.js:122:30:122:36 | req.url | user-provided value |
 | logInjectionBad.js:129:42:129:50 | RegExp.$1 | logInjectionBad.js:128:30:128:36 | req.url | logInjectionBad.js:129:42:129:50 | RegExp.$1 | Log entry depends on a $@. | logInjectionBad.js:128:30:128:36 | req.url | user-provided value |
+| opentelemetry.ts:23:30:23:37 | username | opentelemetry.ts:29:23:29:29 | req.url | opentelemetry.ts:23:30:23:37 | username | Log entry depends on a $@. | opentelemetry.ts:29:23:29:29 | req.url | user-provided value |
+| opentelemetry.ts:24:26:24:33 | username | opentelemetry.ts:29:23:29:29 | req.url | opentelemetry.ts:24:26:24:33 | username | Log entry depends on a $@. | opentelemetry.ts:29:23:29:29 | req.url | user-provided value |
+| opentelemetry.ts:25:28:25:35 | username | opentelemetry.ts:29:23:29:29 | req.url | opentelemetry.ts:25:28:25:35 | username | Log entry depends on a $@. | opentelemetry.ts:29:23:29:29 | req.url | user-provided value |
+| opentelemetry.ts:33:23:33:30 | username | opentelemetry.ts:29:23:29:29 | req.url | opentelemetry.ts:33:23:33:30 | username | Log entry depends on a $@. | opentelemetry.ts:29:23:29:29 | req.url | user-provided value |
+| opentelemetry.ts:34:23:34:41 | `User: ${username}` | opentelemetry.ts:29:23:29:29 | req.url | opentelemetry.ts:34:23:34:41 | `User: ${username}` | Log entry depends on a $@. | opentelemetry.ts:29:23:29:29 | req.url | user-provided value |
+| opentelemetry.ts:37:31:37:38 | username | opentelemetry.ts:29:23:29:29 | req.url | opentelemetry.ts:37:31:37:38 | username | Log entry depends on a $@. | opentelemetry.ts:29:23:29:29 | req.url | user-provided value |
+| opentelemetry.ts:39:46:39:53 | username | opentelemetry.ts:29:23:29:29 | req.url | opentelemetry.ts:39:46:39:53 | username | Log entry depends on a $@. | opentelemetry.ts:29:23:29:29 | req.url | user-provided value |
+| opentelemetry.ts:40:54:40:61 | username | opentelemetry.ts:29:23:29:29 | req.url | opentelemetry.ts:40:54:40:61 | username | Log entry depends on a $@. | opentelemetry.ts:29:23:29:29 | req.url | user-provided value |
+| opentelemetry.ts:41:59:41:66 | username | opentelemetry.ts:29:23:29:29 | req.url | opentelemetry.ts:41:59:41:66 | username | Log entry depends on a $@. | opentelemetry.ts:29:23:29:29 | req.url | user-provided value |
+| opentelemetry.ts:43:13:43:31 | `User: ${username}` | opentelemetry.ts:29:23:29:29 | req.url | opentelemetry.ts:43:13:43:31 | `User: ${username}` | Log entry depends on a $@. | opentelemetry.ts:29:23:29:29 | req.url | user-provided value |
+| opentelemetry.ts:44:34:44:41 | username | opentelemetry.ts:29:23:29:29 | req.url | opentelemetry.ts:44:34:44:41 | username | Log entry depends on a $@. | opentelemetry.ts:29:23:29:29 | req.url | user-provided value |
+| opentelemetry.ts:45:58:45:65 | username | opentelemetry.ts:29:23:29:29 | req.url | opentelemetry.ts:45:58:45:65 | username | Log entry depends on a $@. | opentelemetry.ts:29:23:29:29 | req.url | user-provided value |
+| opentelemetry.ts:46:33:46:40 | username | opentelemetry.ts:29:23:29:29 | req.url | opentelemetry.ts:46:33:46:40 | username | Log entry depends on a $@. | opentelemetry.ts:29:23:29:29 | req.url | user-provided value |
 edges
 | logInjectionBad.js:7:25:7:32 | username | logInjectionBad.js:8:38:8:45 | username | provenance |  |
 | logInjectionBad.js:19:9:19:9 | q | logInjectionBad.js:20:20:20:20 | q | provenance |  |
@@ -96,6 +109,27 @@ edges
 | logInjectionBad.js:123:20:123:43 | usernam ... (/.*/g) | logInjectionBad.js:123:9:123:16 | otherStr | provenance |  |
 | logInjectionBad.js:128:20:128:43 | url.par ... , true) | logInjectionBad.js:129:42:129:50 | RegExp.$1 | provenance |  |
 | logInjectionBad.js:128:30:128:36 | req.url | logInjectionBad.js:128:20:128:43 | url.par ... , true) | provenance |  |
+| opentelemetry.ts:21:3:21:10 | username | opentelemetry.ts:23:30:23:37 | username | provenance |  |
+| opentelemetry.ts:21:3:21:10 | username | opentelemetry.ts:24:26:24:33 | username | provenance |  |
+| opentelemetry.ts:21:3:21:10 | username | opentelemetry.ts:25:28:25:35 | username | provenance |  |
+| opentelemetry.ts:29:9:29:9 | q | opentelemetry.ts:30:20:30:20 | q | provenance |  |
+| opentelemetry.ts:29:13:29:37 | url.par ... , true) | opentelemetry.ts:29:9:29:9 | q | provenance |  |
+| opentelemetry.ts:29:23:29:29 | req.url | opentelemetry.ts:29:13:29:37 | url.par ... , true) | provenance |  |
+| opentelemetry.ts:30:9:30:16 | username | opentelemetry.ts:33:23:33:30 | username | provenance |  |
+| opentelemetry.ts:30:9:30:16 | username | opentelemetry.ts:34:32:34:39 | username | provenance |  |
+| opentelemetry.ts:30:9:30:16 | username | opentelemetry.ts:37:31:37:38 | username | provenance |  |
+| opentelemetry.ts:30:9:30:16 | username | opentelemetry.ts:39:46:39:53 | username | provenance |  |
+| opentelemetry.ts:30:9:30:16 | username | opentelemetry.ts:40:54:40:61 | username | provenance |  |
+| opentelemetry.ts:30:9:30:16 | username | opentelemetry.ts:41:59:41:66 | username | provenance |  |
+| opentelemetry.ts:30:9:30:16 | username | opentelemetry.ts:43:22:43:29 | username | provenance |  |
+| opentelemetry.ts:30:9:30:16 | username | opentelemetry.ts:44:34:44:41 | username | provenance |  |
+| opentelemetry.ts:30:9:30:16 | username | opentelemetry.ts:45:58:45:65 | username | provenance |  |
+| opentelemetry.ts:30:9:30:16 | username | opentelemetry.ts:46:33:46:40 | username | provenance |  |
+| opentelemetry.ts:30:9:30:16 | username | opentelemetry.ts:48:54:48:61 | username | provenance |  |
+| opentelemetry.ts:30:20:30:20 | q | opentelemetry.ts:30:9:30:16 | username | provenance |  |
+| opentelemetry.ts:34:32:34:39 | username | opentelemetry.ts:34:23:34:41 | `User: ${username}` | provenance |  |
+| opentelemetry.ts:43:22:43:29 | username | opentelemetry.ts:43:13:43:31 | `User: ${username}` | provenance |  |
+| opentelemetry.ts:48:54:48:61 | username | opentelemetry.ts:21:3:21:10 | username | provenance |  |
 nodes
 | logInjectionBad.js:7:25:7:32 | username | semmle.label | username |
 | logInjectionBad.js:8:38:8:45 | username | semmle.label | username |
@@ -176,5 +210,27 @@ nodes
 | logInjectionBad.js:128:20:128:43 | url.par ... , true) | semmle.label | url.par ... , true) |
 | logInjectionBad.js:128:30:128:36 | req.url | semmle.label | req.url |
 | logInjectionBad.js:129:42:129:50 | RegExp.$1 | semmle.label | RegExp.$1 |
+| opentelemetry.ts:21:3:21:10 | username | semmle.label | username |
+| opentelemetry.ts:23:30:23:37 | username | semmle.label | username |
+| opentelemetry.ts:24:26:24:33 | username | semmle.label | username |
+| opentelemetry.ts:25:28:25:35 | username | semmle.label | username |
+| opentelemetry.ts:29:9:29:9 | q | semmle.label | q |
+| opentelemetry.ts:29:13:29:37 | url.par ... , true) | semmle.label | url.par ... , true) |
+| opentelemetry.ts:29:23:29:29 | req.url | semmle.label | req.url |
+| opentelemetry.ts:30:9:30:16 | username | semmle.label | username |
+| opentelemetry.ts:30:20:30:20 | q | semmle.label | q |
+| opentelemetry.ts:33:23:33:30 | username | semmle.label | username |
+| opentelemetry.ts:34:23:34:41 | `User: ${username}` | semmle.label | `User: ${username}` |
+| opentelemetry.ts:34:32:34:39 | username | semmle.label | username |
+| opentelemetry.ts:37:31:37:38 | username | semmle.label | username |
+| opentelemetry.ts:39:46:39:53 | username | semmle.label | username |
+| opentelemetry.ts:40:54:40:61 | username | semmle.label | username |
+| opentelemetry.ts:41:59:41:66 | username | semmle.label | username |
+| opentelemetry.ts:43:13:43:31 | `User: ${username}` | semmle.label | `User: ${username}` |
+| opentelemetry.ts:43:22:43:29 | username | semmle.label | username |
+| opentelemetry.ts:44:34:44:41 | username | semmle.label | username |
+| opentelemetry.ts:45:58:45:65 | username | semmle.label | username |
+| opentelemetry.ts:46:33:46:40 | username | semmle.label | username |
+| opentelemetry.ts:48:54:48:61 | username | semmle.label | username |
 subpaths
 | logInjectionBad.js:28:24:28:31 | username | logInjectionBad.js:7:25:7:32 | username | logInjectionBad.js:8:38:8:45 | username | logInjectionBad.js:28:9:28:32 | exceptional return of check_u ... ername) |
