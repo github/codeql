@@ -50,6 +50,20 @@ predicate declarationHasSideEffects(Variable v) {
   v.getInitializer().getExpr().mayBeImpure()
 }
 
+/**
+ * Holds if `v` is part of a structured binding in which another binding is
+ * used. Individual bindings cannot be removed, so `v` is not reported.
+ */
+predicate isStructuredBindingWithUsedSibling(LocalVariable v) {
+  v.isStructuredBinding() and
+  exists(DeclStmt ds, LocalVariable other |
+    ds.getADeclaration() = v and
+    ds.getADeclaration() = other and
+    other.isStructuredBinding() and
+    exists(other.getAnAccess())
+  )
+}
+
 from LocalVariable v, Function f
 where
   f = v.getFunction() and
@@ -58,6 +72,7 @@ where
   not v.isConst() and // workaround for folded constants
   not exists(DeclStmt ds | ds.getADeclaration() = v and ds.isInMacroExpansion()) and // variable declared in a macro expansion
   not declarationHasSideEffects(v) and
+  not isStructuredBindingWithUsedSibling(v) and
   not exists(AsmStmt s | f = s.getEnclosingFunction()) and
   not v.getAnAttribute().getName() = "unused" and
   not v.getAnAttribute().getName() = "maybe_unused" and
