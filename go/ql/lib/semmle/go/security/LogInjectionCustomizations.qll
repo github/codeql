@@ -36,8 +36,39 @@ module LogInjection {
         // exclude arguments to `call` which have a safe format argument, which
         // aren't caught by SafeFormatArgumentSanitizer as that sanitizes the
         // result of the call.
-        not safeFormatArgument(this, call)
+        not safeFormatArgument(this, call) and
+        not zapContextArgument(this, call.(DataFlow::MethodCallNode))
       )
+    }
+  }
+
+  /**
+   * Holds if `arg` is a structured field argument to `call`, whose receiver is
+   * a `*SugaredLogger` from `go.uber.org/zap`.
+   *
+   * Values passed to the `*w` methods after the message, or passed to `With`,
+   * are written as JSON values by zap's encoders rather than as part of the
+   * message, so they are not a log injection sink.
+   */
+  private predicate zapContextArgument(DataFlow::Node arg, DataFlow::MethodCallNode call) {
+    exists(string name, int first, int i |
+      call.getTarget().hasQualifiedName(package("go.uber.org/zap", ""), "SugaredLogger", name) and
+      arg = call.getSyntacticArgument(i) and
+      i >= first
+    |
+      name = ["DPanicw", "Debugw", "Errorw", "Fatalw", "Infow", "Panicw", "Warnw"] and first = 1
+      or
+      name = "With" and first = 0
+    )
+  }
+
+  /**
+   * A `zap.Field` value, which zap's encoders write as a JSON value rather than
+   * as raw text, considered as a sanitizer for log injection.
+   */
+  private class ZapFieldSanitizer extends Sanitizer {
+    ZapFieldSanitizer() {
+      this.getType().hasQualifiedName(package("go.uber.org/zap", "zapcore"), "Field")
     }
   }
 
