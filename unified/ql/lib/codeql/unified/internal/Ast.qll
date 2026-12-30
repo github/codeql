@@ -95,7 +95,16 @@ module Unified {
     )
   }
 
-  /** A class representing `accessor_declaration` nodes. */
+  /**
+   * Declaration of a single accessor for a property (such as a getter, setter,
+   * or observer like Swift's `willSet`/`didSet`).
+   * Multiple accessors for the same property are emitted as a sequence of
+   * accessor_declaration nodes; every accessor after the first is tagged with
+   * a synthetic `chained_declaration` modifier so the grouping can be recovered
+   * downstream. Stored properties with observers are emitted as a
+   * variable_declaration followed by one accessor_declaration per observer
+   * (each observer also tagged with `chained_declaration`).
+   */
   class AccessorDeclaration extends @unified_accessor_declaration, F::Callable, F::Member, F::Stmt {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "AccessorDeclaration" }
@@ -139,7 +148,7 @@ module Unified {
     }
   }
 
-  /** A class representing `accessor_kind` tokens. */
+  /** "get", "set", or a language-specific kind like "didSet" */
   class AccessorKind extends @unified_token_accessor_kind, F::AstNode, F::Token {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "AccessorKind" }
@@ -214,7 +223,11 @@ module Unified {
     }
   }
 
-  /** A class representing `base_type` nodes. */
+  /**
+   * One of the base types of a class declaration.
+   * If the language has multiple kinds of base classes (e.g. extends/implements) the
+   * kind should be included as a modifier on this node.
+   */
   class BaseType extends @unified_base_type, F::AstNode {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "BaseType" }
@@ -234,7 +247,7 @@ module Unified {
     }
   }
 
-  /** A class representing `binary_expr` nodes. */
+  /** Application of a binary operator, such as `a + b` */
   class BinaryExpr extends @unified_binary_expr, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "BinaryExpr" }
@@ -256,7 +269,11 @@ module Unified {
     }
   }
 
-  /** A class representing `block` nodes. */
+  /**
+   * A brace-delimited sequence of statements (`{ ... }`). Blocks are the
+   * only nodes that can directly contain statements; every other body-like
+   * field holds a single `block`.
+   */
   class Block extends @unified_block, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "Block" }
@@ -271,13 +288,17 @@ module Unified {
     final override F::AstNode getAFieldOrChild() { unified_block_stmt(this, _, result) }
   }
 
-  /** A class representing `boolean_literal` tokens. */
+  /** A boolean literal */
   class BooleanLiteral extends @unified_token_boolean_literal, F::Expr, F::Token {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "BooleanLiteral" }
   }
 
-  /** A class representing `bound_type_constraint` nodes. */
+  /**
+   * A generic constraint of the form `T: Bound`, requiring a type parameter
+   * to conform to (or inherit from) some other type. Appears in `where`
+   * clauses on generic declarations (e.g. Swift `where T: Equatable`).
+   */
   class BoundTypeConstraint extends @unified_bound_type_constraint, F::TypeConstraint {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "BoundTypeConstraint" }
@@ -295,7 +316,7 @@ module Unified {
     }
   }
 
-  /** A class representing `break_expr` nodes. */
+  /** `break` (with optional label) */
   class BreakExpr extends @unified_break_expr, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "BreakExpr" }
@@ -309,13 +330,20 @@ module Unified {
     }
   }
 
-  /** A class representing `builtin_expr` tokens. */
+  /**
+   * A literal backed by a keyword such as `nil`, `null`, or `nullptr`.
+   * Although nil/null are keyword literals in many languages there should be
+   * no attempt to normalize "null-like" named entities, like Python's `None`.
+   */
   class BuiltinExpr extends @unified_token_builtin_expr, F::Expr, F::Token {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "BuiltinExpr" }
   }
 
-  /** A class representing `bulk_importing_pattern` nodes. */
+  /**
+   * A '*' pattern that imports all members of the incoming value into the local scope
+   * Currently this can only appear in import declarations.
+   */
   class BulkImportingPattern extends @unified_bulk_importing_pattern, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "BulkImportingPattern" }
@@ -334,7 +362,11 @@ module Unified {
     }
   }
 
-  /** A class representing `call_expr` nodes. */
+  /**
+   * A function or method call, such as `f(x)` or `obj.m(x)`.
+   * Method calls are represented as a call whose `function` is a `member_access_expr`.
+   * Constructor calls are marked by a language-specific modifier.
+   */
   class CallExpr extends @unified_call_expr, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "CallExpr" }
@@ -401,7 +433,14 @@ module Unified {
     }
   }
 
-  /** A class representing `class_like_declaration` nodes. */
+  /**
+   * A class-like declaration: class, struct, interface (protocol), enum (or actor).
+   * The syntactic kind is carried as a `modifier` (e.g. "class", "struct",
+   * "interface", "enum", "extension"). The `"enum_case"` modifier additionally
+   * marks a declaration as an enum case with associated values. Extensions are
+   * represented as a class-like declaration with the `"extension"` modifier and
+   * no `name`; the extended type appears as a `base_type`.
+   */
   class ClassLikeDeclaration extends @unified_class_like_declaration, F::Member, F::Stmt {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "ClassLikeDeclaration" }
@@ -466,7 +505,11 @@ module Unified {
     }
   }
 
-  /** A class representing `conditional_pattern` nodes. */
+  /**
+   * A pattern that matches against a nested pattern, and subsequently checks a condition.
+   * The match is rejected if the condition does not hold.
+   * Variables bound in the nested pattern are in scope within the condition.
+   */
   class ConditionalPattern extends @unified_conditional_pattern, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "ConditionalPattern" }
@@ -531,7 +574,7 @@ module Unified {
     }
   }
 
-  /** A class representing `continue_expr` nodes. */
+  /** `continue` (with optional label) */
   class ContinueExpr extends @unified_continue_expr, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "ContinueExpr" }
@@ -557,7 +600,7 @@ module Unified {
     final override F::AstNode getAFieldOrChild() { unified_defer_stmt_def(this, result) }
   }
 
-  /** A class representing `destructor_declaration` nodes. */
+  /** A destructor / finalizer (Swift `deinit`, C++ `~T()`, etc.). */
   class DestructorDeclaration extends @unified_destructor_declaration, F::Callable, F::Member,
     F::Stmt
   {
@@ -582,7 +625,7 @@ module Unified {
     }
   }
 
-  /** A class representing `do_while_stmt` nodes. */
+  /** `repeat { body } while condition`. */
   class DoWhileStmt extends @unified_do_while_stmt, F::Stmt {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "DoWhileStmt" }
@@ -607,13 +650,20 @@ module Unified {
     }
   }
 
-  /** A class representing `empty_expr` tokens. */
+  /**
+   * An expression that does nothing. Used where the grammar permits an
+   * empty statement (e.g. a stray `;`).
+   */
   class EmptyExpr extends @unified_token_empty_expr, F::Expr, F::Token {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "EmptyExpr" }
   }
 
-  /** A class representing `equality_type_constraint` nodes. */
+  /**
+   * A generic constraint of the form `T == U`, requiring two types to be
+   * equal. Appears in `where` clauses on generic declarations
+   * (e.g. Swift `func foo<T, U>() where T == U`).
+   */
   class EqualityTypeConstraint extends @unified_equality_type_constraint, F::TypeConstraint {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "EqualityTypeConstraint" }
@@ -633,9 +683,13 @@ module Unified {
 
   class Expr extends @unified_expr, F::ExprOrOperator, F::Stmt { }
 
+  /**
+   * An element of an `unresolved_operator_sequence`: either an operand (`expr`)
+   * or one of the infix operators separating the operands.
+   */
   class ExprOrOperator extends @unified_expr_or_operator, F::AstNode { }
 
-  /** A class representing `expr_pattern` nodes. */
+  /** A pattern expression with modifiers, such as `let x` or `var x`. */
   class ExprPattern extends @unified_expr_pattern, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "ExprPattern" }
@@ -655,19 +709,22 @@ module Unified {
     }
   }
 
-  /** A class representing `fallthrough_stmt` tokens. */
+  /** Transfer control directly to the next switch case's body. */
   class FallthroughStmt extends @unified_token_fallthrough_stmt, F::Stmt, F::Token {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "FallthroughStmt" }
   }
 
-  /** A class representing `fixity` tokens. */
+  /**
+   * The fixity of a custom operator declaration (e.g. "prefix", "infix",
+   * "postfix"). The value is the keyword string.
+   */
   class Fixity extends @unified_token_fixity, F::AstNode, F::Token {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "Fixity" }
   }
 
-  /** A class representing `float_literal` nodes. */
+  /** A floating-point literal */
   class FloatLiteral extends @unified_float_literal, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "FloatLiteral" }
@@ -682,7 +739,7 @@ module Unified {
     final override F::AstNode getAFieldOrChild() { none() }
   }
 
-  /** A class representing `for_each_stmt` nodes. */
+  /** `for pattern in iterable [where guard] { body }`. */
   class ForEachStmt extends @unified_for_each_stmt, F::Stmt {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "ForEachStmt" }
@@ -715,7 +772,15 @@ module Unified {
     }
   }
 
-  /** A class representing `function_declaration` nodes. */
+  /**
+   * A top-level function declaration.
+   * A function with a parameter whose external name is the reserved name
+   * `#newValue` is a setter method, such as the setter of a Swift subscript. A
+   * call `x.foo(...)` that is the target of an assignment, or is otherwise
+   * updated in place, invokes the setter method named `foo` (whereas a call in
+   * a read position invokes the ordinary method `foo`), passing the new value
+   * as the `#newValue` argument.
+   */
   class FunctionDeclaration extends @unified_function_declaration, F::Callable, F::Member, F::Stmt {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "FunctionDeclaration" }
@@ -839,7 +904,11 @@ module Unified {
     }
   }
 
-  /** A class representing `guard_if_stmt` nodes. */
+  /**
+   * Evaluate 'condition', and if false, execute 'else' which must break from the enclosing block scope (return, break, etc).
+   * Any variables bound by 'condition' will be in scope for the remainder of the enclosing block scope
+   * (which differs from how if_expr works).
+   */
   class GuardIfStmt extends @unified_guard_if_stmt, F::Stmt {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "GuardIfStmt" }
@@ -856,13 +925,16 @@ module Unified {
     }
   }
 
-  /** A class representing `identifier` tokens. */
+  /** A simple unqualified name token */
   class Identifier extends @unified_token_identifier, F::Expr, F::Token {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "Identifier" }
   }
 
-  /** A class representing `if_expr` nodes. */
+  /**
+   * An if expression or a conditional compilation directive (which we view as a
+   * compile-time evaluated if expression).
+   */
   class IfExpr extends @unified_if_expr, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "IfExpr" }
@@ -891,13 +963,19 @@ module Unified {
     }
   }
 
-  /** A class representing `ignore_pattern` tokens. */
+  /** A pattern that accepts any incoming value, usually written as an `_`. */
   class IgnorePattern extends @unified_token_ignore_pattern, F::Expr, F::Token {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "IgnorePattern" }
   }
 
-  /** A class representing `import_declaration` nodes. */
+  /**
+   * An import declaration.
+   * The semantics of an import are generally:
+   * - Evaluate the 'imported_expr' to a value (possibly a compile-time value, such as namespace)
+   * - Filter away possible values based on modifiers (e.g. type-only imports only accept types)
+   * - Assign the value to the pattern, binding variables and/or type names in scope
+   */
   class ImportDeclaration extends @unified_import_declaration, F::Stmt {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "ImportDeclaration" }
@@ -922,7 +1000,12 @@ module Unified {
     }
   }
 
-  /** A class representing `inferred_type_expr` tokens. */
+  /**
+   * A type expression that refers to a type inferred from the contextual type.
+   * This is used to translate Swift's leading-dot syntax, `.foo`, which means `T.foo` where
+   * `T` is the contextual type of some enclosing expression. This is translated to a member_access
+   * with an inferred_type_expr as the base.
+   */
   class InferredTypeExpr extends @unified_token_inferred_type_expr, F::Expr, F::Token {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "InferredTypeExpr" }
@@ -936,7 +1019,7 @@ module Unified {
     final override string getAPrimaryQlClass() { result = "InfixOperator" }
   }
 
-  /** A class representing `initializer_declaration` nodes. */
+  /** Static or instance initializer block. That is, code that runs at initialization time of either the class or an instance. */
   class InitializerDeclaration extends @unified_initializer_declaration, F::Callable, F::Member {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "InitializerDeclaration" }
@@ -959,7 +1042,7 @@ module Unified {
     }
   }
 
-  /** A class representing `int_literal` nodes. */
+  /** An integer literal */
   class IntLiteral extends @unified_int_literal, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "IntLiteral" }
@@ -974,7 +1057,11 @@ module Unified {
     final override F::AstNode getAFieldOrChild() { none() }
   }
 
-  /** A class representing `key_value_pair` nodes. */
+  /**
+   * A key-value pair, usually appearing as a named argument or as part of a map literal.
+   * For some languages, the key-value pair is a first class value and this type of expression
+   * may thus appear anywhere in the general case.
+   */
   class KeyValuePair extends @unified_key_value_pair, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "KeyValuePair" }
@@ -991,7 +1078,11 @@ module Unified {
     }
   }
 
-  /** A class representing `labeled_stmt` nodes. */
+  /**
+   * A labeled statement, such as `outer: for ... { ... }`. The labeled
+   * statement appears as the `stmt` field; `break`/`continue` may target
+   * the label.
+   */
   class LabeledStmt extends @unified_labeled_stmt, F::Stmt {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "LabeledStmt" }
@@ -1008,7 +1099,10 @@ module Unified {
     }
   }
 
-  /** A class representing `macro_call_expr` nodes. */
+  /**
+   * A macro call expression, such as `#expect(x == y)` in Swift or
+   * `assert!(x == y)` in Rust.
+   */
   class MacroCallExpr extends @unified_macro_call_expr, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "MacroCallExpr" }
@@ -1051,12 +1145,16 @@ module Unified {
     final override F::AstNode getAFieldOrChild() { unified_map_literal_element(this, _, result) }
   }
 
+  /** A member is anything that can appear in the body of a class-like declaration */
   class Member extends @unified_member, F::AstNode {
     /** Gets the node corresponding to the field `name_node`. */
     F::Identifier getNameNode() { none() }
   }
 
-  /** A class representing `member_access_expr` nodes. */
+  /**
+   * Member access, such as `obj.member`.
+   * For `super.x` the base will be an instance of `super_expr`.
+   */
   class MemberAccessExpr extends @unified_member_access_expr, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "MemberAccessExpr" }
@@ -1074,7 +1172,10 @@ module Unified {
     }
   }
 
-  /** A class representing `modified_type_expr` nodes. */
+  /**
+   * A type with a modifier. In Swift this can be specifiers or attributes, such
+   * as `inout T`, `sending T` or `@escaping () -> Void`.
+   */
   class ModifiedTypeExpr extends @unified_modified_type_expr, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "ModifiedTypeExpr" }
@@ -1095,13 +1196,13 @@ module Unified {
     }
   }
 
-  /** A class representing `modifier` tokens. */
+  /** A modifier such as 'static', 'public', or 'async'. For now this is just a leaf node with a string value. */
   class Modifier extends @unified_token_modifier, F::AstNode, F::Token {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "Modifier" }
   }
 
-  /** A class representing `named_pattern` nodes. */
+  /** A pattern that binds the incoming value to a name, and then applies it to a sub-pattern. */
   class NamedPattern extends @unified_named_pattern, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "NamedPattern" }
@@ -1128,7 +1229,7 @@ module Unified {
 
   class Operator extends @unified_operator, F::AstNode { }
 
-  /** A class representing `operator_syntax_declaration` nodes. */
+  /** `infix operator +++` (and the like) declares a custom operator. */
   class OperatorSyntaxDeclaration extends @unified_operator_syntax_declaration, F::Stmt {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "OperatorSyntaxDeclaration" }
@@ -1159,7 +1260,7 @@ module Unified {
     }
   }
 
-  /** A class representing `or_pattern` nodes. */
+  /** A disjunction pattern that matches if any of its sub-patterns match. */
   class OrPattern extends @unified_or_pattern, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "OrPattern" }
@@ -1182,7 +1283,15 @@ module Unified {
     }
   }
 
-  /** A class representing `parameter` nodes. */
+  /**
+   * A parameter.
+   * `type` is its declared type annotation (if any)
+   * `pattern` binds the parameter's internal name(s). For a simple parameter this is a
+   * `named_pattern`, but may be an arbitrary expression where languages allow destructuring.
+   * `external_name` is the name by which to call sites refer to the parameter, if the parameter
+   * can be passed as a named parameter. For example, the Swift function `func greet(person id: String)`
+   * would have `person` as the external name and a `named_pattern` wrapping `id` as the parameter's pattern.
+   */
   class Parameter extends @unified_parameter, F::AstNode {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "Parameter" }
@@ -1215,7 +1324,12 @@ module Unified {
     }
   }
 
-  /** A class representing `pattern_guard_expr` nodes. */
+  /**
+   * Evaluate 'expr' and match its result against 'pattern', and return true if it matches.
+   * Variables bound by the pattern will be in scope within the 'true' branch controlled by this expression.
+   * In Swift, `if case let PATTERN = EXPR` maps to this node
+   * Java: 'if (x instanceof Foo y && w ...) { ... }'
+   */
   class PatternGuardExpr extends @unified_pattern_guard_expr, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "PatternGuardExpr" }
@@ -1245,13 +1359,13 @@ module Unified {
     final override string getAPrimaryQlClass() { result = "PrefixOperator" }
   }
 
-  /** A class representing `regex_literal` tokens. */
+  /** A regex literal */
   class RegexLiteral extends @unified_token_regex_literal, F::Expr, F::Token {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "RegexLiteral" }
   }
 
-  /** A class representing `return_expr` nodes. */
+  /** `return value` or bare `return` */
   class ReturnExpr extends @unified_return_expr, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "ReturnExpr" }
@@ -1263,9 +1377,14 @@ module Unified {
     final override F::AstNode getAFieldOrChild() { unified_return_expr_value(this, result) }
   }
 
+  /**
+   * A statement is anything that can appear in a block.
+   * This type contains all of 'expr' and has partial overlap with 'member'.
+   * For example, type_alias_declaration can appear either as a stmt or member.
+   */
   class Stmt extends @unified_stmt, F::AstNode { }
 
-  /** A class representing `string_interpolation_expr` nodes. */
+  /** A string interpolation expression. Constant parts are stored as string literals. */
   class StringInterpolationExpr extends @unified_string_interpolation_expr, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "StringInterpolationExpr" }
@@ -1291,7 +1410,7 @@ module Unified {
     }
   }
 
-  /** A class representing `string_literal` nodes. */
+  /** A string literal */
   class StringLiteral extends @unified_string_literal, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "StringLiteral" }
@@ -1306,13 +1425,17 @@ module Unified {
     final override F::AstNode getAFieldOrChild() { none() }
   }
 
-  /** A class representing `super_expr` tokens. */
+  /** A `super` token, which can usually only appear as the base of member access. */
   class SuperExpr extends @unified_token_super_expr, F::Expr, F::Token {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "SuperExpr" }
   }
 
-  /** A class representing `switch_case` nodes. */
+  /**
+   * A single `case ...:` (or `default:`) entry in a switch.
+   * An entry with multiple `case p1, p2:` patterns uses an `or_pattern`.
+   * A `default:` entry has no pattern.
+   */
   class SwitchCase extends @unified_switch_case, F::AstNode {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "SwitchCase" }
@@ -1337,7 +1460,7 @@ module Unified {
     }
   }
 
-  /** A class representing `switch_expr` nodes. */
+  /** `switch value { case pattern: body case ...: default: body }` */
   class SwitchExpr extends @unified_switch_expr, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "SwitchExpr" }
@@ -1365,7 +1488,7 @@ module Unified {
     }
   }
 
-  /** A class representing `throw_expr` nodes. */
+  /** `throw value` */
   class ThrowExpr extends @unified_throw_expr, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "ThrowExpr" }
@@ -1377,7 +1500,10 @@ module Unified {
     final override F::AstNode getAFieldOrChild() { unified_throw_expr_value(this, result) }
   }
 
-  /** A class representing `top_level` nodes. */
+  /**
+   * Top-level is the root node, containing a single block of statements
+   * (which are themselves expressions or declarations).
+   */
   class TopLevel extends @unified_top_level, F::Callable {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "TopLevel" }
@@ -1389,7 +1515,10 @@ module Unified {
     final override F::AstNode getAFieldOrChild() { unified_top_level_def(this, result) }
   }
 
-  /** A class representing `try_expr` nodes. */
+  /**
+   * `do { body } catch pattern { ... } catch ...`. Swift uses `do`/`catch`
+   * for error handling; for languages with `try`/`catch`, this is the same shape.
+   */
   class TryExpr extends @unified_try_expr, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "TryExpr" }
@@ -1417,7 +1546,7 @@ module Unified {
     }
   }
 
-  /** A class representing `tuple_expr` nodes. */
+  /** A tuple expression, pattern, or type, such as `(a, b, c)`. */
   class TupleExpr extends @unified_tuple_expr, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "TupleExpr" }
@@ -1432,7 +1561,7 @@ module Unified {
     final override F::AstNode getAFieldOrChild() { unified_tuple_expr_element(this, _, result) }
   }
 
-  /** A class representing `type_alias_declaration` nodes. */
+  /** `typealias Name = Type` */
   class TypeAliasDeclaration extends @unified_type_alias_declaration, F::Member, F::Stmt {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "TypeAliasDeclaration" }
@@ -1479,7 +1608,10 @@ module Unified {
     }
   }
 
-  /** A class representing `type_cast_expr` nodes. */
+  /**
+   * A type cast expression, such as `x as T`, `x as? T`, or `x as! T`. The
+   * operator distinguishes between the variants.
+   */
   class TypeCastExpr extends @unified_type_cast_expr, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "TypeCastExpr" }
@@ -1528,7 +1660,10 @@ module Unified {
     }
   }
 
-  /** A class representing `type_test_expr` nodes. */
+  /**
+   * A type-test expression, such as `x is T`. Yields a boolean indicating
+   * whether `expr` is an instance of `type`.
+   */
   class TypeTestExpr extends @unified_type_test_expr, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "TypeTestExpr" }
@@ -1550,7 +1685,7 @@ module Unified {
     }
   }
 
-  /** A class representing `unary_expr` nodes. */
+  /** Application of a unary operator, such as `!x` */
   class UnaryExpr extends @unified_unary_expr, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "UnaryExpr" }
@@ -1567,13 +1702,23 @@ module Unified {
     }
   }
 
-  /** A class representing `unhandled_node` tokens. */
+  /** A node kind that has no explicit translation or unsupported classification */
   class UnhandledNode extends @unified_token_unhandled_node, F::Expr, F::Member, F::Token {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "UnhandledNode" }
   }
 
-  /** A class representing `unresolved_operator_sequence` nodes. */
+  /**
+   * A flat, unresolved operator sequence such as `a <+> b <+> c`.
+   * Swift's grammar doesn't encode operator precedence, so an operator chain is
+   * first parsed as a flat list of operands and operators. The parser front-end
+   * resolves this into structured `binary_expr` trees when it knows the
+   * operators' precedence (standard-library operators, and operators declared in
+   * the same file). When it encounters an operator whose precedence it can't
+   * determine (e.g. one imported from another module), it leaves that chain
+   * unresolved and emits it here rather than guessing a (possibly wrong)
+   * structure. The `element`s alternate operands (`expr`) and infix operators.
+   */
   class UnresolvedOperatorSequence extends @unified_unresolved_operator_sequence, F::Expr {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "UnresolvedOperatorSequence" }
@@ -1592,13 +1737,23 @@ module Unified {
     }
   }
 
-  /** A class representing `unsupported_node` tokens. */
+  /** A node that we don't yet translate */
   class UnsupportedNode extends @unified_token_unsupported_node, F::Expr, F::Member, F::Token {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "UnsupportedNode" }
   }
 
-  /** A class representing `variable_declaration` nodes. */
+  /**
+   * A variable declaration or destructuring assignment that introduces new variables.
+   * Any occurrence of `var_patterns` in 'pattern' result in fresh bindings that are
+   * in scope for the rest of the enclosing block.
+   * The initializer is optional (but typically cannot be omitted if combined with a non-trivial pattern).
+   * Modifiers should include 'var', 'let', 'const', etc, if they are significant.
+   * A grouped declaration like `let x = 1, y = 2` is emitted as a sequence of
+   * `variable_declaration`s directly into the enclosing stmt/member slot; every
+   * declaration after the first in such a group is tagged with a synthetic
+   * `chained_declaration` modifier so the grouping can be recovered downstream.
+   */
   class VariableDeclaration extends @unified_variable_declaration, F::Member, F::Stmt {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "VariableDeclaration" }
@@ -1627,7 +1782,7 @@ module Unified {
     }
   }
 
-  /** A class representing `while_stmt` nodes. */
+  /** `while condition { body }`. */
   class WhileStmt extends @unified_while_stmt, F::Stmt {
     /** Gets the name of the primary QL class for this element. */
     final override string getAPrimaryQlClass() { result = "WhileStmt" }

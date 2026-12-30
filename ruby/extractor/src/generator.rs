@@ -18,16 +18,8 @@ pub fn run(options: Options) -> std::io::Result<()> {
     extractor_common::extractor::set_tracing_level("ruby");
 
     let languages = vec![
-        Language {
-            name: "Ruby".to_owned(),
-            node_types: tree_sitter_ruby::NODE_TYPES,
-            desugar: None,
-        },
-        Language {
-            name: "Erb".to_owned(),
-            node_types: tree_sitter_embedded_template::NODE_TYPES,
-            desugar: None,
-        },
+        Language::from_tree_sitter_json("Ruby", tree_sitter_ruby::NODE_TYPES, false)?,
+        Language::from_tree_sitter_json("Erb", tree_sitter_embedded_template::NODE_TYPES, false)?,
     ];
 
     generate(

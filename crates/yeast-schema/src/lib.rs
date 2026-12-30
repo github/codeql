@@ -14,7 +14,7 @@
 //! `tree_sitter::Language`, or loading a YAML schema on top of one —
 //! live in `yeast::schema` and `yeast::node_types_yaml` respectively.
 
-pub mod cardinality;
+pub use extractor_common::cardinality;
 pub mod node_types_yaml;
 mod scalar;
 pub mod schema;

@@ -14,7 +14,7 @@ use std::collections::BTreeMap;
 use crate::diagnostics;
 use crate::extractor::LanguageExtractor;
 use crate::extractor::ParsedTree;
-use crate::node_types::{self, NodeTypeMap};
+use crate::node_types::{self, NodeInfo, NodeTypeMap};
 use extractor_common::file_paths;
 
 /// A parser turns source bytes into a [`ParsedTree`]. Tree-sitter grammars plug
@@ -26,7 +26,6 @@ pub type PostExtract<C> =
     Box<dyn Fn(&C, &OutputLabels, &mut trap::Writer) -> Result<(), String> + Send + Sync>;
 
 trait LanguagePipeline: Send + Sync {
-    fn output_node_types_yaml(&self) -> &'static str;
     fn parse(&self, source: &[u8]) -> Result<ParsedTree, String>;
     fn desugar(&self, ast: yeast::Ast) -> Result<yeast::OutputAst, String>;
     fn extract_file(
@@ -43,18 +42,19 @@ trait LanguagePipeline: Send + Sync {
 struct DesugaringPipeline<C: Default + Clone + 'static> {
     parser: Parser,
     desugarer: yeast::ConcreteDesugarer<C>,
-    output_node_types_yaml: &'static str,
     post_extract: Option<PostExtract<C>>,
 }
 
 pub struct LanguageSpec {
     pub prefix: &'static str,
+    output_node_types: fn() -> Result<Vec<NodeInfo>, String>,
     pipeline: Box<dyn LanguagePipeline>,
     pub file_globs: Vec<String>,
 }
 
 pub struct LanguageSpecBuilder<C> {
     pub prefix: &'static str,
+    pub output_node_types: fn() -> Result<Vec<NodeInfo>, String>,
     pub parser: Parser,
     pub desugaring: yeast::DesugaringConfig<C>,
     pub file_globs: Vec<String>,
@@ -66,18 +66,14 @@ where
     C: Default + Clone + 'static,
 {
     pub fn build(self) -> Result<LanguageSpec, String> {
-        let output_node_types_yaml = self
-            .desugaring
-            .output_node_types_yaml
-            .ok_or("a language-free desugarer requires output_node_types_yaml to be set")?;
         let pipeline = DesugaringPipeline {
             parser: self.parser,
             desugarer: yeast::ConcreteDesugarer::without_language(self.desugaring)?,
-            output_node_types_yaml,
             post_extract: self.post_extract,
         };
         Ok(LanguageSpec {
             prefix: self.prefix,
+            output_node_types: self.output_node_types,
             pipeline: Box::new(pipeline),
             file_globs: self.file_globs,
         })
@@ -88,10 +84,6 @@ impl<C> LanguagePipeline for DesugaringPipeline<C>
 where
     C: Default + Clone + 'static,
 {
-    fn output_node_types_yaml(&self) -> &'static str {
-        self.output_node_types_yaml
-    }
-
     fn parse(&self, source: &[u8]) -> Result<ParsedTree, String> {
         (self.parser)(source)
     }
@@ -156,16 +148,13 @@ impl LanguageExtractor for LanguageSpec {
     }
 
     fn build_schema(&self) -> std::io::Result<NodeTypeMap> {
-        let effective_node_types = yeast::node_types_yaml::convert(
-            self.pipeline.output_node_types_yaml(),
-        )
-        .map_err(|e| {
+        let nodes = (self.output_node_types)().map_err(|e| {
             std::io::Error::other(format!(
-                "Failed to convert YAML node-types to JSON for {}: {e}",
+                "Failed to load node types for {}: {e}",
                 self.prefix
             ))
         })?;
-        node_types::read_node_types_str(self.prefix, &effective_node_types)
+        node_types::convert_nodes(self.prefix, &nodes)
     }
 
     fn extract_file(

@@ -1,11 +1,11 @@
 //! YAML/JSON node-types loaders for YEAST.
 //!
-//! The pure YAML/JSON conversion routines live in [`yeast_schema::node_types_yaml`].
-//! This module re-exports them and adds the tree-sitter-aware adapter
-//! [`schema_from_yaml_with_language`].
+//! The YAML parser and JSON-to-YAML import routine live in
+//! [`yeast_schema::node_types_yaml`]. This module re-exports them and adds the
+//! tree-sitter-aware adapter [`schema_from_yaml_with_language`].
 
 pub use yeast_schema::node_types_yaml::{
-    convert, convert_from_json, extend_schema_from_yaml, schema_from_yaml,
+    convert_from_json, extend_schema_from_yaml, node_types_from_yaml, schema_from_yaml,
 };
 
 /// Build a Schema from a YAML string, layered on top of a tree-sitter

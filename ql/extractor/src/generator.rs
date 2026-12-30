@@ -18,26 +18,10 @@ pub fn run(options: Options) -> std::io::Result<()> {
     extractor_common::extractor::set_tracing_level("ql");
 
     let languages = vec![
-        Language {
-            name: "QL".to_owned(),
-            node_types: tree_sitter_ql::NODE_TYPES,
-            desugar: None,
-        },
-        Language {
-            name: "Dbscheme".to_owned(),
-            node_types: tree_sitter_ql_dbscheme::NODE_TYPES,
-            desugar: None,
-        },
-        Language {
-            name: "Blame".to_owned(),
-            node_types: tree_sitter_blame::NODE_TYPES,
-            desugar: None,
-        },
-        Language {
-            name: "JSON".to_owned(),
-            node_types: tree_sitter_json::NODE_TYPES,
-            desugar: None,
-        },
+        Language::from_tree_sitter_json("QL", tree_sitter_ql::NODE_TYPES, false)?,
+        Language::from_tree_sitter_json("Dbscheme", tree_sitter_ql_dbscheme::NODE_TYPES, false)?,
+        Language::from_tree_sitter_json("Blame", tree_sitter_blame::NODE_TYPES, false)?,
+        Language::from_tree_sitter_json("JSON", tree_sitter_json::NODE_TYPES, false)?,
     ];
 
     generate(

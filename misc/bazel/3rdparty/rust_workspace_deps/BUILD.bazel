@@ -188,6 +188,18 @@ alias(
 )
 
 alias(
+    name = "indexmap-2.14.2",
+    actual = "@vendor_rs__indexmap-2.14.2//:indexmap",
+    tags = ["manual"],
+)
+
+alias(
+    name = "indexmap",
+    actual = "@vendor_rs__indexmap-2.14.2//:indexmap",
+    tags = ["manual"],
+)
+
+alias(
     name = "itertools-0.14.0",
     actual = "@vendor_rs__itertools-0.14.0//:itertools",
     tags = ["manual"],
@@ -538,6 +550,18 @@ alias(
 alias(
     name = "serde",
     actual = "@vendor_rs__serde-1.0.229//:serde",
+    tags = ["manual"],
+)
+
+alias(
+    name = "serde-saphyr-3.1.0",
+    actual = "@vendor_rs__serde-saphyr-3.1.0//:serde_saphyr",
+    tags = ["manual"],
+)
+
+alias(
+    name = "serde-saphyr",
+    actual = "@vendor_rs__serde-saphyr-3.1.0//:serde_saphyr",
     tags = ["manual"],
 )
 
