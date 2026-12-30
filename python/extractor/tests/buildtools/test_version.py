@@ -1,5 +1,6 @@
 import os
 import re
+import sys
 from textwrap import dedent
 import itertools
 
@@ -7,6 +8,30 @@ import pytest
 
 import buildtools.version as version
 from tests.buildtools.helper import in_fresh_temp_dir
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Uses a POSIX shell and a temporary PATH")
+@pytest.mark.parametrize("has_python2", [False, True], ids=["python3-only", "both"])
+def test_machine_version(monkeypatch, tmp_path, capfd, has_python2):
+    (tmp_path / "python3").symlink_to(sys.executable)
+    if has_python2:
+        python2 = tmp_path / "python2"
+        python2.write_text("#!/bin/sh\nexit 0\n")
+        python2.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path))
+    monkeypatch.delenv("CODEQL_EXTRACTOR_PYTHON_OPTION_PYTHON_EXECUTABLE_NAME", raising=False)
+    monkeypatch.setattr(version, "AVAILABLE_VERSIONS", [])
+    monkeypatch.setattr(version, "PREFERRED_PYTHON_VERSION", None)
+
+    assert version.machine_version() == (None if has_python2 else 3)
+    assert version.extractor_executable() == ["python3"]
+    out, err = capfd.readouterr()
+    if has_python2:
+        assert "Python 2 is also available (as 'python2')" in out
+    else:
+        assert "Only Python 3 installed" in out
+        assert "Python 2 is also available" not in out
+    assert not err
 
 
 class TestTravisVersion:

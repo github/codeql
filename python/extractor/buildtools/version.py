@@ -44,12 +44,20 @@ def set_available_versions():
     global AVAILABLE_VERSIONS
     if AVAILABLE_VERSIONS:
         return # already set
-    for version in [3, 2]:
-        try:
-            subprocess.check_call(" ".join(executable_name(version) + ["-c", "pass"]), shell=True)
-            AVAILABLE_VERSIONS.append(version)
-        except Exception:
-            pass # If not available, we simply don't add it to the list
+    with open(os.devnull, "wb") as devnull:
+        for version in [3, 2]:
+            try:
+                # We need `shell=True` here in order for the test framework to function correctly. For
+                # whatever reason, the `PATH` variable is ignored if `shell=False`.
+                # Also, this in turn forces us to give the whole command as a string, rather than a list.
+                # Otherwise, the effect is that the Python interpreter is invoked _as a REPL_, rather than
+                # with the given piece of code.
+                subprocess.check_call(
+                    " ".join(executable_name(version) + ["-c", "pass"]), shell=True, stderr=devnull
+                )
+                AVAILABLE_VERSIONS.append(version)
+            except Exception:
+                pass # If not available, we simply don't add it to the list
     if not AVAILABLE_VERSIONS:
         # If neither 'python3' nor 'python2' is available, we'll just try 'python' and hope for the best
         AVAILABLE_VERSIONS = ['']
@@ -99,24 +107,17 @@ def machine_version():
         this, other = 3, 2
     else:
         this, other = 2, 3
-    try:
-        exe = executable(other)
-        # We need `shell=True` here in order for the test framework to function correctly. For
-        # whatever reason, the `PATH` variable is ignored if `shell=False`.
-        # Also, this in turn forces us to give the whole command as a string, rather than a list.
-        # Otherwise, the effect is that the Python interpreter is invoked _as a REPL_, rather than
-        # with the given piece of code.
-        subprocess.check_call(" ".join(exe + [ "-c", "pass" ]), shell=True)
+    set_available_versions()
+    if other in AVAILABLE_VERSIONS:
         print("This script is running Python {}, but Python {} is also available (as '{}')"
-            .format(this, other, ' '.join(exe))
+            .format(this, other, ' '.join(executable_name(other)))
         )
         # If both versions are available, our preferred version is Python 3
         PREFERRED_PYTHON_VERSION = 3
         return None
-    except Exception:
-        print("Only Python {} installed -- will use that version".format(this))
-        PREFERRED_PYTHON_VERSION = this
-        return this
+    print("Only Python {} installed -- will use that version".format(this))
+    PREFERRED_PYTHON_VERSION = this
+    return this
 
 def trove_version(root):
     print("Trying to guess Python version based on Trove classifiers in setup.py")
