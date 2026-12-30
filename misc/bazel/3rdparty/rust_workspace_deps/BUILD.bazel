@@ -34,785 +34,916 @@ filegroup(
 alias(
     name = "all_asserts-2.3.4",
     actual = "@vendor_rs__all_asserts-2.3.4//:all_asserts",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//all_asserts-2.3.4` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "all_asserts",
     actual = "@vendor_rs__all_asserts-2.3.4//:all_asserts",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//all_asserts` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "anyhow-1.0.104",
     actual = "@vendor_rs__anyhow-1.0.104//:anyhow",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//anyhow-1.0.104` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "anyhow",
     actual = "@vendor_rs__anyhow-1.0.104//:anyhow",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//anyhow` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "cached-0.54.0",
     actual = "@vendor_rs__cached-0.54.0//:cached",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//cached-0.54.0` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "cached",
     actual = "@vendor_rs__cached-0.54.0//:cached",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//cached` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "cc-1.4.6",
     actual = "@vendor_rs__cc-1.4.6//:cc",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//cc-1.4.6` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "cc",
     actual = "@vendor_rs__cc-1.4.6//:cc",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//cc` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "chrono-0.4.45",
     actual = "@vendor_rs__chrono-0.4.45//:chrono",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//chrono-0.4.45` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "chrono",
     actual = "@vendor_rs__chrono-0.4.45//:chrono",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//chrono` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "clap-4.6.7",
     actual = "@vendor_rs__clap-4.6.7//:clap",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//clap-4.6.7` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "clap",
     actual = "@vendor_rs__clap-4.6.7//:clap",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//clap` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "dunce-1.0.5",
     actual = "@vendor_rs__dunce-1.0.5//:dunce",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//dunce-1.0.5` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "dunce",
     actual = "@vendor_rs__dunce-1.0.5//:dunce",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//dunce` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "either-1.19.0",
     actual = "@vendor_rs__either-1.19.0//:either",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//either-1.19.0` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "either",
     actual = "@vendor_rs__either-1.19.0//:either",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//either` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "encoding-0.2.33",
     actual = "@vendor_rs__encoding-0.2.33//:encoding",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//encoding-0.2.33` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "encoding",
     actual = "@vendor_rs__encoding-0.2.33//:encoding",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//encoding` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "figment-0.10.19",
     actual = "@vendor_rs__figment-0.10.19//:figment",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//figment-0.10.19` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "figment",
     actual = "@vendor_rs__figment-0.10.19//:figment",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//figment` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "flate2-1.1.9",
     actual = "@vendor_rs__flate2-1.1.9//:flate2",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//flate2-1.1.9` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "flate2",
     actual = "@vendor_rs__flate2-1.1.9//:flate2",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//flate2` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "glob-0.3.4",
     actual = "@vendor_rs__glob-0.3.4//:glob",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//glob-0.3.4` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "glob",
     actual = "@vendor_rs__glob-0.3.4//:glob",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//glob` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "globset-0.4.18",
     actual = "@vendor_rs__globset-0.4.18//:globset",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//globset-0.4.18` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "globset",
     actual = "@vendor_rs__globset-0.4.18//:globset",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//globset` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "itertools-0.14.0",
     actual = "@vendor_rs__itertools-0.14.0//:itertools",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//itertools-0.14.0` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "itertools-0.15.0",
     actual = "@vendor_rs__itertools-0.15.0//:itertools",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//itertools-0.15.0` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "mustache-0.9.0",
     actual = "@vendor_rs__mustache-0.9.0//:mustache",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//mustache-0.9.0` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "mustache",
     actual = "@vendor_rs__mustache-0.9.0//:mustache",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//mustache` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "num-traits-0.2.19",
     actual = "@vendor_rs__num-traits-0.2.19//:num_traits",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//num-traits-0.2.19` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "num-traits",
     actual = "@vendor_rs__num-traits-0.2.19//:num_traits",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//num-traits` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "num_cpus-1.17.0",
     actual = "@vendor_rs__num_cpus-1.17.0//:num_cpus",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//num_cpus-1.17.0` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "num_cpus",
     actual = "@vendor_rs__num_cpus-1.17.0//:num_cpus",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//num_cpus` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "os_str_bytes-7.2.1",
     actual = "@vendor_rs__os_str_bytes-7.2.1//:os_str_bytes",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//os_str_bytes-7.2.1` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "os_str_bytes",
     actual = "@vendor_rs__os_str_bytes-7.2.1//:os_str_bytes",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//os_str_bytes` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "proc-macro2-1.0.107",
     actual = "@vendor_rs__proc-macro2-1.0.107//:proc_macro2",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//proc-macro2-1.0.107` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "proc-macro2",
     actual = "@vendor_rs__proc-macro2-1.0.107//:proc_macro2",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//proc-macro2` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "quote-1.0.47",
     actual = "@vendor_rs__quote-1.0.47//:quote",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//quote-1.0.47` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "quote",
     actual = "@vendor_rs__quote-1.0.47//:quote",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//quote` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_base_db-0.0.369",
     actual = "@vendor_rs__ra_ap_base_db-0.0.369//:ra_ap_base_db",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_base_db-0.0.369` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_base_db",
     actual = "@vendor_rs__ra_ap_base_db-0.0.369//:ra_ap_base_db",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_base_db` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_cfg-0.0.369",
     actual = "@vendor_rs__ra_ap_cfg-0.0.369//:ra_ap_cfg",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_cfg-0.0.369` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_cfg",
     actual = "@vendor_rs__ra_ap_cfg-0.0.369//:ra_ap_cfg",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_cfg` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_hir-0.0.369",
     actual = "@vendor_rs__ra_ap_hir-0.0.369//:ra_ap_hir",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_hir-0.0.369` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_hir",
     actual = "@vendor_rs__ra_ap_hir-0.0.369//:ra_ap_hir",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_hir` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_hir_def-0.0.369",
     actual = "@vendor_rs__ra_ap_hir_def-0.0.369//:ra_ap_hir_def",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_hir_def-0.0.369` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_hir_def",
     actual = "@vendor_rs__ra_ap_hir_def-0.0.369//:ra_ap_hir_def",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_hir_def` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_hir_expand-0.0.369",
     actual = "@vendor_rs__ra_ap_hir_expand-0.0.369//:ra_ap_hir_expand",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_hir_expand-0.0.369` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_hir_expand",
     actual = "@vendor_rs__ra_ap_hir_expand-0.0.369//:ra_ap_hir_expand",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_hir_expand` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_hir_ty-0.0.369",
     actual = "@vendor_rs__ra_ap_hir_ty-0.0.369//:ra_ap_hir_ty",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_hir_ty-0.0.369` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_hir_ty",
     actual = "@vendor_rs__ra_ap_hir_ty-0.0.369//:ra_ap_hir_ty",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_hir_ty` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_ide_db-0.0.369",
     actual = "@vendor_rs__ra_ap_ide_db-0.0.369//:ra_ap_ide_db",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_ide_db-0.0.369` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_ide_db",
     actual = "@vendor_rs__ra_ap_ide_db-0.0.369//:ra_ap_ide_db",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_ide_db` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_intern-0.0.369",
     actual = "@vendor_rs__ra_ap_intern-0.0.369//:ra_ap_intern",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_intern-0.0.369` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_intern",
     actual = "@vendor_rs__ra_ap_intern-0.0.369//:ra_ap_intern",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_intern` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_load-cargo-0.0.369",
     actual = "@vendor_rs__ra_ap_load-cargo-0.0.369//:ra_ap_load_cargo",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_load-cargo-0.0.369` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_load-cargo",
     actual = "@vendor_rs__ra_ap_load-cargo-0.0.369//:ra_ap_load_cargo",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_load-cargo` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_parser-0.0.369",
     actual = "@vendor_rs__ra_ap_parser-0.0.369//:ra_ap_parser",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_parser-0.0.369` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_parser",
     actual = "@vendor_rs__ra_ap_parser-0.0.369//:ra_ap_parser",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_parser` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_paths-0.0.369",
     actual = "@vendor_rs__ra_ap_paths-0.0.369//:ra_ap_paths",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_paths-0.0.369` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_paths",
     actual = "@vendor_rs__ra_ap_paths-0.0.369//:ra_ap_paths",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_paths` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_project_model-0.0.369",
     actual = "@vendor_rs__ra_ap_project_model-0.0.369//:ra_ap_project_model",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_project_model-0.0.369` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_project_model",
     actual = "@vendor_rs__ra_ap_project_model-0.0.369//:ra_ap_project_model",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_project_model` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_span-0.0.369",
     actual = "@vendor_rs__ra_ap_span-0.0.369//:ra_ap_span",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_span-0.0.369` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_span",
     actual = "@vendor_rs__ra_ap_span-0.0.369//:ra_ap_span",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_span` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_stdx-0.0.358",
     actual = "@vendor_rs__ra_ap_stdx-0.0.358//:ra_ap_stdx",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_stdx-0.0.358` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "stdx-0.0.358",
     actual = "@vendor_rs__ra_ap_stdx-0.0.358//:ra_ap_stdx",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//stdx-0.0.358` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "stdx",
     actual = "@vendor_rs__ra_ap_stdx-0.0.358//:ra_ap_stdx",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//stdx` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_syntax-0.0.369",
     actual = "@vendor_rs__ra_ap_syntax-0.0.369//:ra_ap_syntax",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_syntax-0.0.369` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_syntax",
     actual = "@vendor_rs__ra_ap_syntax-0.0.369//:ra_ap_syntax",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_syntax` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_syntax-bridge-0.0.369",
     actual = "@vendor_rs__ra_ap_syntax-bridge-0.0.369//:ra_ap_syntax_bridge",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_syntax-bridge-0.0.369` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_syntax-bridge",
     actual = "@vendor_rs__ra_ap_syntax-bridge-0.0.369//:ra_ap_syntax_bridge",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_syntax-bridge` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_toolchain-0.0.369",
     actual = "@vendor_rs__ra_ap_toolchain-0.0.369//:ra_ap_toolchain",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_toolchain-0.0.369` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_toolchain",
     actual = "@vendor_rs__ra_ap_toolchain-0.0.369//:ra_ap_toolchain",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_toolchain` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_vfs-0.0.369",
     actual = "@vendor_rs__ra_ap_vfs-0.0.369//:ra_ap_vfs",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_vfs-0.0.369` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ra_ap_vfs",
     actual = "@vendor_rs__ra_ap_vfs-0.0.369//:ra_ap_vfs",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ra_ap_vfs` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "rand-0.10.3",
     actual = "@vendor_rs__rand-0.10.3//:rand",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//rand-0.10.3` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "rand",
     actual = "@vendor_rs__rand-0.10.3//:rand",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//rand` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "rayon-1.12.0",
     actual = "@vendor_rs__rayon-1.12.0//:rayon",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//rayon-1.12.0` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "rayon",
     actual = "@vendor_rs__rayon-1.12.0//:rayon",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//rayon` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "regex-1.13.1",
     actual = "@vendor_rs__regex-1.13.1//:regex",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//regex-1.13.1` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "regex",
     actual = "@vendor_rs__regex-1.13.1//:regex",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//regex` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "serde-1.0.229",
     actual = "@vendor_rs__serde-1.0.229//:serde",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//serde-1.0.229` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "serde",
     actual = "@vendor_rs__serde-1.0.229//:serde",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//serde` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "serde_json-1.0.154",
     actual = "@vendor_rs__serde_json-1.0.154//:serde_json",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//serde_json-1.0.154` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "serde_json",
     actual = "@vendor_rs__serde_json-1.0.154//:serde_json",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//serde_json` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "serde_with-1.14.0",
     actual = "@vendor_rs__serde_with-1.14.0//:serde_with",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//serde_with-1.14.0` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "serde_with",
     actual = "@vendor_rs__serde_with-1.14.0//:serde_with",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//serde_with` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "serde_yaml-0.9.34+deprecated",
     actual = "@vendor_rs__serde_yaml-0.9.34-deprecated//:serde_yaml",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//serde_yaml-0.9.34+deprecated` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "serde_yaml",
     actual = "@vendor_rs__serde_yaml-0.9.34-deprecated//:serde_yaml",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//serde_yaml` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "syn-3.0.9",
     actual = "@vendor_rs__syn-3.0.9//:syn",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//syn-3.0.9` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "syn",
     actual = "@vendor_rs__syn-3.0.9//:syn",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//syn` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "tempfile-3.27.0",
     actual = "@vendor_rs__tempfile-3.27.0//:tempfile",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//tempfile-3.27.0` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "tempfile",
     actual = "@vendor_rs__tempfile-3.27.0//:tempfile",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//tempfile` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "toml-1.1.8+spec-1.1.0",
     actual = "@vendor_rs__toml-1.1.8-spec-1.1.0//:toml",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//toml-1.1.8+spec-1.1.0` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "toml",
     actual = "@vendor_rs__toml-1.1.8-spec-1.1.0//:toml",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//toml` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "tracing-0.1.44",
     actual = "@vendor_rs__tracing-0.1.44//:tracing",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//tracing-0.1.44` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "tracing",
     actual = "@vendor_rs__tracing-0.1.44//:tracing",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//tracing` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "tracing-flame-0.2.0",
     actual = "@vendor_rs__tracing-flame-0.2.0//:tracing_flame",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//tracing-flame-0.2.0` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "tracing-flame",
     actual = "@vendor_rs__tracing-flame-0.2.0//:tracing_flame",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//tracing-flame` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "tracing-subscriber-0.3.23",
     actual = "@vendor_rs__tracing-subscriber-0.3.23//:tracing_subscriber",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//tracing-subscriber-0.3.23` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "tracing-subscriber",
     actual = "@vendor_rs__tracing-subscriber-0.3.23//:tracing_subscriber",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//tracing-subscriber` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "tree-sitter-0.26.9",
     actual = "@vendor_rs__tree-sitter-0.26.9//:tree_sitter",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//tree-sitter-0.26.9` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "tree-sitter",
     actual = "@vendor_rs__tree-sitter-0.26.9//:tree_sitter",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//tree-sitter` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "tree-sitter-embedded-template-0.25.0",
     actual = "@vendor_rs__tree-sitter-embedded-template-0.25.0//:tree_sitter_embedded_template",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//tree-sitter-embedded-template-0.25.0` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "tree-sitter-embedded-template",
     actual = "@vendor_rs__tree-sitter-embedded-template-0.25.0//:tree_sitter_embedded_template",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//tree-sitter-embedded-template` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "tree-sitter-json-0.23.0",
     actual = "@vendor_rs__tree-sitter-json-0.23.0//:tree_sitter_json",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//tree-sitter-json-0.23.0` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "tree-sitter-json-0.24.8",
     actual = "@vendor_rs__tree-sitter-json-0.24.8//:tree_sitter_json",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//tree-sitter-json-0.24.8` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "tree-sitter-language-0.1.7",
     actual = "@vendor_rs__tree-sitter-language-0.1.7//:tree_sitter_language",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//tree-sitter-language-0.1.7` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "tree-sitter-language",
     actual = "@vendor_rs__tree-sitter-language-0.1.7//:tree_sitter_language",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//tree-sitter-language` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "tree-sitter-python-0.25.0",
     actual = "@vendor_rs__tree-sitter-python-0.25.0//:tree_sitter_python",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//tree-sitter-python-0.25.0` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "tree-sitter-python",
     actual = "@vendor_rs__tree-sitter-python-0.25.0//:tree_sitter_python",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//tree-sitter-python` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "tree-sitter-ql-0.23.1",
     actual = "@vendor_rs__tree-sitter-ql-0.23.1//:tree_sitter_ql",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//tree-sitter-ql-0.23.1` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "tree-sitter-ql",
     actual = "@vendor_rs__tree-sitter-ql-0.23.1//:tree_sitter_ql",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//tree-sitter-ql` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "tree-sitter-ql-dbscheme-0.23.0",
     actual = "@vendor_rs__tree-sitter-ql-dbscheme-0.23.0//:tree_sitter_ql_dbscheme",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//tree-sitter-ql-dbscheme-0.23.0` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "tree-sitter-ql-dbscheme",
     actual = "@vendor_rs__tree-sitter-ql-dbscheme-0.23.0//:tree_sitter_ql_dbscheme",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//tree-sitter-ql-dbscheme` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "tree-sitter-ruby-0.23.1",
     actual = "@vendor_rs__tree-sitter-ruby-0.23.1//:tree_sitter_ruby",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//tree-sitter-ruby-0.23.1` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "tree-sitter-ruby",
     actual = "@vendor_rs__tree-sitter-ruby-0.23.1//:tree_sitter_ruby",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//tree-sitter-ruby` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "triomphe-0.1.17",
     actual = "@vendor_rs__triomphe-0.1.17//:triomphe",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//triomphe-0.1.17` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "triomphe",
     actual = "@vendor_rs__triomphe-0.1.17//:triomphe",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//triomphe` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ungrammar-1.16.1",
     actual = "@vendor_rs__ungrammar-1.16.1//:ungrammar",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ungrammar-1.16.1` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "ungrammar",
     actual = "@vendor_rs__ungrammar-1.16.1//:ungrammar",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//ungrammar` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "walkdir-2.5.0",
     actual = "@vendor_rs__walkdir-2.5.0//:walkdir",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//walkdir-2.5.0` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "walkdir",
     actual = "@vendor_rs__walkdir-2.5.0//:walkdir",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//walkdir` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "which-8.0.6",
     actual = "@vendor_rs__which-8.0.6//:which",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//which-8.0.6` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "which",
     actual = "@vendor_rs__which-8.0.6//:which",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//which` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "zip-9.0.5",
     actual = "@vendor_rs__zip-9.0.5//:zip",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//zip-9.0.5` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "zip",
     actual = "@vendor_rs__zip-9.0.5//:zip",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//zip` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "zstd-0.14.2",
     actual = "@vendor_rs__zstd-0.14.2//:zstd",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//zstd-0.14.2` instead.",
     tags = ["manual"],
 )
 
 alias(
     name = "zstd",
     actual = "@vendor_rs__zstd-0.14.2//:zstd",
+    deprecation = "root aliases are deprecated, use `@vendor_rs//zstd` instead.",
     tags = ["manual"],
 )
