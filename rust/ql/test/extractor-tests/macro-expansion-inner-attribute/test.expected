@@ -1,0 +1,2 @@
+| inner.rs:1:1:5:1 | mod  | 0 | inner.rs:1:1:5:1 | mod m |
+| inner.rs:1:1:5:1 | mod  | 1 | inner.rs:2:8:2:29 | fn marker |

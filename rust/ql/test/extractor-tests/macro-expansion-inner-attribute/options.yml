@@ -1,0 +1,2 @@
+# custom inner attributes are nightly-only in rustc, but rust-analyzer expands them anyway
+qltest_cargo_check: false
