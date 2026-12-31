@@ -6,3 +6,5 @@ public class ScopedExtensionTarget {
         target2ExtensionMethod() // $ SPURIOUS: access=Target1.ScopedExtensionTarget.target2ExtensionMethod
     }
 }
+
+let inModule: ModuleOnly // $ access=Target1.ModuleOnly
