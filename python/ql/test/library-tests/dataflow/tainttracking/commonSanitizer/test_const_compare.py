@@ -203,28 +203,28 @@ def test_chained_eq_ne():
     if "Bob" == ts != "Carol":
         ensure_not_tainted(ts)
     else:
-        ensure_tainted(ts) # $ MISSING: tainted
+        ensure_tainted(ts) # $ tainted
 
 def test_chained_ne_ne():
     ts = TAINTED_STRING
     if ts != "Carol" != "Bob":
         ensure_tainted(ts) # $ tainted
     else:
-        ensure_not_tainted(ts)
+        ensure_not_tainted(ts) # $ SPURIOUS: tainted
 
 def test_chained_eq_is_not():
     ts = TAINTED_STRING
     if "Bob" == ts is not None:
         ensure_not_tainted(ts)
     else:
-        ensure_tainted(ts) # $ MISSING: tainted
+        ensure_tainted(ts) # $ tainted
 
 def test_chained_eq_not_in():
     ts = TAINTED_STRING
     if "Bob" == ts not in ["Carol"]:
         ensure_not_tainted(ts)
     else:
-        ensure_tainted(ts) # $ MISSING: tainted
+        ensure_tainted(ts) # $ tainted
 
 def test_chained_eq_eq():
     ts = TAINTED_STRING
@@ -236,7 +236,7 @@ def test_chained_eq_eq():
 def test_negated_chained_eq_ne():
     ts = TAINTED_STRING
     if not ("Bob" == ts != "Carol"):
-        ensure_tainted(ts) # $ MISSING: tainted
+        ensure_tainted(ts) # $ tainted
     else:
         ensure_not_tainted(ts)
 
