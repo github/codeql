@@ -198,6 +198,49 @@ def test_eq_thorugh_func():
         ensure_tainted(ts) # $ tainted
 
 
+def test_chained_eq_ne():
+    ts = TAINTED_STRING
+    if "Bob" == ts != "Carol":
+        ensure_not_tainted(ts)
+    else:
+        ensure_tainted(ts) # $ MISSING: tainted
+
+def test_chained_ne_ne():
+    ts = TAINTED_STRING
+    if ts != "Carol" != "Bob":
+        ensure_tainted(ts) # $ tainted
+    else:
+        ensure_not_tainted(ts)
+
+def test_chained_eq_is_not():
+    ts = TAINTED_STRING
+    if "Bob" == ts is not None:
+        ensure_not_tainted(ts)
+    else:
+        ensure_tainted(ts) # $ MISSING: tainted
+
+def test_chained_eq_not_in():
+    ts = TAINTED_STRING
+    if "Bob" == ts not in ["Carol"]:
+        ensure_not_tainted(ts)
+    else:
+        ensure_tainted(ts) # $ MISSING: tainted
+
+def test_chained_eq_eq():
+    ts = TAINTED_STRING
+    if ts == "safe" == "safe":
+        ensure_not_tainted(ts)
+    else:
+        ensure_tainted(ts) # $ tainted
+
+def test_negated_chained_eq_ne():
+    ts = TAINTED_STRING
+    if not ("Bob" == ts != "Carol"):
+        ensure_tainted(ts) # $ MISSING: tainted
+    else:
+        ensure_not_tainted(ts)
+
+
 # Make tests runable
 
 test_eq()
@@ -220,3 +263,9 @@ test_in_unsafe2("unsafe")
 test_not_in1()
 test_not_in2()
 test_eq_thorugh_func()
+test_chained_eq_ne()
+test_chained_ne_ne()
+test_chained_eq_is_not()
+test_chained_eq_not_in()
+test_chained_eq_eq()
+test_negated_chained_eq_ne()
