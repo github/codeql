@@ -1,1 +1,1 @@
-let outsideModule: ModuleOnly // $ SPURIOUS: access=Target1.ModuleOnly
+let outsideModule: ModuleOnly // No import of Target1.

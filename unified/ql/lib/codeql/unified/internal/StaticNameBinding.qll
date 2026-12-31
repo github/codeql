@@ -808,6 +808,8 @@ module DebugGraph<relevantNodeSig/1 relevantNode> {
  */
 private module FolderHeuristic {
   private predicate topLevelNameDef(File file, string name, NameBindingNode node) {
+    // A file in a module scope exports its names through that module only.
+    not file = any(ModuleScopeRepr r).getAnIncludedFile() and
     exists(TopLevel top, Stmt stmt, NameBinding nameDecl |
       top.getFile() = file and
       stmt = top.getBody().getAStmt() and
