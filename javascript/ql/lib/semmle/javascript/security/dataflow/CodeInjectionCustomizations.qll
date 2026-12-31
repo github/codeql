@@ -167,6 +167,33 @@ module CodeInjection {
   }
 
   /**
+   * Gets a reference to the constructor of async or generator functions, for example
+   * `Object.getPrototypeOf(async function() {}).constructor`.
+   */
+  private DataFlow::SourceNode dynamicFunctionConstructor(DataFlow::TypeTracker t) {
+    t.start() and
+    exists(DataFlow::FunctionNode f | f.getFunction().isAsyncOrGenerator() |
+      // `(async () => {}).constructor`
+      result = f.getAPropertyRead("constructor")
+      or
+      // `Object.getPrototypeOf(async () => {}).constructor`, or the same with `Reflect`
+      exists(DataFlow::CallNode proto |
+        proto = DataFlow::globalVarRef(["Object", "Reflect"]).getAMemberCall("getPrototypeOf") and
+        f.flowsTo(proto.getArgument(0)) and
+        result = proto.getAPropertyRead("constructor")
+      )
+    )
+    or
+    // a constructor that is stored in a property or imported from another module
+    exists(DataFlow::TypeTracker t2 | result = dynamicFunctionConstructor(t2).track(t2, t))
+  }
+
+  /** Gets a reference to the constructor of async or generator functions. */
+  private DataFlow::SourceNode dynamicFunctionConstructor() {
+    result = dynamicFunctionConstructor(DataFlow::TypeTracker::end())
+  }
+
+  /**
    * An expression which may be evaluated as JavaScript.
    */
   class EvalJavaScriptSink extends Sink, DataFlow::ValueNode {
@@ -191,6 +218,9 @@ module CodeInjection {
         )
         or
         c = DataFlow::globalVarRef("WebAssembly").getAMemberCall(["compile", "compileStreaming"]) and
+        index = -1
+        or
+        c = dynamicFunctionConstructor().getAnInvocation() and
         index = -1
       |
         this = c.getArgument(index)
