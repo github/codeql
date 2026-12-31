@@ -131,6 +131,14 @@ nodes
 | angularjs.js:47:16:47:30 | location.search | semmle.label | location.search |
 | angularjs.js:50:22:50:36 | location.search | semmle.label | location.search |
 | angularjs.js:53:32:53:46 | location.search | semmle.label | location.search |
+| async-function-constructor.js:14:21:14:34 | req.query.code | semmle.label | req.query.code |
+| async-function-constructor.js:15:31:15:44 | req.query.code | semmle.label | req.query.code |
+| async-function-constructor.js:16:21:16:34 | req.query.name | semmle.label | req.query.name |
+| async-function-constructor.js:17:28:17:41 | req.query.code | semmle.label | req.query.code |
+| async-function-constructor.js:18:25:18:38 | req.query.code | semmle.label | req.query.code |
+| async-function-constructor.js:19:30:19:43 | req.query.code | semmle.label | req.query.code |
+| async-function-constructor.js:20:26:20:39 | req.query.code | semmle.label | req.query.code |
+| async-function-constructor.js:21:29:21:42 | req.query.code | semmle.label | req.query.code |
 | eslint-escope-build.js:20:22:20:22 | c | semmle.label | c |
 | eslint-escope-build.js:21:16:21:16 | c | semmle.label | c |
 | express.js:6:24:6:69 | "return ...  + "];" | semmle.label | "return ...  + "];" |

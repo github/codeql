@@ -17,6 +17,14 @@
 | angularjs.js:47:16:47:30 | location.search | angularjs.js:47:16:47:30 | location.search | angularjs.js:47:16:47:30 | location.search | This code execution depends on a $@. | angularjs.js:47:16:47:30 | location.search | user-provided value |
 | angularjs.js:50:22:50:36 | location.search | angularjs.js:50:22:50:36 | location.search | angularjs.js:50:22:50:36 | location.search | This code execution depends on a $@. | angularjs.js:50:22:50:36 | location.search | user-provided value |
 | angularjs.js:53:32:53:46 | location.search | angularjs.js:53:32:53:46 | location.search | angularjs.js:53:32:53:46 | location.search | This code execution depends on a $@. | angularjs.js:53:32:53:46 | location.search | user-provided value |
+| async-function-constructor.js:14:21:14:34 | req.query.code | async-function-constructor.js:14:21:14:34 | req.query.code | async-function-constructor.js:14:21:14:34 | req.query.code | This code execution depends on a $@. | async-function-constructor.js:14:21:14:34 | req.query.code | user-provided value |
+| async-function-constructor.js:15:31:15:44 | req.query.code | async-function-constructor.js:15:31:15:44 | req.query.code | async-function-constructor.js:15:31:15:44 | req.query.code | This code execution depends on a $@. | async-function-constructor.js:15:31:15:44 | req.query.code | user-provided value |
+| async-function-constructor.js:16:21:16:34 | req.query.name | async-function-constructor.js:16:21:16:34 | req.query.name | async-function-constructor.js:16:21:16:34 | req.query.name | This code execution depends on a $@. | async-function-constructor.js:16:21:16:34 | req.query.name | user-provided value |
+| async-function-constructor.js:17:28:17:41 | req.query.code | async-function-constructor.js:17:28:17:41 | req.query.code | async-function-constructor.js:17:28:17:41 | req.query.code | This code execution depends on a $@. | async-function-constructor.js:17:28:17:41 | req.query.code | user-provided value |
+| async-function-constructor.js:18:25:18:38 | req.query.code | async-function-constructor.js:18:25:18:38 | req.query.code | async-function-constructor.js:18:25:18:38 | req.query.code | This code execution depends on a $@. | async-function-constructor.js:18:25:18:38 | req.query.code | user-provided value |
+| async-function-constructor.js:19:30:19:43 | req.query.code | async-function-constructor.js:19:30:19:43 | req.query.code | async-function-constructor.js:19:30:19:43 | req.query.code | This code execution depends on a $@. | async-function-constructor.js:19:30:19:43 | req.query.code | user-provided value |
+| async-function-constructor.js:20:26:20:39 | req.query.code | async-function-constructor.js:20:26:20:39 | req.query.code | async-function-constructor.js:20:26:20:39 | req.query.code | This code execution depends on a $@. | async-function-constructor.js:20:26:20:39 | req.query.code | user-provided value |
+| async-function-constructor.js:21:29:21:42 | req.query.code | async-function-constructor.js:21:29:21:42 | req.query.code | async-function-constructor.js:21:29:21:42 | req.query.code | This code execution depends on a $@. | async-function-constructor.js:21:29:21:42 | req.query.code | user-provided value |
 | express.js:6:24:6:69 | "return ...  + "];" | express.js:6:44:6:62 | req.param("wobble") | express.js:6:24:6:69 | "return ...  + "];" | This code execution depends on a $@. | express.js:6:44:6:62 | req.param("wobble") | user-provided value |
 | express.js:7:34:7:79 | "return ...  + "];" | express.js:7:54:7:72 | req.param("wobble") | express.js:7:34:7:79 | "return ...  + "];" | This code execution depends on a $@. | express.js:7:54:7:72 | req.param("wobble") | user-provided value |
 | express.js:9:8:9:53 | "return ...  + "];" | express.js:9:28:9:46 | req.param("wobble") | express.js:9:8:9:53 | "return ...  + "];" | This code execution depends on a $@. | express.js:9:28:9:46 | req.param("wobble") | user-provided value |
@@ -233,6 +241,14 @@ nodes
 | angularjs.js:47:16:47:30 | location.search | semmle.label | location.search |
 | angularjs.js:50:22:50:36 | location.search | semmle.label | location.search |
 | angularjs.js:53:32:53:46 | location.search | semmle.label | location.search |
+| async-function-constructor.js:14:21:14:34 | req.query.code | semmle.label | req.query.code |
+| async-function-constructor.js:15:31:15:44 | req.query.code | semmle.label | req.query.code |
+| async-function-constructor.js:16:21:16:34 | req.query.name | semmle.label | req.query.name |
+| async-function-constructor.js:17:28:17:41 | req.query.code | semmle.label | req.query.code |
+| async-function-constructor.js:18:25:18:38 | req.query.code | semmle.label | req.query.code |
+| async-function-constructor.js:19:30:19:43 | req.query.code | semmle.label | req.query.code |
+| async-function-constructor.js:20:26:20:39 | req.query.code | semmle.label | req.query.code |
+| async-function-constructor.js:21:29:21:42 | req.query.code | semmle.label | req.query.code |
 | express.js:6:24:6:69 | "return ...  + "];" | semmle.label | "return ...  + "];" |
 | express.js:6:44:6:62 | req.param("wobble") | semmle.label | req.param("wobble") |
 | express.js:7:34:7:79 | "return ...  + "];" | semmle.label | "return ...  + "];" |
