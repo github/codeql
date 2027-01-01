@@ -12,11 +12,10 @@ also consumed by an internal module; standalone builds replace that module with 
 
 Things that will waste your time or produce a wrong edit here. Read this section even if you skip the rest.
 
-* **`//...` does not work.** `bazel build //...`, and even `bazel query //...`, fail at the repo root: the patched
-  modules under [`misc/bazel/registry`](../../../misc/bazel/registry) are real packages referencing repos that are not
-  visible from the main repo, and [`.bazelrc`](../../../.bazelrc) notes separately that transitions break `...` builds.
-  The error names a registry directory unrelated to your edit, so it is easy to misdiagnose. **Validate the specific
-  target or package you changed**, not a recursive pattern.
+* **`//...` does not work.** Root-wide builds and queries include internal-only packages such as
+  [`javascript/extractor`](../../../javascript/extractor), whose `@semmle_code` loads are absent from the standalone
+  stub. [`.bazelrc`](../../../.bazelrc) also notes that transitions break `...` builds. **Validate the specific
+  target or package you changed**, not a root-wide recursive pattern.
 * **There is no `MODULE.bazel.lock`, deliberately.** [`.bazelrc`](../../../.bazelrc) sets `--lockfile_mode=off` because
   the workspace-relative module override makes a lockfile unstable. Do not add one, and do not "fix" its absence.
 * **`linux_arm64` vs `linux-arm64`.** The keyword argument and config setting use an underscore; the platform *string*
@@ -31,7 +30,7 @@ Things that will waste your time or produce a wrong edit here. Read this section
   wrapper for new code.
 * **Pin anything fetched over the network** with `sha256` or `integrity`. Bazel only *warns* on an unpinned download, so
   nothing fails loudly, but the build stops being reproducible and a retagged upstream release silently changes what you
-  build. `lfs_archive` is the exception: content is pinned by git object.
+  build. `lfs_archive`, `lfs_archives` and `lfs_files` are exceptions: downloads use the tracked LFS object's checksum.
 * **Format with `bazel run //misc/bazel/buildifier`.** It rewrites in place, so do not hand-tune formatting. Also wired
   as a `pre-commit` hook ([`.pre-commit-config.yaml`](../../../.pre-commit-config.yaml)).
 
@@ -59,7 +58,7 @@ Macros here are typically a thin public wrapper around a private rule (`codeql_c
 the rule narrow and the ergonomics in the macro. Each macro decorates the caller's `name` to mint its helper targets,
 for example `internal/<name>` or `single_arch/<name>`. Their visibility is that macro's choice (private, package
 default, or the caller's own), so read the macro instead of assuming. When an error names a target you cannot find in
-any source file, a macro minted it: grep the suffix under `misc/bazel/`.
+any source file, inspect the package's loaded macros for helper naming patterns, including language-local `.bzl` files.
 
 ## Shared helpers
 

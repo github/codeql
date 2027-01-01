@@ -23,7 +23,8 @@ The generator lives in [`csharp/scripts/stubs`](../../../csharp/scripts/stubs) (
 1. **Check the generator.** When upgrading .NET or package versions, update the target framework and SDK in `helpers.py`
    (`net<N>.0`, `sdk_version`) and the pinned versions in `packages_with_versions` in `make_stubs_all.py` as needed.
    Make sure the matching .NET SDK is installed.
-2. **Regenerate.** `python3 make_stubs_all.py /tmp/stubs-work` (from `csharp/scripts/stubs`). Keep the log.
+2. **Regenerate.** `python3 make_stubs_all.py <new-work-dir>` (from `csharp/scripts/stubs`), using a directory that
+   does not yet exist. Keep the log.
 3. **Replace generated stubs.** Delete every subdirectory of `csharp/ql/test/resources/stubs`, copy in the subdirectories
    of `[DIR]/output/stubs`, then deduplicate versions.
 4. **Check project references.** Ensure that referenced stub projects exist and correct any broken references.
