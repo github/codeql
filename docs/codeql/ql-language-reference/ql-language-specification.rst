@@ -662,13 +662,14 @@ The following sequences of characters are operator tokens:
    %
    +
    |
+   ::
 
 Identifiers
 ~~~~~~~~~~~
 
 An identifier is an optional "@" sign (U+0040) followed by a sequence of identifier characters. Identifier characters are lower-case ASCII letters (``a`` through ``z``, U+0061 through U+007A), upper-case ASCII letters (``A`` through ``Z``, U+0041 through U+005A), decimal digits (``0`` through ``9``, U+0030 through U+0039), and underscores (``_``, U+005F). The first character of an identifier other than any "@" sign must be a letter.
 
-An identifier cannot have the same sequence of characters as a keyword, nor can it be an "@" sign followed by a keyword.
+An identifier cannot have the same sequence of characters as a keyword.
 
 Here are some examples of identifiers:
 
@@ -1081,7 +1082,7 @@ A valid member predicate must override another member predicate if it is annotat
 
 When member predicate ``p`` overrides member predicate ``q``, either ``p`` and ``q`` must both have a result type, or neither of them may have a result type. If they do have result types, then the result type of ``p`` must be a subtype of the result type of ``q``. ``q`` may not be a final predicate. If ``p`` is abstract, then ``q`` must be as well.
 
-A class may not inherit from a class with an abstract member predicate unless it either includes a member predicate overriding that abstract predicate, or it inherits from another class that does.
+A non-abstract class may not inherit from a class with an abstract member predicate unless it either includes a member predicate overriding that abstract predicate, or it inherits from another class that does.
 
 A valid class must include a non-private predicate named ``toString`` with no arguments and a result type of ``string``, or it must inherit from a class that does.
 
@@ -1107,7 +1108,7 @@ A valid class may not final inherit from two different classes that include a fi
 
 A valid field must override another field if it is annotated ``override``.
 
-When field ``f`` overrides field ``g`` the type of ``f`` must be a subtype of the type of ``g``. ``f`` may not be a final field.
+When field ``f`` overrides field ``g`` the type of ``f`` must be a subtype of the type of ``g``. ``g`` may not be a final field.
 
 
 Signatures
@@ -1297,7 +1298,7 @@ The binary operation has one value for each combination of a left value and a ri
 
 -  Otherwise, if both operand types are subtypes of ``QlBuiltins::BigInt``, then the value of the operation is the result of applying the arbitrary-range integer operation corresponding to the QL binary operator.
 
--  Otherwise, both operand types must be subtypes of ``float``. If either operand is of type ``int`` then they are converted to a float. The value of the operation is then the result of applying the IEEE 754 floating-point operator that corresponds to the QL binary operator: addition for ``+``, subtraction for ``-``, multiplication for ``*``, division for ``/``, or remainder for ``%``.
+-  Otherwise, both operand types must be subtypes of ``float``. If either operand is of type ``int`` then they are converted to a float. The value of the operation is then the result of applying the IEEE 754 floating-point operator that corresponds to the QL binary operator: addition for ``+``, subtraction for ``-``, multiplication for ``*``, or division for ``/``. For ``%``, the value is the remainder of the division with the quotient truncated towards zero, so a non-zero result has the sign of the left operand (this is not the IEEE 754 remainder operation, which rounds the quotient to the nearest integer).
 
 Variables
 ~~~~~~~~~
@@ -2036,6 +2037,8 @@ The following built-in predicates are members of type ``int``:
 
 The leftmost bit after ``bitShiftRightSigned`` depends on sign extension, whereas after ``bitShiftRight`` it is zero.
 
+The type ``int`` also has a built-in member predicate ``toBigInt`` with no arguments and result type ``QlBuiltins::BigInt``. The result is the big integer with the same value as the receiver.
+
 Built-ins for string
 ~~~~~~~~~~~~~~~~~~~~
 
@@ -2096,6 +2099,8 @@ The following built-in predicates are members of type ``string``:
 +----------------------+-------------+------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 | ``codePointCount``   | int         | int, int         | The result is the number of unicode code points in the receiver between the given indices.                                                                                                                                                                                                                                                                                             |
 +----------------------+-------------+------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+
+The type ``string`` also has a built-in member predicate ``toBigInt`` with no arguments and result type ``QlBuiltins::BigInt``. The result is the big integer whose decimal representation is the receiver, which may have a leading ``-`` or ``+`` character. If the receiver cannot be parsed as an integer, then there is no result.
 
 Regular expressions are as defined by ``java.util.regex.Pattern`` in Java.
 For more information, see the `Java API Documentation <https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/regex/Pattern.html>`__.
@@ -2243,7 +2248,7 @@ Each layer of the stratification is *populated* in order. To populate a layer, e
 
 -  To populate the type ``C.class`` for an abstract class type ``C``, identify each named tuple that has the following properties:
      - It is a member of ``C.C``.
-     - For each class ``D`` that inherits from ``C`` and has ``C`` as a base type then there is a named tuple with variables from the public fields of ``C`` and ``this`` that the given tuple and a tuple in ``D.class`` both extend.
+     - For some class ``D`` that inherits from ``C`` and has ``C`` as a base type there is a named tuple with variables from the public fields of ``C`` and ``this`` that the given tuple and a tuple in ``D.class`` both extend.
 
 
 Query evaluation
@@ -2270,13 +2275,15 @@ The complete grammar for QL is as follows:
 
    implements ::= "implements" moduleSignatureExpr ("," moduleSignatureExpr)*
 
-   moduleBody ::= (import | predicate | class | module | alias | select)*
+   moduleBody ::= (import | predicate | class | module | signature | alias | select)*
 
    import ::= annotations "import" importModuleExpr ("as" modulename)?
 
    qualId ::= simpleId | qualId "." simpleId
 
-   importModuleExpr ::= qualId | importModuleExpr "::" modulename arguments?
+   importModuleExpr ::= importModuleId arguments?
+
+   importModuleId ::= qualId | importModuleExpr "::" modulename
 
    arguments ::= "<" argument ("," argument)* ">"
 
