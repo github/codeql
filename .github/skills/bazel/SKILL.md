@@ -30,7 +30,7 @@ Things that will waste your time or produce a wrong edit here. Read this section
   wrapper for new code.
 * **Pin anything fetched over the network** with `sha256` or `integrity`. Bazel only *warns* on an unpinned download, so
   nothing fails loudly, but the build stops being reproducible and a retagged upstream release silently changes what you
-  build. `lfs_archive` is the exception: content is pinned by git object.
+  build. `lfs_archive`, `lfs_archives` and `lfs_files` are exceptions: downloads use the tracked LFS object's checksum.
 * **Format with `bazel run //misc/bazel/buildifier`.** It rewrites in place, so do not hand-tune formatting. Also wired
   as a `pre-commit` hook ([`.pre-commit-config.yaml`](../../../.pre-commit-config.yaml)).
 
