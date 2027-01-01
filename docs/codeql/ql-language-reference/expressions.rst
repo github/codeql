@@ -668,7 +668,7 @@ The following table lists some examples of different forms of ``any`` expression
 +==========================================+=================================================+
 | ``any(File f)``                          | all ``File``\ s in the database                 |
 +------------------------------------------+-------------------------------------------------+
-| ``any(Element e | e.getName())``         | the names of all ``Element``\ s in the database |
+| ``any(Element e | | e.getName())``       | the names of all ``Element``\ s in the database |
 +------------------------------------------+-------------------------------------------------+
 | ``any(int i | i = [0 .. 3])``            | the integers ``0``, ``1``, ``2``, and ``3``     |
 +------------------------------------------+-------------------------------------------------+
